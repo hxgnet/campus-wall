@@ -16,15 +16,15 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const login = async (username, password) => {
-    const res = await api.login(username, password);
+  const login = async (email, password) => {
+    const res = await api.login(email, password);
     localStorage.setItem('token', res.token);
     setUser(res.user);
     return res.user;
   };
 
-  const register = async (username, password, nickname, geo) => {
-    const res = await api.register(username, password, nickname, geo);
+  const register = async (email, password, nickname, username, geo) => {
+    const res = await api.register(email, password, nickname, username, geo);
     localStorage.setItem('token', res.token);
     setUser(res.user);
     return res.user;

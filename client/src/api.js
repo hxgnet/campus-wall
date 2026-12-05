@@ -23,18 +23,18 @@ async function request(url, options = {}) {
 
 export const api = {
   // Auth
-  register: (username, password, nickname, geo) =>
+  register: (email, password, nickname, username, geo) =>
     request('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
-        username, password, nickname,
+        email, password, nickname, username,
         agreement: true,
         latitude: geo ? geo.latitude : null,
         longitude: geo ? geo.longitude : null,
       }),
     }),
-  login: (username, password) =>
-    request('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  login: (email, password) =>
+    request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   me: () => request('/auth/me'),
   deleteAccount: () => request('/auth/account', { method: 'DELETE' }),
   requestAccountDeletion: (files, note = '') => {

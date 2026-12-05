@@ -185,6 +185,21 @@ function genUid() {
   return (ts + rand).slice(-16);
 }
 
+// 邮箱格式校验（登录 / 注册 / 绑定共用）
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function isValidEmail(v) {
+  return typeof v === 'string' && EMAIL_RE.test(v.trim());
+}
+// 邮箱在库中唯一（不区分大小写；空邮箱不参与唯一约束，兼容老用户）
+async function emailTakenByOther(email, excludeId) {
+  const em = String(email || '').trim().toLowerCase();
+  if (!em) return false;
+  const row = await db.prepare(
+    `SELECT id FROM users WHERE lower(email) = lower(?) AND email <> ''${excludeId ? ' AND id <> ?' : ''}`
+  ).get(...(excludeId ? [em, excludeId] : [em]));
+  return !!row;
+}
+
 // ---------- Helper: notify ----------
 async function notify(userId, type, fromUser, postId, content) {
   if (!userId) return;
@@ -319,11 +334,14 @@ async function findBanHit(userId) {
 
 // ---------- Auth routes ----------
 app.post('/api/auth/register', async (req, res) => {
-  const { username, password, nickname, agreement, latitude, longitude } = req.body;
-  if (!username || !password) return res.status(400).json({ error: '用户名和密码不能为空' });
-  if (username.length < 3 || username.length > 20) return res.status(400).json({ error: '用户名需3-20位' });
+  const { email, password, nickname, username, agreement, latitude, longitude } = req.body;
+  if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
+  const cleanEmail = String(email).trim().toLowerCase();
+  if (!isValidEmail(cleanEmail)) return res.status(400).json({ error: '邮箱格式不正确' });
   if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
+  // 邮箱唯一性（不区分大小写）
+  if (await emailTakenByOther(cleanEmail)) return res.status(400).json({ error: '该邮箱已被注册' });
   // 注册强制要求定位：未授权定位 / 定位失败一律不允许注册
   const lat = latitude == null || latitude === '' ? null : Number(latitude);
   const lng = longitude == null || longitude === '' ? null : Number(longitude);
@@ -331,16 +349,31 @@ app.post('/api/auth/register', async (req, res) => {
       Math.abs(lat) > 90 || Math.abs(lng) > 180) {
     return res.status(400).json({ error: '注册必须授权并成功获取定位，请在浏览器允许定位权限后重试' });
   }
-  const exists = await db.prepare(`SELECT id FROM users WHERE username = ?`).get(username);
-  if (exists) return res.status(400).json({ error: '用户名已被注册' });
+  // username 为可选个性 ID：未填写则从邮箱前缀派生并保证唯一
+  let finalUsername = String(username || '').trim();
+  if (finalUsername) {
+    if (finalUsername.length < 3 || finalUsername.length > 20) return res.status(400).json({ error: '用户名需3-20位' });
+    const exists = await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername);
+    if (exists) return res.status(400).json({ error: '用户名已被注册' });
+  } else {
+    const prefix = (cleanEmail.split('@')[0] || '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || 'user';
+    let candidate = prefix;
+    let i = 1;
+    // 若前缀已被占用，追加递增数字直到唯一
+    while (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(candidate)) {
+      candidate = `${prefix}${i}`;
+      i += 1;
+    }
+    finalUsername = candidate;
+  }
   const hash = await bcrypt.hash(password, 10);
   const passwordEnc = encryptPassword(password);
   const uid = genUid();
-  // 经纬度仅服务端存储，永不通过任何接口返回
+  // 经纬度仅服务端存储，永不通过任何接口返回；email 规范化为小写存储
   const result = await db.prepare(
-    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, latitude, longitude, agreed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}) RETURNING id`
-  ).run(username, hash, passwordEnc, nickname || username, uid, lat, lng);
+    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, latitude, longitude, agreed_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}) RETURNING id`
+  ).run(finalUsername, hash, passwordEnc, nickname || finalUsername, uid, cleanEmail, lat, lng);
   // 新用户自动加入全体成员群聊
   try {
     await db.prepare(
@@ -350,23 +383,28 @@ app.post('/api/auth/register', async (req, res) => {
   } catch (e) {
     console.error('[register] 加入全体群聊失败:', e.message);
   }
-  const token = jwt.sign({ id: uid, username, nickname: nickname || username, role: 'user' }, JWT_SECRET, { expiresIn: '30d' });
-  res.json({ token, user: { uid, username, nickname: nickname || username, role: 'user' } });
+  const finalNickname = nickname || finalUsername;
+  const token = jwt.sign({ id: uid, username: finalUsername, nickname: finalNickname, role: 'user' }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ token, user: { uid, username: finalUsername, nickname: finalNickname, role: 'user', email: cleanEmail } });
 });
 
 app.post('/api/auth/login', async (req, res) => {
-  const { username, password } = req.body || {};
-  const reqUsername = String(username || '').trim();
-  if (!reqUsername || !password) return res.status(400).json({ error: '用户名/ID和密码不能为空' });
-  const user = await db.prepare(`SELECT * FROM users WHERE username = ? OR uid = ?`).get(reqUsername, reqUsername);
+  const { email, username, password } = req.body || {};
+  // 登录凭证优先邮箱；兼容老用户的用户名 / UID（用于首次登录后强制绑定邮箱）
+  const identifier = String(email || username || '').trim();
+  if (!identifier || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
+  const user = await db.prepare(
+    `SELECT * FROM users WHERE lower(email) = lower(?) OR username = ? OR uid = ?`
+  ).get(identifier, identifier, identifier);
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-    return res.status(400).json({ error: '用户名/ID或密码错误' });
+    return res.status(400).json({ error: '邮箱/用户名或密码错误' });
   }
   if (user.banned) {
     return res.status(403).json({ error: '账号已被封禁' });
   }
   const token = jwt.sign({ id: user.uid, username: user.username, nickname: user.nickname, role: user.role }, JWT_SECRET, { expiresIn: '30d' });
-  res.json({ token, user: { uid: user.uid, username: user.username, nickname: user.nickname, avatar: user.avatar, role: user.role } });
+  // 返回 email：前端据此判断是否需要强制绑定邮箱
+  res.json({ token, user: { uid: user.uid, username: user.username, nickname: user.nickname, avatar: user.avatar, role: user.role, email: user.email || '' } });
 });
 
 app.get('/api/auth/me', auth, async (req, res) => {
@@ -389,7 +427,9 @@ app.put('/api/auth/profile', auth, async (req, res) => {
   for (const f of fields) {
     if (req.body[f] !== undefined) {
       sets.push(`${f} = ?`);
-      params.push(req.body[f] === null ? '' : String(req.body[f]));
+      let val = req.body[f] === null ? '' : String(req.body[f]);
+      if (f === 'email') val = val.trim().toLowerCase(); // 邮箱统一小写存储
+      params.push(val);
     }
   }
   for (const f of showFields) {
@@ -420,6 +460,14 @@ app.put('/api/auth/profile', auth, async (req, res) => {
     sets.push('grade = ?');
     params.push(g);
     // 用户自行设置的年级不标记为管理员设置，也不刷新 tag，避免用户自助获得毕业生标签
+  }
+  // 邮箱校验：格式 + 唯一性（排除自己）；「绑定邮箱」与资料修改共用此入口
+  if (req.body.email !== undefined) {
+    const em = String(req.body.email || '').trim().toLowerCase();
+    if (em && !isValidEmail(em)) return res.status(400).json({ error: '邮箱格式不正确' });
+    if (em && await emailTakenByOther(em, req.user.dbId)) {
+      return res.status(400).json({ error: '该邮箱已被其他账号使用' });
+    }
   }
   if (sets.length === 0) return res.json({ ok: true });
   params.push(req.user.dbId);

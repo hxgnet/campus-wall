@@ -444,6 +444,8 @@ const MIGRATIONS = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS class_name TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT DEFAULT '';
+  -- 邮箱登录：非空邮箱唯一且不区分大小写（WHERE email <> '' 允许多个空邮箱，兼容未绑定的老用户）
+  CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email)) WHERE email <> '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS wechat TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS qq TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '';

@@ -13,6 +13,33 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // ===== 版本同步检测（WebIntoApp 等 WebView 套壳 APP 专用）=====
+      // %%APP_VERSION%% 由 vite 构建期注入（见 vite.config.js transformIndexHtml），
+      // 每次发布都会变。这里在业务 JS 加载前就拉取线上入口 HTML 比对版本号，
+      // 不一致则强制刷新，让 APP 拿到最新代码，实现「网址更新 → APP 同步更新」。
+      window.__APP_VERSION__ = %%APP_VERSION%%;
+      (function () {
+        try {
+          // 一次性闸门：刚 reload 过就不再检测，避免循环刷新
+          if (sessionStorage.getItem('__app_reloading__') === '1') {
+            sessionStorage.removeItem('__app_reloading__');
+            return;
+          }
+        } catch (e) { /* sessionStorage 不可用时忽略 */ }
+        fetch('/?__v=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.text(); })
+          .then(function (html) {
+            var m = html.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
+            var remote = m ? m[1] : null;
+            if (remote && remote !== window.__APP_VERSION__) {
+              try { sessionStorage.setItem('__app_reloading__', '1'); } catch (e) {}
+              window.location.reload();
+            }
+          })
+          .catch(function () { /* 网络异常时静默，不影响正常使用 */ });
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

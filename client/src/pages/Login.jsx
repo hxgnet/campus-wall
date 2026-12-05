@@ -14,6 +14,7 @@ const AGREEMENT_TEXT = `《鹏山校园墙用户协议》
 
 export default function Login() {
   const [mode, setMode] = useState('login');
+  const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
@@ -35,23 +36,30 @@ export default function Login() {
 
   const submit = async (e) => {
     e.preventDefault();
+    const cleanEmail = email.trim();
     if (mode === 'register' && !agreement) {
       alert('请先阅读并同意《用户协议》');
       return;
     }
+    if (!cleanEmail) { alert('请输入邮箱'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      alert('请输入正确的邮箱格式');
+      return;
+    }
+    if (password.length < 6) { alert('密码至少 6 位'); return; }
     setLoading(true);
     try {
       if (mode === 'login') {
-        await login(username, password);
+        await login(cleanEmail, password);
       } else {
-        if (username.trim().length < 3) { alert('用户名至少 3 位'); return; }
-        if (password.length < 6) { alert('密码至少 6 位'); return; }
+        // 用户名（个性 ID）可选；填写了才校验长度
+        if (username.trim() && username.trim().length < 3) { alert('用户名至少 3 位'); return; }
         const geo = await getGeo();
         if (!geo) {
           alert('注册必须授权定位：请在系统设置中允许本应用获取位置，然后重新注册。');
           return;
         }
-        await register(username, password, nickname, geo);
+        await register(cleanEmail, password, nickname, username.trim(), geo);
       }
       navigate('/');
     } catch (err) {
@@ -78,12 +86,17 @@ export default function Login() {
           </div>
           <form onSubmit={submit}>
             <div className="form-group">
-              <input className="form-input" placeholder={mode === 'login' ? '用户名或用户 ID' : '用户名'} value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
+              <input className="form-input" type="email" placeholder={mode === 'login' ? '邮箱（老用户可输用户名）' : '邮箱'} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
             </div>
             {mode === 'register' && (
-              <div className="form-group">
-                <input className="form-input" placeholder="昵称" value={nickname} onChange={(e) => setNickname(e.target.value)} />
-              </div>
+              <>
+                <div className="form-group">
+                  <input className="form-input" placeholder="用户名（选填，个性 ID）" value={username} onChange={(e) => setUsername(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <input className="form-input" placeholder="昵称" value={nickname} onChange={(e) => setNickname(e.target.value)} />
+                </div>
+              </>
             )}
             <div className="form-group">
               <input className="form-input" type="password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -103,8 +116,8 @@ export default function Login() {
           </form>
           <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>
             {mode === 'register'
-              ? '注册必须授权定位，否则无法完成注册；注册后可发帖、评论、私信、抢红包'
-              : '登录后可发帖、评论、收藏、接收通知'}
+              ? '注册必须授权定位；邮箱将作为登录账号，用户名可不填'
+              : '使用邮箱登录；老用户也可输入原用户名登录，登录后需绑定邮箱'}
           </p>
         </div>
       </div>

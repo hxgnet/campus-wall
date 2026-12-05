@@ -20,24 +20,22 @@ import Activities from './pages/Activities.jsx';
 import About from './pages/About.jsx';
 import Wallet from './pages/Wallet.jsx';
 import BottomNav from './components/BottomNav.jsx';
+import BindEmailGate from './components/BindEmailGate.jsx';
 
 export default function App() {
-  // 版本检测：WebIntoApp 打包的 APK 打开后若服务端已更新，自动刷新
-  // 策略：拉取线上 index.html，比对 <script src> 的 hash，变了就强制重载
+  // 版本检测：WebIntoApp 打包的 APP 打开后若线上已更新，自动刷新。
+  // 策略：比对构建期注入的 __APP_VERSION__（与 index.html 启动检测共用同一信号），
+  // 不一致就强制重载。启动时的首轮检测由 index.html 内联脚本完成（更早），
+  // 这里负责 APP 长时间开着、从后台切回前台时的运行时检测。
   const checkUpdate = async () => {
     try {
       const html = await fetch(`/?_t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text());
-      const match = html.match(/<script[^>]+src="([^"]+)"/);
-      if (match) {
-        const remoteBundle = match[1];
-        const currentBundle = localStorage.getItem('current_bundle');
-        if (!currentBundle) {
-          localStorage.setItem('current_bundle', remoteBundle);
-        } else if (currentBundle !== remoteBundle) {
-          localStorage.setItem('current_bundle', remoteBundle);
-          // 有新版本，直接重载（不弹确认，避免用户在 App 里漏掉）
-          window.location.reload();
-        }
+      const m = html.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
+      const remote = m ? m[1] : null;
+      const current = window.__APP_VERSION__;
+      if (remote && current && remote !== current) {
+        // 有新版本，直接重载（不弹确认，避免用户在 App 里漏掉）
+        window.location.reload();
       }
     } catch { /* 忽略网络异常 */ }
   };
@@ -80,6 +78,8 @@ export default function App() {
           <Route path="/admin" element={<Admin />} />
         </Routes>
         <BottomNav />
+        {/* 已登录但未绑定邮箱的老用户：强制弹出绑定遮罩，覆盖全站 */}
+        <BindEmailGate />
       </AuthProvider>
     </ThemeProvider>
   );
