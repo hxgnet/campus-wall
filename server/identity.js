@@ -1,6 +1,8 @@
-// 身份证交叉校验：解析 18 位身份证并与用户填写的 出生日期 / 性别 / 后四位 / 老家地址 相互印证。
-const { regionOfCode, hometownMatches } = require('./region');
+// 身份证交叉校验：解析 18 位身份证并与用户填写的 出生日期 / 性别 / 后四位 / 所在地区 相互印证。
+// 所有「与身份证对不上」的情况统一返回泛化错误，不透露具体是哪一项不符，避免被逐项试探。
+const { regionOfCode } = require('./region');
 
+const GENERIC_ERROR = '身份证信息有误，请核对后重新填写';
 const WEIGHTS = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
 const CHECK_CODES = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
 
@@ -49,23 +51,21 @@ function normalizeBirthDate(s) {
   return /^\d{8}$/.test(t) ? t : null;
 }
 
-// 交叉校验：所有项相互印证才通过
-function crossCheckIdentity({ hometown, birth_date, gender, id_card_last4, id_card }) {
+// 交叉校验：所在地区（6 位代码）/ 出生日期 / 性别 / 后四位 均需与身份证完全一致才通过。
+// 任一项不符统一返回泛化错误，不指明具体差异。
+function crossCheckIdentity({ region_code, birth_date, gender, id_card_last4, id_card }) {
   const parsed = parseIdCard(id_card);
-  if (!parsed) return { ok: false, error: '身份证号不正确（格式或校验码错误）' };
+  if (!parsed) return { ok: false, error: GENERIC_ERROR };
   const birth = normalizeBirthDate(birth_date);
-  if (!birth) return { ok: false, error: '出生日期格式不正确' };
-  if (birth !== parsed.birthDate) return { ok: false, error: '出生日期与身份证不一致' };
+  if (!birth || birth !== parsed.birthDate) return { ok: false, error: GENERIC_ERROR };
   const g = String(gender || '').trim();
-  if (g !== '男' && g !== '女') return { ok: false, error: '请选择性别' };
-  if (g !== parsed.gender) return { ok: false, error: '性别与身份证不一致' };
+  if (g !== parsed.gender) return { ok: false, error: GENERIC_ERROR };
   const l4 = normalizeId(id_card_last4);
-  if (!/^[\dX]{4}$/.test(l4)) return { ok: false, error: '身份证后四位格式不正确' };
-  if (l4 !== parsed.last4) return { ok: false, error: '身份证后四位与完整身份证不一致' };
-  if (!parsed.region) return { ok: false, error: '身份证地区码无法识别' };
-  if (!hometownMatches(hometown, parsed.region)) {
-    return { ok: false, error: `老家地址与身份证地区不符（身份证归属：${parsed.region.full}）` };
-  }
+  if (!/^[\dX]{4}$/.test(l4) || l4 !== parsed.last4) return { ok: false, error: GENERIC_ERROR };
+  const rc = String(region_code || '').trim();
+  // 地区精确比对：用户选择的区县级 6 位代码必须等于身份证前 6 位
+  if (rc !== parsed.id.slice(0, 6)) return { ok: false, error: GENERIC_ERROR };
+  if (!parsed.region || !regionOfCode(rc)) return { ok: false, error: GENERIC_ERROR };
   return { ok: true, parsed };
 }
 

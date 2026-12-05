@@ -5,6 +5,7 @@ import { ThemeProvider } from './ThemeContext.jsx';
 import Header from './components/Header.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import BindEmailGate from './components/BindEmailGate.jsx';
+import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 // 首屏必需页面保持同步加载，其余按需懒加载，显著减小首屏 JS、加快 APP 冷启动
 import Feed from './pages/Feed.jsx';
 import Login from './pages/Login.jsx';
@@ -85,6 +86,8 @@ export default function App() {
         </Routes>
         </Suspense>
         <BottomNav />
+        {/* 旧邮箱用户：登录后强制设置新密码迁移到 Supabase Auth，覆盖全站 */}
+        <ResetPasswordGate />
         {/* 已登录但未绑定邮箱的老用户：强制弹出绑定遮罩，覆盖全站 */}
         <BindEmailGate />
       </AuthProvider>

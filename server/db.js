@@ -456,6 +456,10 @@ const MIGRATIONS = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS id_verified BOOLEAN NOT NULL DEFAULT FALSE;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS id_verified_at TEXT;
   CREATE UNIQUE INDEX IF NOT EXISTS users_id_card_hash_unique ON users (id_card_hash) WHERE id_card_hash <> '';
+  -- Supabase Auth 关联：邮箱用户的密码交由 Supabase Auth 托管，supabase_uid 对应 auth.users.id；
+  -- 为空表示该用户尚未迁移到 Supabase（老用户需登录后强制改密迁移，或为无邮箱的实名用户）
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS supabase_uid TEXT;
+  CREATE UNIQUE INDEX IF NOT EXISTS users_supabase_uid_unique ON users (supabase_uid) WHERE supabase_uid IS NOT NULL;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS wechat TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS qq TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '';

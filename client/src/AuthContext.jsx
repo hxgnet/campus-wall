@@ -66,8 +66,21 @@ export function AuthProvider({ children }) {
     return res.user;
   };
 
+  // 邮箱注册：Supabase 默认开启确认邮件 → 响应可能只有 {registered,message} 而无 token；
+  // 若项目关闭了确认，则会直接返回 token 自动登录。
   const register = async (email, password, nickname, username, geo) => {
     const res = await api.register(email, password, nickname, username, geo);
+    if (res && res.token) {
+      localStorage.setItem(TOKEN_KEY, res.token);
+      localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+      setUser(res.user);
+    }
+    return res;
+  };
+
+  // 老邮箱用户迁移：设置新密码完成 Supabase 建号关联，换回正常会话
+  const migratePassword = async (newPassword) => {
+    const res = await api.migratePassword(newPassword);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     setUser(res.user);
@@ -102,7 +115,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, registerIdentity, logout, deleteAccount, updateUser, refreshUser, loading }}>
+    <AuthContext.Provider value={{ user, login, register, registerIdentity, migratePassword, logout, deleteAccount, updateUser, refreshUser, loading }}>
       {children}
     </AuthContext.Provider>
   );

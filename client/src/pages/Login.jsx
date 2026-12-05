@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from '../components/BrandMark.jsx';
 import IdentityForm from '../components/IdentityForm.jsx';
+import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
 
 const AGREEMENT_TEXT = `《鹏山校园墙用户协议》
 
@@ -53,6 +54,8 @@ export default function Login() {
       return;
     }
     if (password.length < 6) { alert('密码至少 6 位'); return; }
+    // 邮箱注册走 Supabase Auth，需满足强密码策略
+    if (mode === 'register' && !isStrongPassword(password)) { alert(PASSWORD_HINT); return; }
     setLoading(true);
     try {
       if (mode === 'login') {
@@ -65,7 +68,15 @@ export default function Login() {
           alert('注册必须授权定位：请在系统设置中允许本应用获取位置，然后重新注册。');
           return;
         }
-        await register(cleanEmail, password, nickname, username.trim(), geo);
+        const res = await register(cleanEmail, password, nickname, username.trim(), geo);
+        // 邮箱注册走 Supabase，默认开启确认邮件：未确认时不返回 token，提示查收邮件并切回登录
+        if (res && !res.token) {
+          alert(res.message || '注册成功，请前往邮箱点击确认链接完成验证后登录');
+          setMode('login');
+          setEmail(cleanEmail);
+          setPassword('');
+          return;
+        }
       }
       navigate('/');
     } catch (err) {
@@ -160,7 +171,7 @@ export default function Login() {
                 </>
               )}
               <div className="form-group">
-                <input className="form-input" type="password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <input className="form-input" type="password" placeholder={mode === 'register' ? '密码（需大小写+数字+特殊字符）' : '密码'} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               {mode === 'register' && (
                 <label className="anon-toggle" style={{ alignItems: 'flex-start', marginBottom: 12 }}>

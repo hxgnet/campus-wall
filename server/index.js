@@ -13,6 +13,7 @@ const config = require('./config');
 const { containsSensitive } = require('./services/sensitiveWords');
 const fileStorage = require('./services/storage');
 const { crossCheckIdentity } = require('./identity');
+const sbAuth = require('./supabaseAuth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -144,14 +145,18 @@ async function resolveUser(req) {
   if (!token) return null;
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const row = await db.prepare(`SELECT id, uid, nickname, role, banned, banned_reason FROM users WHERE uid = ?`).get(payload.id);
+    const row = await db.prepare(`SELECT id, uid, nickname, role, banned, banned_reason, email, supabase_uid FROM users WHERE uid = ?`).get(payload.id);
     if (!row) return null;
-    return { ...payload, uid: row.uid, dbId: row.id, nickname: row.nickname, role: row.role, banned: !!row.banned, banned_reason: row.banned_reason };
+    // must_reset 以数据库为准（旧邮箱用户 supabase_uid 为空即需迁移），避免依赖 token 里的过期标记
+    const must_reset = needsPasswordReset(row);
+    return { ...payload, uid: row.uid, dbId: row.id, nickname: row.nickname, role: row.role, banned: !!row.banned, banned_reason: row.banned_reason, must_reset };
   } catch {
     return null;
   }
 }
 
+// must_reset 用户只能访问：本人信息(me，用于前端感知并展示改密遮罩)、改密迁移接口
+const RESET_ALLOWED_PATHS = ['/api/auth/me', '/api/auth/migrate-password'];
 async function auth(req, res, next) {
   const token = req.headers['authorization']?.replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: '未登录' });
@@ -159,6 +164,9 @@ async function auth(req, res, next) {
   if (!user) return res.status(401).json({ error: '登录已过期' });
   if (user.banned) {
     return res.status(403).json({ error: `账号已被封禁${user.banned_reason ? `：${user.banned_reason}` : ''}` });
+  }
+  if (user.must_reset && !RESET_ALLOWED_PATHS.includes(req.path)) {
+    return res.status(403).json({ error: '请先设置新密码完成账号升级', must_reset_password: true });
   }
   req.user = user;
   next();
@@ -206,6 +214,19 @@ async function emailTakenByOther(email, excludeId) {
     `SELECT id FROM users WHERE lower(email) = lower(?) AND email <> ''${excludeId ? ' AND id <> ?' : ''}`
   ).get(...(excludeId ? [em, excludeId] : [em]));
   return !!row;
+}
+
+// 签发本应用 JWT：邮箱经 Supabase 验证通过后仍由本应用签发会话，保持现有中间件/权限体系不变。
+function signAppToken(userRow, extra = {}, expiresIn = '30d') {
+  return jwt.sign(
+    { id: userRow.uid, username: userRow.username, nickname: userRow.nickname, role: userRow.role, ...extra },
+    JWT_SECRET,
+    { expiresIn }
+  );
+}
+// 旧邮箱用户（有邮箱但尚未迁移到 Supabase）登录后需强制改密，完成迁移
+function needsPasswordReset(row) {
+  return !!(row && row.email && !row.supabase_uid);
 }
 
 // ---------- Helper: notify ----------
@@ -374,14 +395,44 @@ app.post('/api/auth/register', async (req, res) => {
     }
     finalUsername = candidate;
   }
+  // 邮箱注册：账号/密码交由 Supabase Auth 托管（默认开启确认邮件）
+  let supabaseUid = null;
+  let confirmed = false;
+  if (sbAuth.isEnabled()) {
+    try {
+      const r = await sbAuth.signup(cleanEmail, password);
+      supabaseUid = r.user.id;
+      confirmed = r.confirmed;
+    } catch (e) {
+      const msg = (e.message || '').toLowerCase();
+      if (msg.includes('already registered') || msg.includes('already exists')) {
+        return res.status(400).json({ error: '该邮箱已被注册' });
+      }
+      // Supabase 强密码策略 / 邮箱域名限制：把用户可自行修正的错误透传为 400
+      if (e.status === 422 || (msg.includes('password') && (msg.includes('at least') || msg.includes('character')))) {
+        return res.status(400).json({ error: '密码强度不足：需同时包含大小写字母、数字和特殊字符' });
+      }
+      if (e.status === 400 && msg.includes('invalid')) {
+        return res.status(400).json({ error: '邮箱无效或当前邮箱域名不被支持，请更换邮箱' });
+      }
+      if (e.status === 429 || msg.includes('rate limit')) {
+        return res.status(429).json({ error: '邮件发送频率超限，请稍后再试；如持续出现请联系管理员配置邮件服务' });
+      }
+      console.error('[register] Supabase signup 失败:', e.message, e.status);
+      return res.status(502).json({ error: '注册服务暂不可用，请稍后重试' });
+    }
+  } else {
+    return res.status(500).json({ error: '邮箱注册服务未配置，请联系管理员' });
+  }
   const hash = await bcrypt.hash(password, 10);
   const passwordEnc = encryptPassword(password);
   const uid = genUid();
+  const finalNickname = nickname || finalUsername;
   // 经纬度仅服务端存储，永不通过任何接口返回；email 规范化为小写存储
-  const result = await db.prepare(
-    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, latitude, longitude, agreed_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}) RETURNING id`
-  ).run(finalUsername, hash, passwordEnc, nickname || finalUsername, uid, cleanEmail, lat, lng);
+  await db.prepare(
+    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, latitude, longitude, agreed_at, supabase_uid)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}, ?)`
+  ).run(finalUsername, hash, passwordEnc, finalNickname, uid, cleanEmail, lat, lng, supabaseUid);
   // 新用户自动加入全体成员群聊
   try {
     await db.prepare(
@@ -391,33 +442,112 @@ app.post('/api/auth/register', async (req, res) => {
   } catch (e) {
     console.error('[register] 加入全体群聊失败:', e.message);
   }
-  const finalNickname = nickname || finalUsername;
-  const token = jwt.sign({ id: uid, username: finalUsername, nickname: finalNickname, role: 'user' }, JWT_SECRET, { expiresIn: '30d' });
-  res.json({ token, user: { uid, username: finalUsername, nickname: finalNickname, role: 'user', email: cleanEmail } });
+  // 项目若关闭了邮箱确认，signup 会直接返回可用会话 → 立即登录
+  if (confirmed) {
+    const token = signAppToken({ uid, username: finalUsername, nickname: finalNickname, role: 'user' });
+    return res.json({ token, user: { uid, username: finalUsername, nickname: finalNickname, role: 'user', email: cleanEmail, must_reset_password: false } });
+  }
+  // 默认：开启确认邮件，需点击邮件链接后才能登录
+  res.json({ registered: true, message: '注册成功，请前往邮箱点击确认链接完成验证后登录', email: cleanEmail });
 });
 
 app.post('/api/auth/login', async (req, res) => {
   const { email, username, password } = req.body || {};
-  // 登录凭证优先邮箱；兼容老用户的用户名 / UID（用于首次登录后强制绑定邮箱）
   const identifier = String(email || username || '').trim();
   if (!identifier || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
-  const user = await db.prepare(
-    `SELECT * FROM users WHERE lower(email) = lower(?) OR username = ? OR uid = ?`
-  ).get(identifier, identifier, identifier);
-  if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-    return res.status(400).json({ error: '邮箱/用户名或密码错误' });
+  const isEmail = isValidEmail(identifier);
+  const cleanEmail = isEmail ? identifier.toLowerCase() : '';
+
+  let user = null;
+  if (isEmail) {
+    // 1) 邮箱优先走 Supabase Auth 校验
+    const local = await db.prepare(`SELECT * FROM users WHERE lower(email) = lower(?)`).get(cleanEmail);
+    if (sbAuth.isEnabled()) {
+      const r = await sbAuth.signIn(cleanEmail, password);
+      if (r.ok) {
+        // 按 supabase_uid 找本地账号，找不到则按邮箱找并补录关联
+        user = await db.prepare(`SELECT * FROM users WHERE supabase_uid = ?`).get(r.user.id)
+            || await db.prepare(`SELECT * FROM users WHERE lower(email) = lower(?)`).get(cleanEmail);
+        if (user) {
+          if (!user.supabase_uid) {
+            await db.prepare(`UPDATE users SET supabase_uid = ? WHERE id = ?`).run(r.user.id, user.id);
+            user.supabase_uid = r.user.id;
+          }
+        } else {
+          // 兜底：Supabase 有账号但本地缺行（极少），补建本地账号
+          const uid = genUid();
+          const hash = await bcrypt.hash(password, 10);
+          const baseName = (cleanEmail.split('@')[0] || 'user').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || 'user';
+          await db.prepare(
+            `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, supabase_uid, agreed_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT})`
+          ).run(uid, hash, encryptPassword(password), baseName, uid, cleanEmail, r.user.id);
+          user = await db.prepare(`SELECT * FROM users WHERE uid = ?`).get(uid);
+        }
+      } else if (r.reason === 'not_confirmed') {
+        return res.status(400).json({ error: '请先前往邮箱点击确认链接完成验证后再登录' });
+      }
+      // invalid / other：继续尝试本地 bcrypt，兼容尚未迁移的老用户
+    }
+    // 2) Supabase 未通过但本地有记录：用旧密码比对，通过则判定为未迁移老用户 → 强制改密
+    if (!user && local && await bcrypt.compare(password, local.password_hash)) {
+      user = local;
+    }
+  } else {
+    // 用户名 / UID 登录（实名用户等无邮箱账号）：仅本地 bcrypt，不涉及 Supabase
+    user = await db.prepare(`SELECT * FROM users WHERE username = ? OR uid = ?`).get(identifier, identifier);
+    if (user && !(await bcrypt.compare(password, user.password_hash))) user = null;
   }
-  if (user.banned) {
-    return res.status(403).json({ error: '账号已被封禁' });
+
+  if (!user) return res.status(400).json({ error: '邮箱/用户名或密码错误' });
+  if (user.banned) return res.status(403).json({ error: '账号已被封禁' });
+
+  // 有邮箱但尚未迁移到 Supabase → 签发短期 token，前端强制改密后完成迁移
+  const mustReset = needsPasswordReset(user);
+  const token = signAppToken(user, mustReset ? { must_reset: true } : {}, mustReset ? '1h' : '30d');
+  res.json({
+    token,
+    user: {
+      uid: user.uid, username: user.username, nickname: user.nickname, avatar: user.avatar,
+      role: user.role, email: user.email || '', id_verified: !!user.id_verified,
+      must_reset_password: mustReset,
+    },
+  });
+});
+
+// 老邮箱用户迁移：用原密码登录后，在此设置新密码 → 后端在 Supabase Auth 建号（免确认）并关联
+app.post('/api/auth/migrate-password', auth, async (req, res) => {
+  const row = await db.prepare(`SELECT id, uid, username, nickname, role, email, supabase_uid FROM users WHERE id = ?`).get(req.user.dbId);
+  if (!row) return res.status(401).json({ error: '登录已过期' });
+  if (!needsPasswordReset(row)) return res.status(400).json({ error: '当前账号无需升级' });
+  const { new_password } = req.body || {};
+  const np = String(new_password || '');
+  if (np.length < 6) return res.status(400).json({ error: '密码至少6位' });
+  if (!sbAuth.isEnabled()) return res.status(500).json({ error: '账号升级服务未配置，请联系管理员' });
+  try {
+    const r = await sbAuth.adminUpsertUser(row.email, np);
+    const hash = await bcrypt.hash(np, 10);
+    await db.prepare(`UPDATE users SET supabase_uid = ?, password_hash = ?, password_enc = ? WHERE id = ?`)
+      .run(r.user.id, hash, encryptPassword(np), row.id);
+  } catch (e) {
+    const msg = (e.message || '').toLowerCase();
+    // 与注册一致：强密码策略可由用户自行修正 → 透传 400（admin 建号/改密同样受策略约束）
+    if (e.status === 422 || (msg.includes('password') && (msg.includes('at least') || msg.includes('character')))) {
+      return res.status(400).json({ error: '密码强度不足：需同时包含大小写字母、数字和特殊字符' });
+    }
+    if (e.status === 429 || msg.includes('rate limit')) {
+      return res.status(429).json({ error: '邮件发送频率超限，请稍后再试' });
+    }
+    console.error('[migrate-password] Supabase 建号失败:', e.message);
+    return res.status(502).json({ error: '账号升级失败，请稍后重试' });
   }
-  const token = jwt.sign({ id: user.uid, username: user.username, nickname: user.nickname, role: user.role }, JWT_SECRET, { expiresIn: '30d' });
-  // 返回 email：前端据此判断是否需要强制绑定邮箱
-  res.json({ token, user: { uid: user.uid, username: user.username, nickname: user.nickname, avatar: user.avatar, role: user.role, email: user.email || '', id_verified: !!user.id_verified } });
+  const token = signAppToken(row);
+  res.json({ token, user: { uid: row.uid, username: row.username, nickname: row.nickname, role: row.role, email: row.email || '', must_reset_password: false } });
 });
 
 // 身份证实名注册：无邮箱用户的注册路径；交叉校验通过后创建账号，只能用用户名登录
 app.post('/api/auth/register/identity', async (req, res) => {
-  const { username, password, nickname, hometown, birth_date, gender, id_card_last4, id_card, agreement, latitude, longitude } = req.body || {};
+  const { username, password, nickname, region_code, hometown, birth_date, gender, id_card_last4, id_card, agreement, latitude, longitude } = req.body || {};
   if (!username || !password) return res.status(400).json({ error: '用户名和密码不能为空' });
   const finalUsername = String(username).trim();
   if (finalUsername.length < 3 || finalUsername.length > 20) return res.status(400).json({ error: '用户名需3-20位' });
@@ -431,7 +561,7 @@ app.post('/api/auth/register/identity', async (req, res) => {
   if (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername)) {
     return res.status(400).json({ error: '用户名已被注册' });
   }
-  const check = crossCheckIdentity({ hometown, birth_date, gender, id_card_last4, id_card });
+  const check = crossCheckIdentity({ region_code, birth_date, gender, id_card_last4, id_card });
   if (!check.ok) return res.status(400).json({ error: check.error });
   const idHash = sha256Hex(check.parsed.id);
   if (await db.prepare(`SELECT id FROM users WHERE id_card_hash = ? AND id_card_hash <> ''`).get(idHash)) {
@@ -457,8 +587,8 @@ app.post('/api/auth/register/identity', async (req, res) => {
 
 // 已登录用户完成身份证实名（老用户可借此绕过绑定邮箱，二选一）
 app.post('/api/auth/identity', auth, async (req, res) => {
-  const { hometown, birth_date, gender, id_card_last4, id_card } = req.body || {};
-  const check = crossCheckIdentity({ hometown, birth_date, gender, id_card_last4, id_card });
+  const { region_code, hometown, birth_date, gender, id_card_last4, id_card } = req.body || {};
+  const check = crossCheckIdentity({ region_code, birth_date, gender, id_card_last4, id_card });
   if (!check.ok) return res.status(400).json({ error: check.error });
   const idHash = sha256Hex(check.parsed.id);
   const dup = await db.prepare(`SELECT id FROM users WHERE id_card_hash = ? AND id_card_hash <> '' AND id <> ?`).get(idHash, req.user.dbId);
@@ -474,11 +604,16 @@ app.get('/api/auth/me', auth, async (req, res) => {
     `SELECT uid, username, nickname, avatar, bio, role, created_at, profile_public,
             real_name, class_name, address, email, wechat, qq, phone,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
-            grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified
+            grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified,
+            supabase_uid
      FROM users WHERE id = ?`
   ).get(req.user.dbId);
   // 经纬度(latitude/longitude)永远不返回给任何用户，包括本人
-  res.json(user);
+  const out = { ...user };
+  // 旧邮箱用户（有邮箱但未迁移到 Supabase）需强制改密；标记给前端展示遮罩
+  out.must_reset_password = needsPasswordReset(user);
+  delete out.supabase_uid; // 内部关联 ID 不外露
+  res.json(out);
 });
 
 app.put('/api/auth/profile', auth, async (req, res) => {

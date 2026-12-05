@@ -63,6 +63,9 @@ export const api = {
   // 已登录用户完成实名（与绑定邮箱二选一）
   verifyIdentity: (payload) =>
     request('/auth/identity', { method: 'POST', body: JSON.stringify(payload) }),
+  // 老邮箱用户迁移：登录后强制设置新密码，后端在 Supabase Auth 建号并关联
+  migratePassword: (newPassword) =>
+    request('/auth/migrate-password', { method: 'POST', body: JSON.stringify({ new_password: newPassword }) }),
   me: () => request('/auth/me'),
   deleteAccount: () => request('/auth/account', { method: 'DELETE' }),
   requestAccountDeletion: (files, note = '') => {
