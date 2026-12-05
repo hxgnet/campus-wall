@@ -41,8 +41,12 @@ export default function Login() {
       alert('请先阅读并同意《用户协议》');
       return;
     }
-    if (!cleanEmail) { alert('请输入邮箱'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (!cleanEmail) {
+      alert(mode === 'login' ? '请输入邮箱或用户名' : '请输入邮箱');
+      return;
+    }
+    // 仅注册时强制校验邮箱格式；登录允许「邮箱 或 用户名」（老用户兼容）
+    if (mode === 'register' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       alert('请输入正确的邮箱格式');
       return;
     }
@@ -86,7 +90,7 @@ export default function Login() {
           </div>
           <form onSubmit={submit}>
             <div className="form-group">
-              <input className="form-input" type="email" placeholder={mode === 'login' ? '邮箱（老用户可输用户名）' : '邮箱'} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+              <input className="form-input" type={mode === 'login' ? 'text' : 'email'} placeholder={mode === 'login' ? '邮箱或用户名（老用户可输原用户名）' : '邮箱'} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete={mode === 'login' ? 'username' : 'email'} autoFocus />
             </div>
             {mode === 'register' && (
               <>
@@ -117,7 +121,7 @@ export default function Login() {
           <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>
             {mode === 'register'
               ? '注册必须授权定位；邮箱将作为登录账号，用户名可不填'
-              : '使用邮箱登录；老用户也可输入原用户名登录，登录后需绑定邮箱'}
+              : '使用邮箱或用户名登录；老用户登录后需绑定邮箱'}
           </p>
         </div>
       </div>
