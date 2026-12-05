@@ -16,6 +16,8 @@ export default function Admin() {
   const [reports, setReports] = useState([]);
   const [users, setUsers] = useState([]);
   const [userSearch, setUserSearch] = useState('');
+  const [identities, setIdentities] = useState([]);
+  const [idRevealed, setIdRevealed] = useState({}); // 按 uid 记录是否展开明文身份证
   const [bans, setBans] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [detail, setDetail] = useState(null);
@@ -91,6 +93,8 @@ export default function Admin() {
       try { setAlerts(await api.adminAlerts()); } catch (e) { alert(e.message); }
     } else if (tab === 'bans') {
       try { setBans(await api.adminBans()); } catch (e) { alert(e.message); }
+    } else if (tab === 'identity') {
+      try { setIdentities(await api.getIdentityList()); } catch (e) { alert(e.message); }
     } else if (tab === 'coins') {
       try { setCoinStats(await api.getAdminCoinStats()); } catch (e) { alert(e.message); }
     } else if (tab === 'applications') {
@@ -693,6 +697,7 @@ export default function Admin() {
               { k: 'applications', l: '📨 申请处理' },
               { k: 'deletion', l: '🗑️ 注销审批' },
               { k: 'users', l: '👥 用户管理' },
+              { k: 'identity', l: '🪪 实名信息' },
               { k: 'coins', l: '🪙 鹏币管理' },
               { k: 'categories', l: '🗂️ 板块管理' },
               { k: 'alerts', l: '🛡️ 安全告警' },
@@ -1053,6 +1058,43 @@ export default function Admin() {
                 </div>
               </div>
             ))}
+          </>
+        )}
+
+        {tab === 'identity' && isSuper && (
+          <>
+            <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 10 }}>
+              共 {identities.length} 名已实名用户 · 身份证号默认脱敏，点击「显示完整」查看明文
+            </div>
+            {identities.length === 0 ? (
+              <div className="empty"><div className="empty-icon">🪪</div><div>暂无实名用户</div></div>
+            ) : identities.map((u) => {
+              const masked = u.id_card ? `${u.id_card.slice(0, 6)}********${u.id_card.slice(14)}` : '';
+              const shown = idRevealed[u.uid] ? u.id_card : masked;
+              return (
+                <div className="admin-post" key={u.uid}>
+                  <div className="admin-post-head">
+                    <span style={{ fontWeight: 600 }}>{u.nickname} <span style={{ color: 'var(--text-light)', fontWeight: 400 }}>(@{u.username})</span></span>
+                    {u.banned && <span className="status-badge status-rejected">已封禁</span>}
+                    <span className="post-time">实名于 {u.id_verified_at || '—'}</span>
+                  </div>
+                  <div className="post-time" style={{ fontSize: 12, lineHeight: 1.8 }}>
+                    {u.hometown && <div>🏠 老家地址：{u.hometown}</div>}
+                    {u.birth_date && <div>🎂 出生日期：{u.birth_date}</div>}
+                    {u.gender && <div>⚧ 性别：{u.gender}</div>}
+                    {u.id_card_last4 && <div>🔢 身份证后四位：{u.id_card_last4}</div>}
+                    <div>
+                      🆔 身份证号：<span style={{ fontFamily: 'monospace' }}>{shown || '—'}</span>
+                      {u.id_card && (
+                        <button className="link-btn" style={{ marginLeft: 8, fontSize: 12 }} onClick={() => setIdRevealed((r) => ({ ...r, [u.uid]: !r[u.uid] }))}>
+                          {idRevealed[u.uid] ? '隐藏' : '显示完整'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </>
         )}
 

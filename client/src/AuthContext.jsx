@@ -74,6 +74,15 @@ export function AuthProvider({ children }) {
     return res.user;
   };
 
+  // 身份证实名注册：payload 含 username/password/nickname + 5 项实名信息 + agreement + 经纬度
+  const registerIdentity = async (payload) => {
+    const res = await api.registerIdentity(payload);
+    localStorage.setItem(TOKEN_KEY, res.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    setUser(res.user);
+    return res.user;
+  };
+
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -93,7 +102,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, deleteAccount, updateUser, refreshUser, loading }}>
+    <AuthContext.Provider value={{ user, login, register, registerIdentity, logout, deleteAccount, updateUser, refreshUser, loading }}>
       {children}
     </AuthContext.Provider>
   );

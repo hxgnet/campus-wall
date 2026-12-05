@@ -12,6 +12,7 @@ const db = require('./db');
 const config = require('./config');
 const { containsSensitive } = require('./services/sensitiveWords');
 const fileStorage = require('./services/storage');
+const { crossCheckIdentity } = require('./identity');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -45,6 +46,13 @@ function decryptPassword(stored) {
   } catch {
     return null;
   }
+}
+
+// 身份证号复用同一密钥加密存储（仅超管可解密查看）；sha256 用于确定性去重（AES-GCM 密文每次不同）
+const encryptSensitive = encryptPassword;
+const decryptSensitive = decryptPassword;
+function sha256Hex(s) {
+  return crypto.createHash('sha256').update(String(s || '')).digest('hex');
 }
 
 app.use(cors());
@@ -404,7 +412,61 @@ app.post('/api/auth/login', async (req, res) => {
   }
   const token = jwt.sign({ id: user.uid, username: user.username, nickname: user.nickname, role: user.role }, JWT_SECRET, { expiresIn: '30d' });
   // 返回 email：前端据此判断是否需要强制绑定邮箱
-  res.json({ token, user: { uid: user.uid, username: user.username, nickname: user.nickname, avatar: user.avatar, role: user.role, email: user.email || '' } });
+  res.json({ token, user: { uid: user.uid, username: user.username, nickname: user.nickname, avatar: user.avatar, role: user.role, email: user.email || '', id_verified: !!user.id_verified } });
+});
+
+// 身份证实名注册：无邮箱用户的注册路径；交叉校验通过后创建账号，只能用用户名登录
+app.post('/api/auth/register/identity', async (req, res) => {
+  const { username, password, nickname, hometown, birth_date, gender, id_card_last4, id_card, agreement, latitude, longitude } = req.body || {};
+  if (!username || !password) return res.status(400).json({ error: '用户名和密码不能为空' });
+  const finalUsername = String(username).trim();
+  if (finalUsername.length < 3 || finalUsername.length > 20) return res.status(400).json({ error: '用户名需3-20位' });
+  if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
+  if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
+  const lat = latitude == null || latitude === '' ? null : Number(latitude);
+  const lng = longitude == null || longitude === '' ? null : Number(longitude);
+  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return res.status(400).json({ error: '注册必须授权并成功获取定位，请在浏览器允许定位权限后重试' });
+  }
+  if (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername)) {
+    return res.status(400).json({ error: '用户名已被注册' });
+  }
+  const check = crossCheckIdentity({ hometown, birth_date, gender, id_card_last4, id_card });
+  if (!check.ok) return res.status(400).json({ error: check.error });
+  const idHash = sha256Hex(check.parsed.id);
+  if (await db.prepare(`SELECT id FROM users WHERE id_card_hash = ? AND id_card_hash <> ''`).get(idHash)) {
+    return res.status(400).json({ error: '该身份证已被注册' });
+  }
+  const idEnc = encryptSensitive(check.parsed.id);
+  const hash = await bcrypt.hash(password, 10);
+  const uid = genUid();
+  await db.prepare(
+    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, latitude, longitude, agreed_at,
+       hometown, birth_date, gender, id_card_last4, id_card, id_card_hash, id_verified, id_verified_at)
+     VALUES (?, ?, ?, ?, ?, '', ?, ?, ${NOW_TEXT}, ?, ?, ?, ?, ?, ?, TRUE, ${NOW_TEXT})`
+  ).run(finalUsername, hash, encryptPassword(password), nickname || finalUsername, uid, lat, lng,
+        String(hometown || '').trim(), check.parsed.birthDate, check.parsed.gender, check.parsed.last4, idEnc, idHash);
+  try {
+    await db.prepare(`INSERT INTO chat_group_members (group_id, user_uid, role)
+       SELECT id, ?, 'member' FROM chat_groups WHERE is_all = TRUE ON CONFLICT DO NOTHING`).run(uid);
+  } catch (e) { console.error('[register/identity] 加入群聊失败:', e.message); }
+  const finalNickname = nickname || finalUsername;
+  const token = jwt.sign({ id: uid, username: finalUsername, nickname: finalNickname, role: 'user' }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ token, user: { uid, username: finalUsername, nickname: finalNickname, role: 'user', email: '', id_verified: true } });
+});
+
+// 已登录用户完成身份证实名（老用户可借此绕过绑定邮箱，二选一）
+app.post('/api/auth/identity', auth, async (req, res) => {
+  const { hometown, birth_date, gender, id_card_last4, id_card } = req.body || {};
+  const check = crossCheckIdentity({ hometown, birth_date, gender, id_card_last4, id_card });
+  if (!check.ok) return res.status(400).json({ error: check.error });
+  const idHash = sha256Hex(check.parsed.id);
+  const dup = await db.prepare(`SELECT id FROM users WHERE id_card_hash = ? AND id_card_hash <> '' AND id <> ?`).get(idHash, req.user.dbId);
+  if (dup) return res.status(400).json({ error: '该身份证已被其他账号使用' });
+  await db.prepare(
+    `UPDATE users SET hometown = ?, birth_date = ?, gender = ?, id_card_last4 = ?, id_card = ?, id_card_hash = ?, id_verified = TRUE, id_verified_at = ${NOW_TEXT} WHERE id = ?`
+  ).run(String(hometown || '').trim(), check.parsed.birthDate, check.parsed.gender, check.parsed.last4, encryptSensitive(check.parsed.id), idHash, req.user.dbId);
+  res.json({ ok: true, id_verified: true });
 });
 
 app.get('/api/auth/me', auth, async (req, res) => {
@@ -412,7 +474,7 @@ app.get('/api/auth/me', auth, async (req, res) => {
     `SELECT uid, username, nickname, avatar, bio, role, created_at, profile_public,
             real_name, class_name, address, email, wechat, qq, phone,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
-            grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department
+            grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified
      FROM users WHERE id = ?`
   ).get(req.user.dbId);
   // 经纬度(latitude/longitude)永远不返回给任何用户，包括本人
@@ -1390,6 +1452,23 @@ app.put('/api/admin/reports/:id', adminAuth, async (req, res) => {
   }
   await logAdminAction(req, `handle_report_${status}`, 'report', report.id, noteText, statusLabel);
   res.json({ ok: true, reputation });
+});
+
+// 超管查看所有已实名用户：身份证号解密返回，前端默认脱敏 + 点击显示完整
+app.get('/api/admin/identity', superAuth, async (req, res) => {
+  const rows = await db.prepare(
+    `SELECT uid, username, nickname, avatar, role, banned, created_at,
+            hometown, birth_date, gender, id_card_last4, id_card, id_verified_at
+     FROM users WHERE id_verified = TRUE ORDER BY id_verified_at DESC NULLS LAST, id DESC`
+  ).all();
+  const list = rows.map((r) => ({
+    uid: r.uid, username: r.username, nickname: r.nickname, avatar: r.avatar, role: r.role,
+    banned: !!r.banned, created_at: r.created_at, id_verified_at: r.id_verified_at,
+    hometown: r.hometown, gender: r.gender, id_card_last4: r.id_card_last4,
+    birth_date: r.birth_date ? `${r.birth_date.slice(0, 4)}-${r.birth_date.slice(4, 6)}-${r.birth_date.slice(6, 8)}` : '',
+    id_card: decryptSensitive(r.id_card) || '',
+  }));
+  res.json(list);
 });
 
 app.get('/api/admin/users', superAuth, async (req, res) => {

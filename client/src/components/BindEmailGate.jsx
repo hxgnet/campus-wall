@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
+import IdentityForm from './IdentityForm.jsx';
 
-// 老用户（用户名注册、未绑定邮箱）登录后强制绑定邮箱，未绑定前遮罩整个应用，
-// 阻止使用发帖、评论等主功能。新注册用户注册时已填邮箱，不会触发此遮罩。
+// 老用户（用户名注册、既未绑定邮箱也未实名）登录后强制完成验证，二选一：
+//   绑定邮箱 或 身份证实名。完成其一前遮罩整个应用，阻止使用发帖、评论等主功能。
 export default function BindEmailGate() {
   const { user, updateUser, logout } = useAuth();
+  const [gateMode, setGateMode] = useState('email'); // email | identity
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // 未登录，或已绑定邮箱 → 不显示
-  if (!user || user.email) return null;
+  // 未登录，或已绑定邮箱 / 已实名 → 不显示
+  if (!user || user.email || user.id_verified) return null;
 
-  const submit = async (e) => {
+  const bindEmail = async (e) => {
     e.preventDefault();
     const em = email.trim();
     if (!em) { alert('请输入邮箱'); return; }
@@ -31,6 +33,18 @@ export default function BindEmailGate() {
     }
   };
 
+  const verifyIdentity = async (payload) => {
+    setLoading(true);
+    try {
+      await api.verifyIdentity(payload);
+      updateUser({ ...user, id_verified: true });
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div
       style={{
@@ -40,27 +54,43 @@ export default function BindEmailGate() {
       }}
     >
       <div className="modal-box" style={{ maxWidth: 380, width: '100%' }} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ textAlign: 'center' }}>📧 绑定邮箱</h3>
+        <h3 style={{ textAlign: 'center' }}>🔐 完成账号验证</h3>
         <p style={{ fontSize: 13, color: 'var(--text-light)', textAlign: 'center', marginBottom: 16, lineHeight: 1.6 }}>
-          为保障账号安全，请先绑定你的邮箱。<br />绑定后即可用邮箱登录。
+          为保障账号安全，请任选其一完成验证后再使用：绑定邮箱，或完成身份证实名。
         </p>
-        <form onSubmit={submit}>
-          <div className="form-group">
-            <input
-              className="form-input"
-              type="email"
-              placeholder="请输入邮箱"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              autoFocus
-            />
-          </div>
-          <button className="btn btn-primary btn-block" disabled={loading}>
-            {loading ? '绑定中...' : '绑定邮箱'}
-          </button>
-        </form>
+        <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
+          <button className={`cat-tab ${gateMode === 'email' ? 'active' : ''}`} onClick={() => setGateMode('email')}>📧 绑定邮箱</button>
+          <button className={`cat-tab ${gateMode === 'identity' ? 'active' : ''}`} onClick={() => setGateMode('identity')}>🪪 实名认证</button>
+        </div>
+        {gateMode === 'email' ? (
+          <form onSubmit={bindEmail}>
+            <div className="form-group">
+              <input
+                className="form-input"
+                type="email"
+                placeholder="请输入邮箱"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus
+              />
+            </div>
+            <button className="btn btn-primary btn-block" disabled={loading}>
+              {loading ? '绑定中...' : '绑定邮箱'}
+            </button>
+            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>
+              绑定后即可用邮箱登录
+            </p>
+          </form>
+        ) : (
+          <>
+            <IdentityForm onSubmit={verifyIdentity} loading={loading} submitText="提交并完成实名" />
+            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12, lineHeight: 1.6 }}>
+              五项信息需与身份证相互印证；实名后只能使用用户名登录。
+            </p>
+          </>
+        )}
         <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>
-          绑定前无法使用发帖、评论等功能
+          验证前无法使用发帖、评论等功能
         </p>
         <button
           type="button"

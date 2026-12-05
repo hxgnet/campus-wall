@@ -446,6 +446,16 @@ const MIGRATIONS = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT DEFAULT '';
   -- 邮箱登录：非空邮箱唯一且不区分大小写（WHERE email <> '' 允许多个空邮箱，兼容未绑定的老用户）
   CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (lower(email)) WHERE email <> '';
+  -- 身份证实名（无邮箱用户的替代验证路径）：完整身份证号加密存储，hash 用于去重（AES-GCM 密文每次不同，不能判重）
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS hometown TEXT DEFAULT '';
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date TEXT DEFAULT '';
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS gender TEXT DEFAULT '';
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS id_card_last4 TEXT DEFAULT '';
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS id_card TEXT DEFAULT '';
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS id_card_hash TEXT DEFAULT '';
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS id_verified BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS id_verified_at TEXT;
+  CREATE UNIQUE INDEX IF NOT EXISTS users_id_card_hash_unique ON users (id_card_hash) WHERE id_card_hash <> '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS wechat TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS qq TEXT DEFAULT '';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT DEFAULT '';

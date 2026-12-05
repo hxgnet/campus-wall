@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from '../components/BrandMark.jsx';
+import IdentityForm from '../components/IdentityForm.jsx';
 
 const AGREEMENT_TEXT = `《鹏山校园墙用户协议》
 
@@ -14,6 +15,7 @@ const AGREEMENT_TEXT = `《鹏山校园墙用户协议》
 
 export default function Login() {
   const [mode, setMode] = useState('login');
+  const [regMode, setRegMode] = useState('email'); // 注册子模式：邮箱注册 / 实名注册
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -21,7 +23,7 @@ export default function Login() {
   const [agreement, setAgreement] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { login, register } = useAuth();
+  const { login, register, registerIdentity } = useAuth();
   const navigate = useNavigate();
 
   // 注册强制要求定位：用户拒绝授权或获取失败时不允许注册
@@ -73,6 +75,31 @@ export default function Login() {
     }
   };
 
+  // 实名注册：IdentityForm 本地预校验通过后回调，这里再校验用户名/密码/协议/定位并调用注册接口
+  const submitIdentity = async (idPayload) => {
+    if (!agreement) { alert('请先阅读并同意《用户协议》'); return; }
+    const u = username.trim();
+    if (u.length < 3 || u.length > 20) { alert('用户名需 3-20 位'); return; }
+    if (password.length < 6) { alert('密码至少 6 位'); return; }
+    setLoading(true);
+    try {
+      const geo = await getGeo();
+      if (!geo) {
+        alert('注册必须授权定位：请在系统设置中允许本应用获取位置，然后重新注册。');
+        return;
+      }
+      await registerIdentity({
+        username: u, password, nickname: nickname.trim(), agreement: true,
+        latitude: geo.latitude, longitude: geo.longitude, ...idPayload,
+      });
+      navigate('/');
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="page">
       <div className="container" style={{ maxWidth: 380, marginTop: 28 }}>
@@ -88,24 +115,23 @@ export default function Login() {
             <button className={`cat-tab ${mode === 'login' ? 'active' : ''}`} onClick={() => setMode('login')}>登录</button>
             <button className={`cat-tab ${mode === 'register' ? 'active' : ''}`} onClick={() => setMode('register')}>注册</button>
           </div>
-          <form onSubmit={submit}>
-            <div className="form-group">
-              <input className="form-input" type={mode === 'login' ? 'text' : 'email'} placeholder={mode === 'login' ? '邮箱或用户名（老用户可输原用户名）' : '邮箱'} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete={mode === 'login' ? 'username' : 'email'} autoFocus />
+          {mode === 'register' && (
+            <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
+              <button className={`cat-tab ${regMode === 'email' ? 'active' : ''}`} onClick={() => setRegMode('email')}>📧 邮箱注册</button>
+              <button className={`cat-tab ${regMode === 'identity' ? 'active' : ''}`} onClick={() => setRegMode('identity')}>🪪 实名注册</button>
             </div>
-            {mode === 'register' && (
-              <>
-                <div className="form-group">
-                  <input className="form-input" placeholder="用户名（选填，个性 ID）" value={username} onChange={(e) => setUsername(e.target.value)} />
-                </div>
-                <div className="form-group">
-                  <input className="form-input" placeholder="昵称" value={nickname} onChange={(e) => setNickname(e.target.value)} />
-                </div>
-              </>
-            )}
-            <div className="form-group">
-              <input className="form-input" type="password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            {mode === 'register' && (
+          )}
+          {mode === 'register' && regMode === 'identity' ? (
+            <>
+              <div className="form-group">
+                <input className="form-input" placeholder="用户名（3-20 位，将作为登录账号）" value={username} onChange={(e) => setUsername(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <input className="form-input" placeholder="昵称" value={nickname} onChange={(e) => setNickname(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <input className="form-input" type="password" placeholder="密码（至少 6 位）" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
               <label className="anon-toggle" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
                 <input type="checkbox" checked={agreement} onChange={(e) => setAgreement(e.target.checked)} style={{ marginTop: 3 }} />
                 <span style={{ fontSize: 13, lineHeight: 1.5 }}>
@@ -113,16 +139,50 @@ export default function Login() {
                   <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议》</button>
                 </span>
               </label>
-            )}
-            <button className="btn btn-primary btn-block" disabled={loading}>
-              {loading ? '处理中...' : (mode === 'login' ? '登录' : '注册')}
-            </button>
-          </form>
-          <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>
-            {mode === 'register'
-              ? '注册必须授权定位；邮箱将作为登录账号，用户名可不填'
-              : '使用邮箱或用户名登录；老用户登录后需绑定邮箱'}
-          </p>
+              <IdentityForm onSubmit={submitIdentity} loading={loading} submitText="注册并完成实名验证" />
+              <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12, lineHeight: 1.6 }}>
+                五项信息需与身份证相互印证才能通过；实名账号只能使用用户名登录，信息加密存储。
+              </p>
+            </>
+          ) : (
+            <form onSubmit={submit}>
+              <div className="form-group">
+                <input className="form-input" type={mode === 'login' ? 'text' : 'email'} placeholder={mode === 'login' ? '邮箱或用户名（老用户可输原用户名）' : '邮箱'} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete={mode === 'login' ? 'username' : 'email'} autoFocus />
+              </div>
+              {mode === 'register' && (
+                <>
+                  <div className="form-group">
+                    <input className="form-input" placeholder="用户名（选填，个性 ID）" value={username} onChange={(e) => setUsername(e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <input className="form-input" placeholder="昵称" value={nickname} onChange={(e) => setNickname(e.target.value)} />
+                  </div>
+                </>
+              )}
+              <div className="form-group">
+                <input className="form-input" type="password" placeholder="密码" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
+              {mode === 'register' && (
+                <label className="anon-toggle" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
+                  <input type="checkbox" checked={agreement} onChange={(e) => setAgreement(e.target.checked)} style={{ marginTop: 3 }} />
+                  <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+                    我已阅读并同意
+                    <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议》</button>
+                  </span>
+                </label>
+              )}
+              <button className="btn btn-primary btn-block" disabled={loading}>
+                {loading ? '处理中...' : (mode === 'login' ? '登录' : '注册')}
+              </button>
+            </form>
+          )}
+          {!(mode === 'register' && regMode === 'identity') && (
+            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>
+              {mode === 'register'
+                ? '注册必须授权定位；邮箱将作为登录账号，用户名可不填'
+                : '使用邮箱或用户名登录；老用户登录后需绑定邮箱或完成实名'}
+            </p>
+          )}
         </div>
       </div>
 

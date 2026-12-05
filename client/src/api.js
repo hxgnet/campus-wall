@@ -57,6 +57,12 @@ export const api = {
     }),
   login: (email, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  // 身份证实名注册（无邮箱用户）：交叉校验通过后建号，只能用用户名登录
+  registerIdentity: (payload) =>
+    request('/auth/register/identity', { method: 'POST', body: JSON.stringify(payload) }),
+  // 已登录用户完成实名（与绑定邮箱二选一）
+  verifyIdentity: (payload) =>
+    request('/auth/identity', { method: 'POST', body: JSON.stringify(payload) }),
   me: () => request('/auth/me'),
   deleteAccount: () => request('/auth/account', { method: 'DELETE' }),
   requestAccountDeletion: (files, note = '') => {
@@ -261,6 +267,7 @@ export const api = {
   updateReport: (id, status, note = '') =>
     request(`/admin/reports/${id}`, { method: 'PUT', body: JSON.stringify({ status, note }), headers: adminHeaders() }),
   getUsers: () => request('/admin/users', { headers: adminHeaders() }),
+  getIdentityList: () => request('/admin/identity', { headers: adminHeaders() }),
   getUserDetail: (uid) => request(`/admin/users/${uid}/detail`, { headers: adminHeaders() }),
   restoreReputation: (uid, reputation = 100, reason = '') =>
     request(`/admin/users/${uid}/reputation`, { method: 'POST', body: JSON.stringify({ reputation, reason }), headers: adminHeaders() }),
