@@ -1,50 +1,99 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from './api.js';
 
 const AuthContext = createContext(null);
 
+const TOKEN_KEY = 'token';
+const USER_KEY = 'user_info';
+
+// 从本地缓存恢复用户：APP 重启后先立即渲染缓存，不依赖网络，避免「每次进都要重新登录」的观感
+function readCachedUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? readCachedUser() : null));
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      api.me().then(setUser).catch(() => localStorage.removeItem('token')).finally(() => setLoading(false));
-    } else {
-      setLoading(false);
+  // 后台静默校验 / 刷新当前用户。
+  // 关键：只有 401（token 确认失效）才清除登录态；
+  // 网络错误 / 超时 / 5xx 一律保留本地缓存的登录态，避免「冷启动抖一下就被踢下线」。
+  const refreshUser = useCallback(async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const u = await api.me();
+        setUser(u);
+        localStorage.setItem(USER_KEY, JSON.stringify(u));
+        return;
+      } catch (err) {
+        if (err && err.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(USER_KEY);
+          setUser(null);
+          return;
+        }
+        // 非 401：首次失败等 1.5s 重试一次（兼容 Worker 冷启动 / 弱网），仍失败则保留缓存
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 1500));
+          continue;
+        }
+        return;
+      }
     }
   }, []);
 
+  useEffect(() => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    // 已有缓存用户：立即放行渲染，后台静默刷新最新资料
+    if (readCachedUser()) setLoading(false);
+    refreshUser().finally(() => setLoading(false));
+  }, [refreshUser]);
+
   const login = async (email, password) => {
     const res = await api.login(email, password);
-    localStorage.setItem('token', res.token);
+    localStorage.setItem(TOKEN_KEY, res.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     setUser(res.user);
     return res.user;
   };
 
   const register = async (email, password, nickname, username, geo) => {
     const res = await api.register(email, password, nickname, username, geo);
-    localStorage.setItem('token', res.token);
+    localStorage.setItem(TOKEN_KEY, res.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     setUser(res.user);
     return res.user;
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
     setUser(null);
   };
 
   const deleteAccount = async () => {
     await api.deleteAccount();
-    localStorage.removeItem('token');
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
     setUser(null);
   };
 
-  const updateUser = (u) => setUser(u);
+  const updateUser = (u) => {
+    setUser(u);
+    if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
+  };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, deleteAccount, updateUser, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, deleteAccount, updateUser, refreshUser, loading }}>
       {children}
     </AuthContext.Provider>
   );

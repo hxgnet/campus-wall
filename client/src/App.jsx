@@ -1,26 +1,31 @@
 import { Routes, Route } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { AuthProvider } from './AuthContext.jsx';
 import { ThemeProvider } from './ThemeContext.jsx';
 import Header from './components/Header.jsx';
-import Feed from './pages/Feed.jsx';
-import Search from './pages/Search.jsx';
-import PostDetail from './pages/PostDetail.jsx';
-import CreatePost from './pages/CreatePost.jsx';
-import Admin from './pages/Admin.jsx';
-import Login from './pages/Login.jsx';
-import Profile from './pages/Profile.jsx';
-import Notifications from './pages/Notifications.jsx';
-import Favorites from './pages/Favorites.jsx';
-import Messages from './pages/Messages.jsx';
-import MessagesHub from './pages/MessagesHub.jsx';
-import GroupChat from './pages/GroupChat.jsx';
-import Apply from './pages/Apply.jsx';
-import Activities from './pages/Activities.jsx';
-import About from './pages/About.jsx';
-import Wallet from './pages/Wallet.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import BindEmailGate from './components/BindEmailGate.jsx';
+// 首屏必需页面保持同步加载，其余按需懒加载，显著减小首屏 JS、加快 APP 冷启动
+import Feed from './pages/Feed.jsx';
+import Login from './pages/Login.jsx';
+const Search = lazy(() => import('./pages/Search.jsx'));
+const PostDetail = lazy(() => import('./pages/PostDetail.jsx'));
+const CreatePost = lazy(() => import('./pages/CreatePost.jsx'));
+const Admin = lazy(() => import('./pages/Admin.jsx'));
+const Profile = lazy(() => import('./pages/Profile.jsx'));
+const Notifications = lazy(() => import('./pages/Notifications.jsx'));
+const Favorites = lazy(() => import('./pages/Favorites.jsx'));
+const Messages = lazy(() => import('./pages/Messages.jsx'));
+const MessagesHub = lazy(() => import('./pages/MessagesHub.jsx'));
+const GroupChat = lazy(() => import('./pages/GroupChat.jsx'));
+const Apply = lazy(() => import('./pages/Apply.jsx'));
+const Activities = lazy(() => import('./pages/Activities.jsx'));
+const About = lazy(() => import('./pages/About.jsx'));
+const Wallet = lazy(() => import('./pages/Wallet.jsx'));
+
+const PageFallback = () => (
+  <div className="page"><div className="container"><div className="loading">加载中...</div></div></div>
+);
 
 export default function App() {
   // 版本检测：WebIntoApp 打包的 APP 打开后若线上已更新，自动刷新。
@@ -59,6 +64,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <Header />
+        <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Feed />} />
           <Route path="/search" element={<Search />} />
@@ -77,6 +83,7 @@ export default function App() {
           <Route path="/apply" element={<Apply />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
+        </Suspense>
         <BottomNav />
         {/* 已登录但未绑定邮箱的老用户：强制弹出绑定遮罩，覆盖全站 */}
         <BindEmailGate />

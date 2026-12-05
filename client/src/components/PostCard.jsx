@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import MediaView from './MediaView.jsx';
 import ForwardModal from './ForwardModal.jsx';
 
-export default function PostCard({ post, onLikeChange }) {
+function PostCard({ post, onLikeChange }) {
   const navigate = useNavigate();
   const [likes, setLikes] = useState(post.likes);
   const [liked, setLiked] = useState(false);
@@ -102,3 +102,5 @@ export default function PostCard({ post, onLikeChange }) {
     </div>
   );
 }
+
+export default memo(PostCard);

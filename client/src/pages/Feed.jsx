@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { api, CATEGORIES } from '../api.js';
@@ -52,7 +52,10 @@ export default function Feed() {
     /* eslint-disable-next-line */
   }, [category, sort]);
 
-  const onLikeChange = (id, likes) => setPosts((prev) => prev.map((p) => p.id === id ? { ...p, likes } : p));
+  // 稳定引用，配合 PostCard 的 memo：点赞一个帖子时不会让整列卡片重渲染
+  const onLikeChange = useCallback((id, likes) => {
+    setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, likes } : p)));
+  }, []);
 
   return (
     <div className="page">

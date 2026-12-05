@@ -1,4 +1,5 @@
 const BASE = import.meta.env.VITE_API_BASE || '/api';
+const DEFAULT_TIMEOUT = 15000;
 
 function getToken() {
   return localStorage.getItem('token');
@@ -15,9 +16,30 @@ async function request(url, options = {}) {
     const sep = url.includes('?') ? '&' : '?';
     finalUrl = `${url}${sep}_t=${Date.now()}`;
   }
-  const res = await fetch(BASE + finalUrl, { headers, cache: 'no-store', ...options });
+  // 超时控制：避免 Worker 冷启动 / 弱网时请求挂死导致界面卡死
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), options.timeout || DEFAULT_TIMEOUT);
+  let res;
+  try {
+    res = await fetch(BASE + finalUrl, { headers, cache: 'no-store', signal: controller.signal, ...options });
+  } catch (e) {
+    clearTimeout(timer);
+    const err = new Error(e.name === 'AbortError' ? '请求超时，请检查网络后重试' : '网络异常，请稍后重试');
+    err.status = 0;
+    throw err;
+  }
+  clearTimeout(timer);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || '请求失败');
+  if (!res.ok) {
+    // 401 = token 确认失效，集中清除用户登录态（不影响管理员 token）
+    if (res.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user_info');
+    }
+    const err = new Error(data.error || '请求失败');
+    err.status = res.status;
+    throw err;
+  }
   return data;
 }
 
