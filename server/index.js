@@ -71,8 +71,14 @@ app.use((req, res, next) => {
   next();
 });
 
-// 安全：全局限流，防止暴力攻击
-const limiter = rateLimit({ windowMs: 60 * 1000, max: 120, message: { error: '请求过于频繁，请稍后再试' } });
+// 安全：全局限流，防止暴力攻击。按用户令牌/来源 IP 计数，避免同一边缘节点所有用户共用一个额度
+const rateKey = (req) => {
+  const auth = req.headers['authorization'];
+  if (auth) return `u:${auth.slice(-32)}`;
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.headers['cf-connecting-ip'] || 'anon';
+  return `ip:${ip}`;
+};
+const limiter = rateLimit({ windowMs: 60 * 1000, max: 600, keyGenerator: rateKey, standardHeaders: false, message: { error: '请求过于频繁，请稍后再试' } });
 // API 与页面入口禁止缓存，确保 APK（WebIntoApp）能拿到最新版本
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
@@ -81,7 +87,7 @@ app.use('/api', (req, res, next) => {
 });
 app.use('/api', limiter);
 // 登录/注册更严格限流
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: { error: '尝试次数过多，请15分钟后再试' } });
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 60, keyGenerator: rateKey, standardHeaders: false, message: { error: '尝试次数过多，请15分钟后再试' } });
 app.use('/api/auth', authLimiter);
 
 let uploadsDir = process.env.UPLOADS_DIR || path.join(__dirname, 'uploads');

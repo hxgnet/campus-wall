@@ -1,7 +1,7 @@
 import { clearQueryCache, invalidateQueries } from './queryCache.js';
 
 const BASE = import.meta.env.VITE_API_BASE || '/api';
-const DEFAULT_TIMEOUT = 15000;
+const DEFAULT_TIMEOUT = 30000;
 
 function getToken() {
   return localStorage.getItem('token');

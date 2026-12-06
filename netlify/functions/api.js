@@ -53195,7 +53195,7 @@ var require_db3 = __commonJS({
         // 单 isolate 限制为 2 条连接，空闲 2s 释放，显著降低「连接超时」与复用失效连接的概率。
         max: Number(process.env.PG_POOL_MAX) || (CFCloudflareSocket ? 2 : 10),
         idleTimeoutMillis: CFCloudflareSocket ? 2e3 : 3e4,
-        connectionTimeoutMillis: CFCloudflareSocket ? 6e3 : 1e4,
+        connectionTimeoutMillis: CFCloudflareSocket ? 4e3 : 1e4,
         keepAlive: true
       };
       try {
@@ -53382,7 +53382,7 @@ var require_db3 = __commonJS({
       if (strict) return false;
       return false;
     }
-    async function runWithRetry(fn, strict, attempts = 3) {
+    async function runWithRetry(fn, strict, attempts = 2) {
       let lastErr;
       for (let i = 0; i < attempts; i += 1) {
         try {
@@ -53963,7 +53963,7 @@ var require_db3 = __commonJS({
       );
       console.log("[db] \u5DF2\u4E00\u6B21\u6027\u56DE\u6536\u5168\u90E8\u65E7\u91D1\u5E01\u5E76\u6539\u540D\u4E3A\u9E4F\u5E01");
     }
-    async function init() {
+    async function runSchemaSetup() {
       await pool.query(DDL);
       await pool.query(MIGRATIONS);
       await pool.query(`
@@ -54023,6 +54023,32 @@ var require_db3 = __commonJS({
         }
       })();
       console.log(`[db] PostgreSQL \u8FDE\u63A5\u6210\u529F${host ? `: ${host}` : ""}`);
+    }
+    var SCHEMA_VERSION = 1;
+    var SCHEMA_VERSION_KEY = "schema_version";
+    async function init() {
+      await pool.query("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)");
+      const { rows } = await pool.query("SELECT value FROM app_meta WHERE key = $1", [SCHEMA_VERSION_KEY]);
+      const stored = Number(rows[0] ? rows[0].value : 0);
+      if (stored === SCHEMA_VERSION) {
+        console.log("[db] \u6570\u636E\u5E93\u7ED3\u6784\u5DF2\u662F\u6700\u65B0\uFF0C\u8DF3\u8FC7\u8FC1\u79FB");
+      } else {
+        await runSchemaSetup();
+        await pool.query(
+          `INSERT INTO app_meta (key, value) VALUES ($1, $2)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+          [SCHEMA_VERSION_KEY, String(SCHEMA_VERSION)]
+        );
+        console.log(`[db] \u6570\u636E\u5E93\u7ED3\u6784\u5DF2\u5347\u7EA7\u5230 v${SCHEMA_VERSION}`);
+      }
+      const host = (() => {
+        try {
+          return new URL(DATABASE_URL).host;
+        } catch {
+          return "";
+        }
+      })();
+      console.log(`[db] PostgreSQL \u5C31\u7EEA${host ? `: ${host}` : ""}`);
     }
     db.ready = init().catch((err) => {
       console.error("[db] \u6570\u636E\u5E93\u521D\u59CB\u5316\u5931\u8D25:", err.message);
@@ -55308,14 +55334,20 @@ var require_server = __commonJS({
       }
       next();
     });
-    var limiter = rateLimit({ windowMs: 60 * 1e3, max: 120, message: { error: "\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5" } });
+    var rateKey = (req) => {
+      const auth2 = req.headers["authorization"];
+      if (auth2) return `u:${auth2.slice(-32)}`;
+      const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.headers["cf-connecting-ip"] || "anon";
+      return `ip:${ip}`;
+    };
+    var limiter = rateLimit({ windowMs: 60 * 1e3, max: 600, keyGenerator: rateKey, standardHeaders: false, message: { error: "\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5" } });
     app2.use("/api", (req, res, next) => {
       res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
       res.setHeader("Pragma", "no-cache");
       next();
     });
     app2.use("/api", limiter);
-    var authLimiter = rateLimit({ windowMs: 15 * 60 * 1e3, max: 20, message: { error: "\u5C1D\u8BD5\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF715\u5206\u949F\u540E\u518D\u8BD5" } });
+    var authLimiter = rateLimit({ windowMs: 15 * 60 * 1e3, max: 60, keyGenerator: rateKey, standardHeaders: false, message: { error: "\u5C1D\u8BD5\u6B21\u6570\u8FC7\u591A\uFF0C\u8BF715\u5206\u949F\u540E\u518D\u8BD5" } });
     app2.use("/api/auth", authLimiter);
     var uploadsDir = process.env.UPLOADS_DIR || path.join(__dirname, "uploads");
     try {

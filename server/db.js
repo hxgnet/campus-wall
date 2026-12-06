@@ -32,7 +32,7 @@ function buildPoolConfig(rawUrl) {
     // 单 isolate 限制为 2 条连接，空闲 2s 释放，显著降低「连接超时」与复用失效连接的概率。
     max: Number(process.env.PG_POOL_MAX) || (CFCloudflareSocket ? 2 : 10),
     idleTimeoutMillis: CFCloudflareSocket ? 2000 : 30000,
-    connectionTimeoutMillis: CFCloudflareSocket ? 6000 : 10000,
+    connectionTimeoutMillis: CFCloudflareSocket ? 4000 : 10000,
     keepAlive: true,
   };
   try {
@@ -242,7 +242,7 @@ function isTransient(err, strict) {
   return false;
 }
 
-async function runWithRetry(fn, strict, attempts = 3) {
+async function runWithRetry(fn, strict, attempts = 2) {
   let lastErr;
   for (let i = 0; i < attempts; i += 1) {
     try {
@@ -844,7 +844,7 @@ async function reclaimAllCoinsOnce() {
   console.log('[db] 已一次性回收全部旧金币并改名为鹏币');
 }
 
-async function init() {
+async function runSchemaSetup() {
   await pool.query(DDL);
   await pool.query(MIGRATIONS);
   // 性能索引：覆盖信息流 / 用户主页 / 通知 / 私信 / 收藏的高频查询路径（幂等，已存在则跳过）
@@ -905,6 +905,32 @@ async function init() {
     try { return new URL(DATABASE_URL).host; } catch { return ''; }
   })();
   console.log(`[db] PostgreSQL 连接成功${host ? `: ${host}` : ''}`);
+}
+
+// 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
+const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION_KEY = 'schema_version';
+
+async function init() {
+  // 先确保元数据表存在，再判断结构版本，避免每次冷启动执行上百条 DDL
+  await pool.query('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
+  const { rows } = await pool.query('SELECT value FROM app_meta WHERE key = $1', [SCHEMA_VERSION_KEY]);
+  const stored = Number(rows[0] ? rows[0].value : 0);
+  if (stored === SCHEMA_VERSION) {
+    console.log('[db] 数据库结构已是最新，跳过迁移');
+  } else {
+    await runSchemaSetup();
+    await pool.query(
+      `INSERT INTO app_meta (key, value) VALUES ($1, $2)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [SCHEMA_VERSION_KEY, String(SCHEMA_VERSION)]
+    );
+    console.log(`[db] 数据库结构已升级到 v${SCHEMA_VERSION}`);
+  }
+  const host = (() => {
+    try { return new URL(DATABASE_URL).host; } catch { return ''; }
+  })();
+  console.log(`[db] PostgreSQL 就绪${host ? `: ${host}` : ''}`);
 }
 
 db.ready = init().catch((err) => {
