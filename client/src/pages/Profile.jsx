@@ -45,6 +45,7 @@ export default function Profile() {
   const [transferTo, setTransferTo] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
   const [transferNote, setTransferNote] = useState('');
+  const [transferPwd, setTransferPwd] = useState('');
   const [forwarding, setForwarding] = useState(false);
   const [showDeletion, setShowDeletion] = useState(false);
   const [deletionFiles, setDeletionFiles] = useState([]);
@@ -202,12 +203,14 @@ export default function Profile() {
     const amount = Number(transferAmount);
     if (!transferTo.trim()) { alert('请输入收款用户 ID'); return; }
     if (!Number.isInteger(amount) || amount <= 0) { alert('请输入正确的鹏币数量'); return; }
+    if (!/^\d{6}$/.test(transferPwd)) { alert('请输入 6 位数字支付密码（可在「我的 → 钱包」设置）'); return; }
     try {
-      const r = await api.transferCoins(transferTo.trim(), amount, transferNote);
+      const r = await api.transferCoins(transferTo.trim(), amount, transferNote, transferPwd);
       setCoins(r.coins);
       setShowTransfer(false);
       setTransferAmount('');
       setTransferNote('');
+      setTransferPwd('');
       alert('转账成功');
     } catch (err) { alert(err.message); }
   };
@@ -478,6 +481,10 @@ export default function Profile() {
               <div className="form-group">
                 <label className="form-label">备注（可选）</label>
                 <input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">支付密码</label>
+                <input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6 位数字，可在钱包设置" />
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)}>取消</button>

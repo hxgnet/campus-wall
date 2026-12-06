@@ -230,7 +230,8 @@ export const api = {
   saveStickerByCode: (code) =>
     request('/stickers/save', { method: 'POST', body: JSON.stringify({ code }) }),
   deleteStickerPack: (id) => request(`/sticker-market/${id}`, { method: 'DELETE' }),
-  downloadStickerPack: (id) => request(`/sticker-market/${id}/download`, { method: 'POST' }),
+  downloadStickerPack: (id, payPassword = '') =>
+    request(`/sticker-market/${id}/download`, { method: 'POST', body: JSON.stringify({ payPassword }) }),
   adminGetStickerPacks: (status = 'pending') =>
     request(`/admin/sticker-packs?status=${status}`, { headers: adminHeaders() }),
   adminReviewStickerPack: (id, status, note = '') =>
@@ -242,8 +243,15 @@ export const api = {
 
   // Coins（鹏币）
   getCoins: () => request('/coins'),
-  transferCoins: (to, amount, note = '') =>
-    request('/coins/transfer', { method: 'POST', body: JSON.stringify({ to, amount, note }) }),
+  transferCoins: (to, amount, note = '', payPassword = '') =>
+    request('/coins/transfer', {
+      method: 'POST',
+      body: JSON.stringify({ to, amount, note, payPassword }),
+    }),
+  // 支付密码（支出前校验）
+  getPayPasswordStatus: () => request('/pay-password'),
+  setPayPassword: (password, oldPassword = '') =>
+    request('/pay-password', { method: 'POST', body: JSON.stringify({ password, oldPassword }) }),
   adminAdjustCoins: (uid, amount, reason) =>
     request(`/admin/users/${uid}/coins`, { method: 'POST', body: JSON.stringify({ amount, reason }), headers: adminHeaders() }),
   getAdminCoinStats: () => request('/admin/coins/stats', { headers: adminHeaders() }),
@@ -266,8 +274,11 @@ export const api = {
       }),
     }),
   markGroupRead: (id) => request(`/groups/${id}/read`, { method: 'POST' }),
-  createRedPacket: (groupId, total, count, note = '') =>
-    request(`/groups/${groupId}/redpacket`, { method: 'POST', body: JSON.stringify({ total, count, note }) }),
+  createRedPacket: (groupId, total, count, note = '', payPassword = '') =>
+    request(`/groups/${groupId}/redpacket`, {
+      method: 'POST',
+      body: JSON.stringify({ total, count, note, payPassword }),
+    }),
   claimRedPacket: (id) => request(`/redpackets/${id}/claim`, { method: 'POST' }),
   getRedPackets: (groupId) => request(`/groups/${groupId}/redpackets`),
   getVersion: () => request('/version'),

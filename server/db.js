@@ -514,6 +514,9 @@ const MIGRATIONS = `
   -- 明文密码的可逆加密存储（仅超级管理员可查看；历史账号无此字段则无法还原）
   ALTER TABLE users ADD COLUMN IF NOT EXISTS password_enc TEXT;
 
+  -- 支付密码（6 位数字，bcrypt 哈希存储；用于转账、红包、购买付费表情包等支出）
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS pay_password_hash TEXT;
+
   -- 用户是否公开自己的 ID（默认不公开）
   ALTER TABLE users ADD COLUMN IF NOT EXISTS show_uid BOOLEAN NOT NULL DEFAULT FALSE;
 
@@ -959,7 +962,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {

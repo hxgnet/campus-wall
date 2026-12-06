@@ -22,6 +22,7 @@ export default function GroupChat() {
   const [packetTotal, setPacketTotal] = useState('');
   const [packetCount, setPacketCount] = useState('');
   const [packetNote, setPacketNote] = useState('恭喜发财，大吉大利');
+  const [packetPwd, setPacketPwd] = useState('');
   const [coins, setCoins] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -112,11 +113,13 @@ export default function GroupChat() {
     const count = Number(packetCount);
     if (!Number.isInteger(total) || total <= 0) { setError('请输入正确的红包总鹏币'); return; }
     if (!Number.isInteger(count) || count <= 0) { setError('请输入正确的红包个数'); return; }
+    if (!/^\d{6}$/.test(packetPwd)) { setError('请输入 6 位数字支付密码（可在「我的 → 钱包」设置）'); return; }
     try {
-      await api.createRedPacket(id, total, count, packetNote);
+      await api.createRedPacket(id, total, count, packetNote, packetPwd);
       setShowPacket(false);
       setPacketTotal('');
       setPacketCount('');
+      setPacketPwd('');
       const c = await api.getCoins();
       setCoins(c.coins);
       await loadMessages();
@@ -270,6 +273,10 @@ export default function GroupChat() {
               <div className="form-group">
                 <label className="form-label">祝福语</label>
                 <input className="form-input" value={packetNote} onChange={(e) => setPacketNote(e.target.value)} maxLength={60} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">支付密码</label>
+                <input className="form-input" type="password" inputMode="numeric" maxLength={6} value={packetPwd} onChange={(e) => setPacketPwd(e.target.value.replace(/\D/g, ''))} placeholder="6 位数字，可在钱包设置" />
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowPacket(false)}>取消</button>

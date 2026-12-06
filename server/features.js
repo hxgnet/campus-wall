@@ -1,4 +1,5 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
 
 // 扩展功能路由：板块管理、操作审计、群聊、红包、金币转账、表情包、
 // 注销审批、超级管理员改名 / 标签、帖子访问数据、媒体上传、版本信息。
@@ -287,6 +288,8 @@ module.exports.register = function register(ctx) {
     let balance = (await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId))?.coins ?? 0;
 
     if (!isOwner && !existing && price > 0) {
+      const pay = await verifyPayPassword(req);
+      if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
       try {
         await db.transaction(async (tx) => {
           const upd = await tx.prepare(
@@ -391,6 +394,43 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true });
   });
 
+  // ---------- 支付密码（转账 / 红包 / 购买付费表情包前校验） ----------
+  async function verifyPayPassword(req) {
+    const row = await db.prepare(`SELECT pay_password_hash FROM users WHERE id = ?`).get(req.user.dbId);
+    if (!row || !row.pay_password_hash) {
+      return { ok: false, status: 400, error: '请先在「我的 → 钱包」设置支付密码', code: 'PAY_PASSWORD_NOT_SET' };
+    }
+    const pwd = String((req.body && req.body.payPassword) || '');
+    if (!/^\d{6}$/.test(pwd)) {
+      return { ok: false, status: 400, error: '请输入 6 位数字支付密码', code: 'PAY_PASSWORD_REQUIRED' };
+    }
+    if (!(await bcrypt.compare(pwd, row.pay_password_hash))) {
+      return { ok: false, status: 400, error: '支付密码错误', code: 'PAY_PASSWORD_WRONG' };
+    }
+    return { ok: true };
+  }
+
+  router.get('/pay-password', auth, async (req, res) => {
+    const row = await db.prepare(`SELECT pay_password_hash FROM users WHERE id = ?`).get(req.user.dbId);
+    res.json({ set: !!(row && row.pay_password_hash) });
+  });
+
+  router.post('/pay-password', auth, async (req, res) => {
+    const password = String(req.body.password || '');
+    if (!/^\d{6}$/.test(password)) return res.status(400).json({ error: '支付密码需为 6 位数字' });
+    const row = await db.prepare(`SELECT pay_password_hash FROM users WHERE id = ?`).get(req.user.dbId);
+    if (row && row.pay_password_hash) {
+      const oldPassword = String(req.body.oldPassword || '');
+      if (!oldPassword) return res.status(400).json({ error: '请输入原支付密码' });
+      if (!(await bcrypt.compare(oldPassword, row.pay_password_hash))) {
+        return res.status(400).json({ error: '原支付密码错误' });
+      }
+    }
+    const hash = await bcrypt.hash(password, 10);
+    await db.prepare(`UPDATE users SET pay_password_hash = ? WHERE id = ?`).run(hash, req.user.dbId);
+    res.json({ ok: true });
+  });
+
   // ---------- 鹏币（原金币）----------
   router.get('/coins', auth, async (req, res) => {
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
@@ -418,6 +458,8 @@ module.exports.register = function register(ctx) {
     if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) {
       return res.status(400).json({ error: '转账金额必须为 1-100000 的整数' });
     }
+    const pay = await verifyPayPassword(req);
+    if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
     if (to === req.user.uid) return res.status(400).json({ error: '不能给自己转账' });
     const peer = await db.prepare(`SELECT id, uid, nickname FROM users WHERE uid = ?`).get(to);
     if (!peer) return res.status(404).json({ error: '用户不存在' });
@@ -710,6 +752,8 @@ module.exports.register = function register(ctx) {
     if (!Number.isInteger(count) || count <= 0 || count > 100 || count > total) {
       return res.status(400).json({ error: '红包个数需为 1-100 且不超过总鹏币' });
     }
+    const pay = await verifyPayPassword(req);
+    if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
     if (!me || Number(me.coins) < total) return res.status(400).json({ error: '鹏币不足' });
     let packetId = null;

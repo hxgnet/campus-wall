@@ -19,6 +19,7 @@ export default function StickerPicker({ onPick, onClose }) {
   const [packLoading, setPackLoading] = useState(false);
   const [buying, setBuying] = useState(false);
   const [codeInput, setCodeInput] = useState('');
+  const [payPwd, setPayPwd] = useState('');
   const [showUpload, setShowUpload] = useState(false);
   const [packName, setPackName] = useState('');
   const [packPrice, setPackPrice] = useState('0');
@@ -112,10 +113,16 @@ export default function StickerPicker({ onPick, onClose }) {
   // 解锁 / 保存整个表情包到我的表情包
   const unlock = async () => {
     if (!packDetail) return;
+    const needPay = !packDetail.pack.owned && !packDetail.pack.purchased && Number(packDetail.pack.price) > 0;
+    if (needPay && !/^\d{6}$/.test(payPwd)) {
+      alert('请输入 6 位数字支付密码（可在「我的 → 钱包」设置）');
+      return;
+    }
     setBuying(true);
     try {
-      const r = await api.downloadStickerPack(packDetail.pack.id);
+      const r = await api.downloadStickerPack(packDetail.pack.id, needPay ? payPwd : '');
       alert(`已保存到「我的表情包」${r.added} 个${r.coins != null ? `，当前余额 ${r.coins} 鹏币` : ''}`);
+      setPayPwd('');
       await Promise.all([loadMine(), loadMarket()]);
       await openPack(packDetail.pack.id);
     } catch (e) {
@@ -250,7 +257,7 @@ export default function StickerPicker({ onPick, onClose }) {
 
       {packDetail && (
         <Portal>
-          <div className="modal-overlay" onClick={() => setPackDetail(null)}>
+          <div className="modal-overlay" onClick={() => { setPackDetail(null); setPayPwd(''); }}>
             <div className="modal-card" onClick={(e) => e.stopPropagation()}>
               <div className="modal-title">{packDetail.pack.name}</div>
               <p className="anon-hint" style={{ margin: '6px 0 10px' }}>
@@ -276,8 +283,22 @@ export default function StickerPicker({ onPick, onClose }) {
                   <p>该表情包售价 <strong>{priceText(packDetail.pack.price)}</strong>，购买后自动保存到「我的表情包」。</p>
                 </div>
               )}
+              {!packDetail.pack.owned && !packDetail.pack.purchased && Number(packDetail.pack.price) > 0 && (
+                <div className="form-group" style={{ marginTop: 10 }}>
+                  <label className="form-label">支付密码</label>
+                  <input
+                    className="form-input"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={payPwd}
+                    onChange={(e) => setPayPwd(e.target.value.replace(/\D/g, ''))}
+                    placeholder="6 位数字，可在钱包设置"
+                  />
+                </div>
+              )}
               <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setPackDetail(null)}>关闭</button>
+                <button type="button" className="btn btn-secondary" onClick={() => { setPackDetail(null); setPayPwd(''); }}>关闭</button>
                 {!packDetail.pack.owned && !packDetail.pack.purchased && (
                   <button type="button" className="btn btn-primary" onClick={unlock} disabled={buying || packLoading}>
                     {buying ? '处理中...' : Number(packDetail.pack.price) > 0 ? `🪙 ${packDetail.pack.price} 购买并保存` : '免费保存到我的表情包'}
