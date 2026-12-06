@@ -116,9 +116,10 @@ export default {
       return await app.db.runInRequestContext(() => runExpress(app, request));
     } catch (err) {
       const detail = err && err.stack ? err.stack : String(err && err.message || err);
+      console.error('[worker] 请求失败:', detail);
       return new Response(
-        JSON.stringify({ error: '服务异常', detail }),
-        { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        JSON.stringify({ error: '服务繁忙，请稍后重试' }),
+        { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
       );
     }
   },

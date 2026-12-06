@@ -39,6 +39,13 @@ function buildPoolConfig(rawUrl) {
     const u = new URL(rawUrl);
     const sslmode = (u.searchParams.get('sslmode') || '').toLowerCase();
     u.searchParams.delete('sslmode');
+    // Supabase Supavisor 的 5432 是 session 模式：每个客户端独占一条数据库连接，
+    // Serverless 下多个 isolate 很快会把 15 个会话槽占满（EMAXCONNSESSION）。
+    // 统一改用 6543 事务模式，可让大量短连接复用少量真实连接。
+    if (/\.pooler\.supabase\.com$/i.test(u.hostname) && (!u.port || u.port === '5432')) {
+      u.port = '6543';
+      u.searchParams.set('pgbouncer', 'true');
+    }
     cfg.connectionString = u.toString();
     if (sslmode === 'require' || sslmode === 'prefer' || sslmode === 'verify-ca' || sslmode === 'verify-full') {
       cfg.ssl = { rejectUnauthorized: false };
@@ -912,25 +919,32 @@ const SCHEMA_VERSION = 1;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {
-  // 先确保元数据表存在，再判断结构版本，避免每次冷启动执行上百条 DDL
-  await pool.query('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
-  const { rows } = await pool.query('SELECT value FROM app_meta WHERE key = $1', [SCHEMA_VERSION_KEY]);
-  const stored = Number(rows[0] ? rows[0].value : 0);
-  if (stored === SCHEMA_VERSION) {
-    console.log('[db] 数据库结构已是最新，跳过迁移');
-  } else {
-    await runSchemaSetup();
-    await pool.query(
-      `INSERT INTO app_meta (key, value) VALUES ($1, $2)
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-      [SCHEMA_VERSION_KEY, String(SCHEMA_VERSION)]
-    );
-    console.log(`[db] 数据库结构已升级到 v${SCHEMA_VERSION}`);
+  try {
+    // 先确保元数据表存在，再判断结构版本，避免每次冷启动执行上百条 DDL
+    await pool.query('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
+    const { rows } = await pool.query('SELECT value FROM app_meta WHERE key = $1', [SCHEMA_VERSION_KEY]);
+    const stored = Number(rows[0] ? rows[0].value : 0);
+    if (stored === SCHEMA_VERSION) {
+      console.log('[db] 数据库结构已是最新，跳过迁移');
+    } else {
+      await runSchemaSetup();
+      await pool.query(
+        `INSERT INTO app_meta (key, value) VALUES ($1, $2)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+        [SCHEMA_VERSION_KEY, String(SCHEMA_VERSION)]
+      );
+      console.log(`[db] 数据库结构已升级到 v${SCHEMA_VERSION}`);
+    }
+    const host = (() => {
+      try { return new URL(DATABASE_URL).host; } catch { return ''; }
+    })();
+    console.log(`[db] PostgreSQL 就绪${host ? `: ${host}` : ''}`);
+  } finally {
+    // Workers 下初始化用的连接必须在结束后释放，否则每次冷启动都会占用一个会话
+    if (CFCloudflareSocket) {
+      try { await pool.end(); } catch { /* 已关闭则忽略 */ }
+    }
   }
-  const host = (() => {
-    try { return new URL(DATABASE_URL).host; } catch { return ''; }
-  })();
-  console.log(`[db] PostgreSQL 就绪${host ? `: ${host}` : ''}`);
 }
 
 db.ready = init().catch((err) => {

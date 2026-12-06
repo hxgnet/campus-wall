@@ -53202,6 +53202,10 @@ var require_db3 = __commonJS({
         const u = new URL(rawUrl);
         const sslmode = (u.searchParams.get("sslmode") || "").toLowerCase();
         u.searchParams.delete("sslmode");
+        if (/\.pooler\.supabase\.com$/i.test(u.hostname) && (!u.port || u.port === "5432")) {
+          u.port = "6543";
+          u.searchParams.set("pgbouncer", "true");
+        }
         cfg.connectionString = u.toString();
         if (sslmode === "require" || sslmode === "prefer" || sslmode === "verify-ca" || sslmode === "verify-full") {
           cfg.ssl = { rejectUnauthorized: false };
@@ -54027,28 +54031,37 @@ var require_db3 = __commonJS({
     var SCHEMA_VERSION = 1;
     var SCHEMA_VERSION_KEY = "schema_version";
     async function init() {
-      await pool.query("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)");
-      const { rows } = await pool.query("SELECT value FROM app_meta WHERE key = $1", [SCHEMA_VERSION_KEY]);
-      const stored = Number(rows[0] ? rows[0].value : 0);
-      if (stored === SCHEMA_VERSION) {
-        console.log("[db] \u6570\u636E\u5E93\u7ED3\u6784\u5DF2\u662F\u6700\u65B0\uFF0C\u8DF3\u8FC7\u8FC1\u79FB");
-      } else {
-        await runSchemaSetup();
-        await pool.query(
-          `INSERT INTO app_meta (key, value) VALUES ($1, $2)
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-          [SCHEMA_VERSION_KEY, String(SCHEMA_VERSION)]
-        );
-        console.log(`[db] \u6570\u636E\u5E93\u7ED3\u6784\u5DF2\u5347\u7EA7\u5230 v${SCHEMA_VERSION}`);
-      }
-      const host = (() => {
-        try {
-          return new URL(DATABASE_URL).host;
-        } catch {
-          return "";
+      try {
+        await pool.query("CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)");
+        const { rows } = await pool.query("SELECT value FROM app_meta WHERE key = $1", [SCHEMA_VERSION_KEY]);
+        const stored = Number(rows[0] ? rows[0].value : 0);
+        if (stored === SCHEMA_VERSION) {
+          console.log("[db] \u6570\u636E\u5E93\u7ED3\u6784\u5DF2\u662F\u6700\u65B0\uFF0C\u8DF3\u8FC7\u8FC1\u79FB");
+        } else {
+          await runSchemaSetup();
+          await pool.query(
+            `INSERT INTO app_meta (key, value) VALUES ($1, $2)
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+            [SCHEMA_VERSION_KEY, String(SCHEMA_VERSION)]
+          );
+          console.log(`[db] \u6570\u636E\u5E93\u7ED3\u6784\u5DF2\u5347\u7EA7\u5230 v${SCHEMA_VERSION}`);
         }
-      })();
-      console.log(`[db] PostgreSQL \u5C31\u7EEA${host ? `: ${host}` : ""}`);
+        const host = (() => {
+          try {
+            return new URL(DATABASE_URL).host;
+          } catch {
+            return "";
+          }
+        })();
+        console.log(`[db] PostgreSQL \u5C31\u7EEA${host ? `: ${host}` : ""}`);
+      } finally {
+        if (CFCloudflareSocket) {
+          try {
+            await pool.end();
+          } catch {
+          }
+        }
+      }
     }
     db.ready = init().catch((err) => {
       console.error("[db] \u6570\u636E\u5E93\u521D\u59CB\u5316\u5931\u8D25:", err.message);
@@ -54421,7 +54434,11 @@ var require_supabaseAuth = __commonJS({
       }
       return { ok: true, user: { id: user.id, email: user.email } };
     }
-    module2.exports = { isEnabled, signIn, signup, adminUpsertUser };
+    async function signupConfirmed(email, password) {
+      const user = await goTrue("POST", "/admin/users", { email, password, email_confirm: true });
+      return { ok: true, user: { id: user.id, email: user.email }, confirmed: true };
+    }
+    module2.exports = { isEnabled, signIn, signup, signupConfirmed, adminUpsertUser };
   }
 });
 
@@ -55647,12 +55664,12 @@ var require_server = __commonJS({
       let confirmed = false;
       if (sbAuth.isEnabled()) {
         try {
-          const r = await sbAuth.signup(cleanEmail, password);
+          const r = await sbAuth.signupConfirmed(cleanEmail, password);
           supabaseUid = r.user.id;
           confirmed = r.confirmed;
         } catch (e) {
           const msg = (e.message || "").toLowerCase();
-          if (msg.includes("already registered") || msg.includes("already exists")) {
+          if (msg.includes("already registered") || msg.includes("already been registered") || msg.includes("already exists")) {
             return res.status(400).json({ error: "\u8BE5\u90AE\u7BB1\u5DF2\u88AB\u6CE8\u518C" });
           }
           if (e.status === 422 || msg.includes("password") && (msg.includes("at least") || msg.includes("character"))) {

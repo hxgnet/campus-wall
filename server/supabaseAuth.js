@@ -89,4 +89,11 @@ async function adminUpsertUser(email, password) {
   return { ok: true, user: { id: user.id, email: user.email } };
 }
 
-module.exports = { isEnabled, signIn, signup, adminUpsertUser };
+// 邮箱注册（直接确认，不发送确认邮件）：使用 service key 创建已确认用户，
+// 避免 Supabase 邮件频率限制或收不到邮件导致注册后无法登录。
+async function signupConfirmed(email, password) {
+  const user = await goTrue('POST', '/admin/users', { email, password, email_confirm: true });
+  return { ok: true, user: { id: user.id, email: user.email }, confirmed: true };
+}
+
+module.exports = { isEnabled, signIn, signup, signupConfirmed, adminUpsertUser };

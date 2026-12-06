@@ -409,17 +409,17 @@ app.post('/api/auth/register', async (req, res) => {
     }
     finalUsername = candidate;
   }
-  // 邮箱注册：账号/密码交由 Supabase Auth 托管（默认开启确认邮件）
+  // 邮箱注册：账号交由 Supabase Auth 托管，直接创建已确认用户（不再依赖确认邮件）
   let supabaseUid = null;
   let confirmed = false;
   if (sbAuth.isEnabled()) {
     try {
-      const r = await sbAuth.signup(cleanEmail, password);
+      const r = await sbAuth.signupConfirmed(cleanEmail, password);
       supabaseUid = r.user.id;
       confirmed = r.confirmed;
     } catch (e) {
       const msg = (e.message || '').toLowerCase();
-      if (msg.includes('already registered') || msg.includes('already exists')) {
+      if (msg.includes('already registered') || msg.includes('already been registered') || msg.includes('already exists')) {
         return res.status(400).json({ error: '该邮箱已被注册' });
       }
       // Supabase 强密码策略 / 邮箱域名限制：把用户可自行修正的错误透传为 400
