@@ -11,12 +11,35 @@ const provider = config.supabase.enabled ? 'supabase' : 'local';
 const MIME = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
   '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp',
-  '.svg': 'image/svg+xml',
+  '.svg': 'image/svg+xml', '.heic': 'image/heic', '.heif': 'image/heif',
+  '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime',
+  '.webm': 'video/webm', '.3gp': 'video/3gpp',
+  '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.aac': 'audio/aac',
+  '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.amr': 'audio/amr',
 };
+const EXT_BY_MIME = {
+  'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp',
+  'image/heic': '.heic', 'image/heif': '.heif', 'image/bmp': '.bmp',
+  'video/mp4': '.mp4', 'video/quicktime': '.mov', 'video/webm': '.webm', 'video/3gpp': '.3gp',
+  'audio/mp4': '.m4a', 'audio/mpeg': '.mp3', 'audio/aac': '.aac', 'audio/wav': '.wav',
+  'audio/ogg': '.ogg', 'audio/amr': '.amr',
+};
+function extMime(filename) {
+  return MIME[path.extname(String(filename || '')).toLowerCase()] || '';
+}
 function contentType(file) {
-  if (file && file.mimetype) return file.mimetype;
-  if (file && file.originalname) return MIME[path.extname(file.originalname).toLowerCase()] || 'application/octet-stream';
+  const mime = file && file.mimetype;
+  // WebView 系统相机常见空 MIME / octet-stream，改按扩展名推断，避免存成无法预览的二进制
+  if (mime && mime !== 'application/octet-stream') return mime;
+  if (file && file.originalname) return extMime(file.originalname) || 'application/octet-stream';
   return 'application/octet-stream';
+}
+// 对象键缺少扩展名时补上，保证云端返回的 URL 与 Content-Type 可用于 <img>/<video>
+function ensureExt(key, file) {
+  const ext = path.extname(key);
+  if (ext) return key;
+  const mime = contentType(file);
+  return key + (EXT_BY_MIME[mime] || '');
 }
 function fileBuffer(file) {
   if (file && file.buffer) return file.buffer;
@@ -57,12 +80,13 @@ async function uploadSupabase(file, key) {
  * @returns {Promise<string>} 可访问 URL（云端）或 /uploads/xxx（本地）
  */
 async function saveFile(file, key) {
+  const safeKey = ensureExt(key, file);
   if (provider === 'supabase') {
-    return await uploadSupabase(file, key);
+    return await uploadSupabase(file, safeKey);
   }
   // 本地存储：写入 uploads 目录
   const buf = fileBuffer(file);
-  const filename = path.basename(key);
+  const filename = path.basename(safeKey);
   const target = path.join(config.uploadsDir || '/tmp/uploads', filename);
   fs.writeFileSync(target, buf);
   return '/uploads/' + filename;

@@ -125,10 +125,22 @@ const mediaUpload = multer({
   },
 });
 
-function mediaKind(mimetype) {
-  if (/^image\//.test(mimetype)) return 'image';
-  if (/^video\//.test(mimetype)) return 'video';
-  if (/^audio\//.test(mimetype)) return 'audio';
+// 部分 WebView（系统相机 / 文件选择器）拿不到 MIME，按扩展名兜底识别
+const EXT_MIME = {
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif',
+  '.webp': 'image/webp', '.bmp': 'image/bmp', '.heic': 'image/heic', '.heif': 'image/heif',
+  '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm',
+  '.3gp': 'video/3gpp', '.mkv': 'video/x-matroska',
+  '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.aac': 'audio/aac', '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg', '.amr': 'audio/amr',
+};
+function mediaKind(mimetype, filename) {
+  const mime = mimetype && mimetype !== 'application/octet-stream'
+    ? mimetype
+    : (EXT_MIME[path.extname(String(filename || '')).toLowerCase()] || mimetype || '');
+  if (/^image\//.test(mime)) return 'image';
+  if (/^video\//.test(mime)) return 'video';
+  if (/^audio\//.test(mime)) return 'audio';
   return 'file';
 }
 
@@ -995,7 +1007,7 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
     const fileGroups = req.files && !Array.isArray(req.files) ? Object.values(req.files).flat() : (req.files || []);
     for (const f of fileGroups) {
       mediaList.push({
-        type: mediaKind(f.mimetype),
+        type: mediaKind(f.mimetype, f.originalname),
         url: await fileStorage.saveFile(f, `posts/${Date.now()}-${Math.random().toString(16).slice(2, 8)}-${f.originalname}`),
       });
     }

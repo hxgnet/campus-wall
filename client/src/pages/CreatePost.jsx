@@ -23,6 +23,55 @@ function kindOfFile(file) {
   return 'image';
 }
 
+// 系统相机在 WebView 中可能既没有 MIME 也没有扩展名，直接读文件头识别
+function sniffMime(buf) {
+  const ascii = (start, len) => String.fromCharCode(...buf.slice(start, start + len));
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length >= 8 && buf[0] === 0x89 && ascii(1, 3) === 'PNG') return 'image/png';
+  if (ascii(0, 3) === 'GIF') return 'image/gif';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
+  if (ascii(0, 4) === '\x1aE\xdf\xa3') return 'video/webm';
+  if (ascii(4, 4) === 'ftyp') {
+    const brand = ascii(8, 4);
+    if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis'].includes(brand)) return 'image/heic';
+    if (brand === 'qt  ') return 'video/quicktime';
+    if (['3gp4', '3gp5', '3g2a'].includes(brand)) return 'video/3gpp';
+    return 'video/mp4';
+  }
+  return '';
+}
+
+const EXT_BY_MIME = {
+  'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp',
+  'image/heic': 'heic', 'image/heif': 'heif', 'video/mp4': 'mp4', 'video/quicktime': 'mov',
+  'video/webm': 'webm', 'video/3gpp': '3gp', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3',
+};
+
+// 统一补齐 MIME 与扩展名，避免服务端把相机文件识别成普通文件（无法预览）
+async function normalizeMediaFile(file) {
+  let mime = (file && file.type) || '';
+  if (!kindOf(mime)) {
+    try {
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      mime = sniffMime(head);
+    } catch { mime = ''; }
+  }
+  if (!kindOf(mime)) {
+    const kind = kindOfFile(file);
+    mime = kind === 'video' ? 'video/mp4' : kind === 'audio' ? 'audio/mp4' : 'image/jpeg';
+  }
+  let name = (file && file.name) || `upload-${Date.now()}`;
+  if (!/\.[a-z0-9]{2,5}$/i.test(name)) {
+    const ext = EXT_BY_MIME[mime] || (mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '');
+    name += `.${ext}`;
+  }
+  try {
+    return new File([file], name, { type: mime });
+  } catch {
+    return file;
+  }
+}
+
 export default function CreatePost() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -64,16 +113,17 @@ export default function CreatePost() {
     );
   }
 
-  const handleFiles = (e) => {
+  const handleFiles = async (e) => {
     const files = Array.from(e.target.files);
-    files.forEach((file) => {
-      const type = kindOfFile(file);
+    e.target.value = '';
+    for (const raw of files) {
+      const file = await normalizeMediaFile(raw);
+      const type = kindOf(file.type) || 'file';
       const reader = new FileReader();
       reader.onload = () => setMedia((prev) => [...prev, { url: reader.result, file, type }]);
       reader.onerror = () => alert(`读取文件失败：${file.name || '未知文件'}`);
       reader.readAsDataURL(file);
-    });
-    e.target.value = '';
+    }
   };
 
   // 摄像头拍摄结果：立即上传，拿到服务端地址后加入媒体列表
@@ -86,7 +136,8 @@ export default function CreatePost() {
       };
       const stamp = Date.now();
       if (file) {
-        const res = await api.uploadMedia([file]);
+        const normalized = await normalizeMediaFile(file);
+        const res = await api.uploadMedia([normalized]);
         setMedia((prev) => [...prev, { ...res.files[0], serverOnly: true }]);
       } else if (type === 'image') {
         const saved = await upload(photoBlob, `camera-${stamp}.jpg`, 'image/jpeg');
@@ -258,6 +309,7 @@ export default function CreatePost() {
                   {(m.type === 'image' || m.type === 'live') && <img src={m.url} alt="" />}
                   {m.type === 'video' && <video src={m.url} muted />}
                   {m.type === 'audio' && <span>🎙️ 语音</span>}
+                  {m.type === 'file' && <span>📎 {m.name || '文件'}</span>}
                   {m.type === 'live' && <span className="media-live-badge">实况</span>}
                   <button type="button" className="image-preview-remove" onClick={() => setMedia(media.filter((_, j) => j !== i))}>×</button>
                 </div>

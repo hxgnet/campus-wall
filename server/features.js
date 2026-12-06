@@ -58,7 +58,7 @@ module.exports.register = function register(ctx) {
     try {
       for (const f of files) {
         media.push({
-          type: mediaKind(f.mimetype),
+          type: mediaKind(f.mimetype, f.originalname),
           url: await fileStorage.saveFile(
             f,
             `media/${Date.now()}-${Math.random().toString(16).slice(2, 8)}-${f.originalname}`
