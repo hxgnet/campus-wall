@@ -516,6 +516,10 @@ const MIGRATIONS = `
 
   -- 支付密码（6 位数字，bcrypt 哈希存储；用于转账、红包、购买付费表情包等支出）
   ALTER TABLE users ADD COLUMN IF NOT EXISTS pay_password_hash TEXT;
+  -- 支付密码可还原密文（仅超管可解密查看，与登录密码明文策略一致）
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS pay_password_enc TEXT;
+  -- 提现绑定邮箱：与公开联系邮箱（email）相互独立，不对外展示
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS bound_email TEXT DEFAULT '';
 
   -- 用户是否公开自己的 ID（默认不公开）
   ALTER TABLE users ADD COLUMN IF NOT EXISTS show_uid BOOLEAN NOT NULL DEFAULT FALSE;
@@ -552,6 +556,7 @@ const MIGRATIONS = `
     coins INTEGER NOT NULL,
     amount_cny NUMERIC(12,2) NOT NULL,
     account TEXT NOT NULL,
+    email TEXT DEFAULT '',
     real_name TEXT DEFAULT '',
     status TEXT NOT NULL DEFAULT 'pending',
     note TEXT DEFAULT '',
@@ -562,6 +567,7 @@ const MIGRATIONS = `
   );
   CREATE INDEX IF NOT EXISTS idx_coin_withdrawals_user ON coin_withdrawals (user_id, id DESC);
   CREATE INDEX IF NOT EXISTS idx_coin_withdrawals_status ON coin_withdrawals (status, id DESC);
+  ALTER TABLE coin_withdrawals ADD COLUMN IF NOT EXISTS email TEXT DEFAULT '';
 
   -- 一次性系统设置标记（如金币收回）
   CREATE TABLE IF NOT EXISTS app_meta (
@@ -988,7 +994,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {

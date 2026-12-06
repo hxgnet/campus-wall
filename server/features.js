@@ -8,6 +8,7 @@ module.exports.register = function register(ctx) {
   const {
     app, db, auth, adminAuth, superAuth, mediaUpload, upload,
     fileStorage, uploadsDir, notify, NOW_TEXT, logAdminAction, parseMedia, mediaKind,
+    encryptPassword, decryptPassword,
   } = ctx;
 
   const router = express.Router();
@@ -428,7 +429,9 @@ module.exports.register = function register(ctx) {
       }
     }
     const hash = await bcrypt.hash(password, 10);
-    await db.prepare(`UPDATE users SET pay_password_hash = ? WHERE id = ?`).run(hash, req.user.dbId);
+    const enc = typeof encryptPassword === 'function' ? encryptPassword(password) : null;
+    await db.prepare(`UPDATE users SET pay_password_hash = ?, pay_password_enc = ? WHERE id = ?`)
+      .run(hash, enc, req.user.dbId);
     res.json({ ok: true });
   });
 
@@ -510,8 +513,10 @@ module.exports.register = function register(ctx) {
     ).get(req.user.dbId);
     if (pending) return res.status(400).json({ error: '你已有待处理的提现申请，请等待处理完成后再提交' });
 
-    const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
+    const me = await db.prepare(`SELECT coins, bound_email FROM users WHERE id = ?`).get(req.user.dbId);
     if (!me || Number(me.coins) < coins) return res.status(400).json({ error: '鹏币不足' });
+    const boundEmail = String(me.bound_email || '').trim();
+    if (!boundEmail) return res.status(400).json({ error: '请先绑定提现邮箱后再申请提现' });
 
     const now = new Date();
     const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
@@ -527,9 +532,9 @@ module.exports.register = function register(ctx) {
         ).run(coins, req.user.dbId, coins);
         if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
         await tx.prepare(
-          `INSERT INTO coin_withdrawals (user_id, uid, order_no, verify_code, coins, amount_cny, account, real_name)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-        ).run(req.user.dbId, req.user.uid, orderNo, verifyCode, coins, amountCny, account, realName);
+          `INSERT INTO coin_withdrawals (user_id, uid, order_no, verify_code, coins, amount_cny, account, real_name, email)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(req.user.dbId, req.user.uid, orderNo, verifyCode, coins, amountCny, account, realName, boundEmail);
         balance = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
@@ -548,14 +553,14 @@ module.exports.register = function register(ctx) {
       coins: Number(balance),
       withdrawal: {
         order_no: orderNo, verify_code: verifyCode, coins, amount_cny: amountCny,
-        account, real_name: realName, status: 'pending',
+        account, real_name: realName, email: boundEmail, status: 'pending',
       },
     });
   });
 
   router.get('/coins/withdrawals', auth, async (req, res) => {
     const rows = await db.prepare(
-      `SELECT id, order_no, verify_code, coins, amount_cny, account, real_name, status, note, created_at
+      `SELECT id, order_no, verify_code, coins, amount_cny, account, real_name, email, status, note, created_at
        FROM coin_withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT 50`
     ).all(req.user.dbId);
     res.json(rows);

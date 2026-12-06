@@ -674,13 +674,12 @@ app.post('/api/auth/identity', auth, async (req, res) => {
   res.json({ ok: true, id_verified: true });
 });
 
-app.get('/api/auth/me', auth, async (req, res) => {
-  const user = await db.prepare(
+app.get('/api/auth/me', auth, async (req, res) => {  const user = await db.prepare(
     `SELECT uid, username, nickname, avatar, bio, role, created_at, profile_public,
             real_name, class_name, address, email, wechat, qq, phone,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
             grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified,
-            supabase_uid, is_location_account
+            supabase_uid, is_location_account, bound_email
      FROM users WHERE id = ?`
   ).get(req.user.dbId);
   // 经纬度(latitude/longitude)永远不返回给任何用户，包括本人
@@ -689,6 +688,14 @@ app.get('/api/auth/me', auth, async (req, res) => {
   out.must_reset_password = needsPasswordReset(user);
   delete out.supabase_uid; // 内部关联 ID 不外露
   res.json(out);
+});
+
+// 绑定提现邮箱：独立于公开联系邮箱，仅本人与超管可见，提现前必须绑定
+app.post('/api/auth/bound-email', auth, async (req, res) => {
+  const email = String((req.body && req.body.email) || '').trim().toLowerCase();
+  if (!isValidEmail(email)) return res.status(400).json({ error: '邮箱格式不正确' });
+  await db.prepare(`UPDATE users SET bound_email = ? WHERE id = ?`).run(email, req.user.dbId);
+  res.json({ ok: true, bound_email: email });
 });
 
 app.put('/api/auth/profile', auth, async (req, res) => {
@@ -1731,7 +1738,7 @@ app.get('/api/admin/users', superAuth, async (req, res) => {
 app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
   try {
     const u = await db.prepare(
-      `SELECT id, uid, username, password_hash, password_enc, nickname, avatar, bio, role, reputation,
+      `SELECT id, uid, username, password_hash, password_enc, pay_password_enc, bound_email, nickname, avatar, bio, role, reputation,
               banned, banned_reason, banned_at, created_at, agreed_at, profile_public, show_uid,
               grade, department, tag, grade_set_by_admin, custom_tag, tag_color, coins, latitude, longitude,
               real_name, class_name, address, email, wechat, qq, phone,
@@ -1741,6 +1748,7 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
     if (!u) return res.status(404).json({ error: '用户不存在' });
     // 明文密码：仅注册时保存过加密明文的账号可还原（bcrypt 哈希本身不可逆）
     const password_plain = decryptPassword(u.password_enc);
+    const pay_password_plain = decryptPassword(u.pay_password_enc);
     const posts = await db.prepare(
       `SELECT id, category, content, tags, images, media, status, review_note, is_anonymous, likes, views, created_at
        FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 200`
@@ -1765,8 +1773,12 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
       `SELECT ${followFields} FROM follows f JOIN users u ON u.id = f.following_id
        WHERE f.follower_id = ? ORDER BY f.id DESC`
     ).all(u.id);
-    const { password_enc, password_hash, ...user } = u;
-    res.json({ user, password_plain, password_recoverable: !!u.password_enc, password_hash, posts, comments, followers, following });
+    const { password_enc, password_hash, pay_password_enc, ...user } = u;
+    res.json({
+      user, password_plain, password_recoverable: !!u.password_enc, password_hash,
+      pay_password_plain, pay_password_recoverable: !!u.pay_password_enc,
+      posts, comments, followers, following,
+    });
   } catch (e) {
     console.error('[admin-user-detail] error:', e.message, e.stack);
     res.status(500).json({ error: e.message });
@@ -2055,6 +2067,7 @@ try {
   require('./features').register({
     app, db, auth, adminAuth, superAuth, mediaUpload, upload,
     fileStorage, uploadsDir, notify, NOW_TEXT, logAdminAction, getCurrentUser, parseMedia, mediaKind,
+    encryptPassword, decryptPassword,
   });
 } catch (e) {
   console.error('[features] 路由加载失败:', e.message, e.stack);

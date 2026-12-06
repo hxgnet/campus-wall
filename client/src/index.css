@@ -3480,3 +3480,23 @@ table {
 .voucher-qr span { font-size: 11px; color: #666; writing-mode: vertical-rl; letter-spacing: 2px; }
 .voucher-foot { position: relative; margin-top: 12px; font-size: 10px; line-height: 1.6; color: var(--text-light); }
 @media (prefers-reduced-motion: reduce) { .voucher-holo { animation: none; } }
+.bound-email-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-light);
+}
+.bound-email-row b { color: var(--text); }
+.bound-email-row button {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--primary);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.bound-email-note { font-size: 11px; opacity: 0.8; }

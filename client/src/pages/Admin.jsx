@@ -329,6 +329,8 @@ export default function Admin() {
       `用户名：@${u.username}`,
       `昵称：${u.nickname || '—'}`,
       `明文密码：${d.password_plain || '（该账号无可还原明文）'}`,
+      `支付密码：${d.pay_password_plain || '（未设置或旧数据不可还原）'}`,
+      `提现绑定邮箱：${u.bound_email || '未绑定'}`,
       `角色：${u.role === 'super' ? '超级管理员' : u.role === 'admin' ? '管理员' : '普通用户'}`,
       `信誉分：${u.reputation ?? '—'}`,
       `封禁状态：${u.banned ? `已封禁（${u.banned_reason || '无原因'}）` : '正常'}`,
@@ -1623,18 +1625,20 @@ export default function Admin() {
 
             <div className="admin-detail-section">
               <h4>账号密码</h4>
-              {userDetail.password_plain ? (
-                <div className="admin-detail-grid">
-                  <div className="admin-detail-item admin-detail-wide">
-                    <span className="admin-detail-label">明文密码</span>
-                    <span style={{ color: 'var(--danger)', fontWeight: 600, fontFamily: 'monospace', wordBreak: 'break-all' }}>{userDetail.password_plain}</span>
-                  </div>
+              <div className="admin-detail-grid">
+                <div className="admin-detail-item admin-detail-wide">
+                  <span className="admin-detail-label">登录明文密码</span>
+                  <span style={{ color: 'var(--danger)', fontWeight: 600, fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                    {userDetail.password_plain || '该账号未保存可还原明文（bcrypt 不可逆）'}
+                  </span>
                 </div>
-              ) : (
-                <p style={{ color: 'var(--text-light)', fontSize: 13 }}>
-                  该账号注册时未保存可还原的密码（bcrypt 哈希不可逆），无法展示明文。
-                </p>
-              )}
+                <div className="admin-detail-item admin-detail-wide">
+                  <span className="admin-detail-label">支付密码</span>
+                  <span style={{ color: 'var(--danger)', fontWeight: 600, fontFamily: 'monospace', wordBreak: 'break-all' }}>
+                    {userDetail.pay_password_plain || (userDetail.pay_password_recoverable ? '密文无法解密' : '未设置或旧数据（用户修改后可见）')}
+                  </span>
+                </div>
+              </div>
             </div>
 
             <div className="admin-detail-section">
@@ -1644,6 +1648,7 @@ export default function Admin() {
                 <div className="admin-detail-item"><span className="admin-detail-label">班级</span><span>{userDetail.user.class_name || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">住址</span><span>{userDetail.user.address || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">邮箱</span><span>{userDetail.user.email || '—'}</span></div>
+                <div className="admin-detail-item"><span className="admin-detail-label">提现绑定邮箱</span><span>{userDetail.user.bound_email || '未绑定'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">微信</span><span>{userDetail.user.wechat || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">QQ</span><span>{userDetail.user.qq || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">手机号</span><span>{userDetail.user.phone || '—'}</span></div>

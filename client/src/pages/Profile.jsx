@@ -42,6 +42,7 @@ export default function Profile() {
   const [department, setDepartment] = useState('');
   const [gradeSetByAdmin, setGradeSetByAdmin] = useState(false);
   const [coins, setCoins] = useState(null);
+  const [boundEmail, setBoundEmail] = useState('');
   const [showTransfer, setShowTransfer] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [transferTo, setTransferTo] = useState('');
@@ -118,6 +119,7 @@ export default function Profile() {
       setDepartment(me.department || '');
       setGradeSetByAdmin(!!me.grade_set_by_admin);
       setCoins(me.coins);
+      setBoundEmail(me.bound_email || '');
     }).catch(() => {});
     loadRequests();
   }, [id, isMe]);
@@ -395,6 +397,11 @@ export default function Profile() {
               <div>
                 <div style={{ fontSize: 15, fontWeight: 600 }}>🪙 我的鹏币：{coins ?? 0}</div>
                 <div className="anon-hint" style={{ marginTop: 4 }}>可向其他同学转账，也可在群聊中发红包</div>
+                <div className="bound-email-row">
+                  <span>提现绑定邮箱：<b>{boundEmail || '未绑定'}</b></span>
+                  <button type="button" onClick={() => navigate('/withdraw')}>{boundEmail ? '修改' : '去绑定'}</button>
+                  <span className="bound-email-note">与编辑资料中的公开邮箱相互独立</span>
+                </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="btn btn-primary" onClick={() => setShowTransfer(true)}>转账</button>

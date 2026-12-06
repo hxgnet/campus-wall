@@ -27,12 +27,17 @@ export default function Withdraw() {
   const [busy, setBusy] = useState(false);
   const [latest, setLatest] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [boundEmail, setBoundEmail] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [savingEmail, setSavingEmail] = useState(false);
 
   const load = async () => {
     try {
-      const [wallet, list] = await Promise.all([api.getCoins(), api.getWithdrawals()]);
+      const [wallet, list, me] = await Promise.all([api.getCoins(), api.getWithdrawals(), api.me()]);
       setCoins(Number(wallet.coins || 0));
       setRecords(list || []);
+      setBoundEmail(me.bound_email || '');
+      setEmailInput((prev) => prev || me.bound_email || '');
     } catch (e) {
       alert(e.message);
     } finally {
@@ -41,6 +46,22 @@ export default function Withdraw() {
   };
 
   useEffect(() => { load(); }, []);
+
+  const saveBoundEmail = async () => {
+    const email = emailInput.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('请输入正确的邮箱地址'); return; }
+    setSavingEmail(true);
+    try {
+      const r = await api.bindEmail(email);
+      setBoundEmail(r.bound_email);
+      setEmailInput(r.bound_email);
+      alert('提现邮箱已绑定');
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      setSavingEmail(false);
+    }
+  };
 
   const amountNum = Number(amount);
   const cny = Number.isFinite(amountNum) && amountNum > 0 ? (amountNum / RATE).toFixed(2) : '0.00';
@@ -51,6 +72,7 @@ export default function Withdraw() {
     if (amountNum % RATE !== 0) { alert('提现金额需为 1000 的整数倍'); return; }
     if (amountNum > coins) { alert('提现金额不能超过当前余额'); return; }
     if (!account.trim()) { alert('请填写收款微信号或手机号'); return; }
+    if (!boundEmail) { alert('请先绑定提现邮箱'); return; }
     if (!/^\d{6}$/.test(password)) { alert('请输入 6 位数字支付密码（可在钱包设置）'); return; }
     if (!agreed) { alert('请先确认收款信息无误并同意《用户协议与免责声明》'); return; }
     setBusy(true);
@@ -83,6 +105,25 @@ export default function Withdraw() {
         </div>
 
         <form className="detail-card withdraw-form" onSubmit={submit}>
+          <div className="form-group">
+            <label className="form-label">提现邮箱（必填，仅本人和超管可见）</label>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                className="form-input"
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="name@example.com"
+              />
+              <button type="button" className="btn btn-secondary" onClick={saveBoundEmail} disabled={savingEmail}>
+                {savingEmail ? '保存中' : boundEmail ? '修改' : '绑定'}
+              </button>
+            </div>
+            <div className="anon-hint">
+              {boundEmail ? `已绑定：${boundEmail}（与个人资料里的公开邮箱相互独立）` : '提现前必须先绑定邮箱，否则无法提交申请。'}
+            </div>
+          </div>
+
           <div className="form-group">
             <label className="form-label">提现金额（鹏币）</label>
             <input
@@ -161,6 +202,7 @@ export default function Withdraw() {
               <div className="voucher-row"><span>提现金额</span><b>{latest.coins} 鹏币</b></div>
               <div className="voucher-row"><span>预计到账</span><b>¥ {latest.amount_cny}</b></div>
               <div className="voucher-row"><span>收款账户</span><b>{latest.account}</b></div>
+              <div className="voucher-row"><span>提现邮箱</span><b>{latest.email || boundEmail}</b></div>
               <div className="voucher-row"><span>申请用户</span><b>{uid}</b></div>
               <div className="voucher-row"><span>状态</span><b>{STATUS[latest.status] || latest.status}</b></div>
             </div>
@@ -184,7 +226,7 @@ export default function Withdraw() {
                     {r.coins} 鹏币 · ¥{r.amount_cny}
                     <span className={`withdraw-status ${r.status}`}>{STATUS[r.status] || r.status}</span>
                   </div>
-                  <div className="wallet-row-sub">单号 {r.order_no} · 收款 {r.account}</div>
+                  <div className="wallet-row-sub">单号 {r.order_no} · 收款 {r.account}{r.email ? ` · 邮箱 ${r.email}` : ''}</div>
                   <div className="wallet-row-time">{r.created_at}</div>
                 </div>
                 <div className="wallet-row-delta minus">-{r.coins}</div>

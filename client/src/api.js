@@ -97,6 +97,8 @@ export const api = {
   migratePassword: (newPassword) =>
     request('/auth/migrate-password', { method: 'POST', body: JSON.stringify({ new_password: newPassword }) }),
   me: () => request('/auth/me'),
+  bindEmail: (email) =>
+    request('/auth/bound-email', { method: 'POST', body: JSON.stringify({ email }) }),
   deleteAccount: () => request('/auth/account', { method: 'DELETE' }),
   requestAccountDeletion: (files, note = '') => {
     const fd = new FormData();
