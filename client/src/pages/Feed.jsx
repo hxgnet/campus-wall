@@ -44,7 +44,8 @@ export default function Feed() {
     try {
       const data = await prefetchQuery(
         makeQueryKey('posts', { ...feedParams, page: curPage }),
-        () => api.getPosts({ ...feedParams, page: curPage })
+        () => api.getPosts({ ...feedParams, page: curPage }),
+        { maxAge: 0 }
       );
       if (!data) return;
       setPagination((prev) => {

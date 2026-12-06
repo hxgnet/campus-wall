@@ -161,11 +161,16 @@ export function clearQueryCache() {
   try { window.dispatchEvent(new CustomEvent(SESSION_EVENT)); } catch { /* 非浏览器环境 */ }
 }
 
-// 预缓存：在空闲时提前拉取并写入缓存，页面再次进入时可直接命中
+// 预缓存：优先使用本机已有缓存，只有缺失或过旧时才请求后端
 export function prefetchQuery(key, fetcher, options = {}) {
   const scope = currentScope();
   if (!scope) return Promise.resolve(null);
-  return sharedFetch(scope, key, fetcher, options.persist !== false).catch(() => null);
+  const { persist = true, maxAge = 10 * 60 * 1000 } = options;
+  const entry = readEntry(scope, key);
+  if (entry && Date.now() - entry.updatedAt < maxAge) {
+    return Promise.resolve(entry.data);
+  }
+  return sharedFetch(scope, key, fetcher, persist).catch(() => null);
 }
 
 export function useCachedQuery(key, fetcher, options = {}) {
