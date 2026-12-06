@@ -47,7 +47,7 @@ export default function MessagesHub() {
   return (
     <div className="page">
       <div className="container">
-        <button className="back-btn" onClick={() => navigate(-1)}>← 返回</button>
+        <button className="back-btn" onClick={() => navigate('/notifications')}>← 通知</button>
         <div className="hub-head">
           <h1 className="page-title" style={{ margin: 0 }}>💬 私信中心</h1>
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>＋ 创建群聊</button>
