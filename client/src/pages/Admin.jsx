@@ -1616,10 +1616,9 @@ export default function Admin() {
                     className="form-input"
                     style={{ fontSize: 13, fontFamily: 'monospace' }}
                     value={userEdit.newUid || ''}
-                    inputMode="numeric"
-                    maxLength={16}
+                    maxLength={20}
                     autoComplete="off"
-                    onChange={(e) => setUserEdit({ ...userEdit, newUid: e.target.value.replace(/\D/g, '').slice(0, 16) })}
+                    onChange={(e) => setUserEdit({ ...userEdit, newUid: e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 20) })}
                   />
                   <button className="btn btn-danger" style={{ marginTop: 6, padding: '4px 12px', fontSize: 12 }} onClick={saveUid}>保存 UID 并同步数据</button>
                 </div>
