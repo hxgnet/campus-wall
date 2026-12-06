@@ -94,6 +94,27 @@ export default function CreatePost() {
     }
   };
 
+  // 上传实况图：用户同时选择 1 张照片 + 1 段视频，组合成伪实况
+  const handleLiveUpload = async (e) => {
+    const files = Array.from(e.target.files);
+    e.target.value = '';
+    const img = files.find((f) => /^image\//.test(f.type));
+    const vid = files.find((f) => /^video\//.test(f.type));
+    if (!img || !vid) { alert('实况图需要同时选择 1 张照片和 1 段视频'); return; }
+    setUploading(true);
+    try {
+      const up = await api.uploadMedia([img, vid]);
+      const photo = (up.files || []).find((m) => m.type === 'image');
+      const clip = (up.files || []).find((m) => m.type === 'video');
+      if (!photo || !clip) throw new Error('上传结果不完整');
+      setMedia((prev) => [...prev, { type: 'live', url: photo.url, video: clip.url, serverOnly: true }]);
+    } catch (err) {
+      alert(`实况图上传失败：${err.message}`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const addTag = () => {
     const t = tagInput.trim().replace(/^#/, '');
     if (t && !tags.includes(t) && tags.length < 5) {
@@ -255,6 +276,10 @@ export default function CreatePost() {
               <button type="button" className="upload-btn" onClick={() => setShowCamera(true)} disabled={uploading}>
                 <span style={{ fontSize: 24 }}>📷</span><span>{uploading ? '上传中...' : '拍照 / 录像'}</span>
               </button>
+              <label className="upload-btn">
+                <span style={{ fontSize: 24 }}>✨</span><span>实况图</span>
+                <input type="file" accept="image/*,video/*" multiple onChange={handleLiveUpload} style={{ display: 'none' }} />
+              </label>
               <RecordButton
                 disabled={uploading}
                 onRecorded={async (file) => {

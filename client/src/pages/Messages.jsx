@@ -65,6 +65,19 @@ export default function Messages() {
     } catch (err) { alert(err.message); }
   };
 
+  // 语音：第二次点击结束录音后直接上传并发送
+  const sendVoice = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const up = await api.uploadMedia([file]);
+      if (!up.files || up.files.length === 0) return;
+      await api.sendMessage(uid, '', up.files);
+      setMessages(await api.getConversation(uid));
+    } catch (err) { alert(err.message); }
+    finally { setUploading(false); }
+  };
+
   const renderShare = (m) => {
     if (!m.share_type) return null;
     if (m.share_type === 'post') {
@@ -174,7 +187,7 @@ export default function Messages() {
             <input type="file" accept="image/*,video/*,audio/*" multiple hidden disabled={blocked}
               onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
-          <RecordButton onRecorded={(file) => uploadFiles([file])} disabled={blocked || uploading} />
+          <RecordButton onRecorded={sendVoice} disabled={blocked || uploading} />
           <button className="btn btn-primary" type="submit" disabled={blocked || uploading || (!input.trim() && pending.length === 0)}>
             {uploading ? '上传中...' : '发送'}
           </button>

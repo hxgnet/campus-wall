@@ -83,6 +83,19 @@ export default function GroupChat() {
     } catch (err) { alert(err.message); }
   };
 
+  // 语音：第二次点击结束录音后直接上传并发送
+  const sendVoice = async (file) => {
+    if (!file) return;
+    setUploading(true);
+    try {
+      const up = await api.uploadMedia([file]);
+      if (!up.files || up.files.length === 0) return;
+      await api.sendGroupMessage(id, '', up.files);
+      await loadMessages();
+    } catch (err) { alert(err.message); }
+    finally { setUploading(false); }
+  };
+
   const claim = async (packetId) => {
     try {
       const r = await api.claimRedPacket(packetId);
@@ -220,7 +233,7 @@ export default function GroupChat() {
             🖼️
             <input type="file" accept="image/*,video/*,audio/*" multiple hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
-          <RecordButton onRecorded={(file) => uploadFiles([file])} disabled={uploading} />
+          <RecordButton onRecorded={sendVoice} disabled={uploading} />
           <button className="btn btn-primary" type="submit" disabled={uploading || (!input.trim() && pending.length === 0)}>
             {uploading ? '上传中...' : '发送'}
           </button>

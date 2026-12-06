@@ -26,10 +26,23 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
     finally { setBusy(false); }
   };
 
+  // 语音：第二次点击结束录音后直接上传并发送评论
+  const sendVoice = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const up = await api.uploadMedia([file]);
+      if (!up.files || up.files.length === 0) return;
+      await onSubmit('', up.files);
+      setText('');
+      setMedia([]);
+    } catch (e) { alert(e.message); }
+    finally { setBusy(false); }
+  };
+
   const send = async (e) => {
     e?.preventDefault();
-    if (!text.trim() && media.length === 0) return;
-    setBusy(true);
+    if (!text.trim() && media.length === 0) return;    setBusy(true);
     try {
       await onSubmit(text.trim(), media);
       setText('');
@@ -67,7 +80,7 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
           🖼️
           <input type="file" accept="image/*,video/*,audio/*" multiple hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
         </label>
-        <RecordButton onRecorded={(file) => uploadFiles([file])} disabled={busy} />
+        <RecordButton onRecorded={sendVoice} disabled={busy} />
         <button className="btn btn-primary" type="submit" disabled={busy || (!text.trim() && media.length === 0)}>
           {busy ? '...' : '发送'}
         </button>
