@@ -3,51 +3,62 @@ import { makeQueryKey, prefetchQuery } from './queryCache.js';
 
 let started = false;
 
-// 本地优先的预缓存：
-// 1. 数据写入手机本地缓存（localStorage + 内存），页面优先读本地
-// 2. 只有本地缺失或超过有效期时才请求后端，避免反复调用数据库和存储
-// 3. 限制并发为 2，不预下载图片，减少带宽与服务器压力
-const MINUTE = 60 * 1000;
+// 全量本地缓存：把全部帖子分页拉取后写入手机本地，永久保留（5 年有效期）。
+// 仅在首次使用或距上次全量缓存超过 7 天时执行一次，避免反复请求数据库。
+const LAST_KEY = 'campus-wall:full-cache-at';
+const CACHE_MAX_AGE = 5 * 365 * 24 * 60 * 60 * 1000;
+const REFRESH_GAP = 7 * 24 * 60 * 60 * 1000;
+const PAGE_SIZE = 20;
+const MAX_PAGES = 40;
 
-function runLimited(tasks, limit = 2) {
-  let index = 0;
-  const worker = async () => {
-    while (index < tasks.length) {
-      const task = tasks[index];
-      index += 1;
-      try { await task(); } catch { /* 单个失败不影响其他任务 */ }
-    }
-  };
-  return Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, worker));
+const homeParams = (page) => ({ category: 'all', page, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 });
+
+function loadLast() {
+  try { return Number(localStorage.getItem(LAST_KEY) || 0); } catch { return 0; }
+}
+
+function saveLast() {
+  try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* 存储不可用时忽略 */ }
 }
 
 export function prefetchAppData() {
   if (started) return;
   started = true;
 
-  const run = () => {
-    const jobs = [];
-    const add = (key, fetcher, maxAge) => jobs.push(() => prefetchQuery(key, fetcher, { maxAge }));
+  const run = async () => {
+    if (Date.now() - loadLast() < REFRESH_GAP) return;
+    saveLast();
 
-    add('categories', () => api.getCategories(), 60 * MINUTE);
-    add('posts:pinned', () => api.getPinnedPosts(), 30 * MINUTE);
-    add('posts:hot', () => api.getHotPosts(), 15 * MINUTE);
+    const cache = (key, fetcher) => prefetchQuery(key, fetcher, { maxAge: CACHE_MAX_AGE });
 
-    const home = { category: 'all', page: 1, pageSize: 20, sort: 'new', excludePinned: 1 };
-    add(makeQueryKey('posts', home), () => api.getPosts(home), 10 * MINUTE);
+    try {
+      // 分类、置顶、热榜、活动
+      await cache('categories', () => api.getCategories());
+      await cache('posts:pinned', () => api.getPinnedPosts());
+      await cache('posts:hot', () => api.getHotPosts());
+      const activityParams = { category: '活动', page: 1, pageSize: 5, sort: 'new' };
+      await cache(makeQueryKey('posts', activityParams), () => api.getPosts(activityParams));
 
-    const activities = { category: '活动', page: 1, pageSize: 5, sort: 'new' };
-    add(makeQueryKey('posts', activities), () => api.getPosts(activities), 15 * MINUTE);
+      // 全部信息流分页缓存
+      const first = await cache(makeQueryKey('posts', homeParams(1)), () => api.getPosts(homeParams(1)));
+      const total = Number(first && first.total ? first.total : 0);
+      const pages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+      for (let page = 2; page <= pages; page += 1) {
+        await cache(makeQueryKey('posts', homeParams(page)), () => api.getPosts(homeParams(page)));
+      }
 
-    // 按需补齐：只有本地没有该板块缓存时才会真正发请求
-    ['表白墙', '失物招领', '二手交易', '吐槽', '问答', '求助', '其他'].forEach((category) => {
-      const params = { category, page: 1, pageSize: 20, sort: 'new', excludePinned: 1 };
-      add(makeQueryKey('posts', params), () => api.getPosts(params), 10 * MINUTE);
-    });
+      // 各板块第一页
+      const categoryList = await cache('categories', () => api.getCategories());
+      const names = Array.isArray(categoryList) && categoryList.length
+        ? categoryList.map((c) => c.name)
+        : ['表白墙', '失物招领', '二手交易', '吐槽', '问答', '求助', '其他'];
+      for (const category of names) {
+        const params = { category, page: 1, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 };
+        await cache(makeQueryKey('posts', params), () => api.getPosts(params));
+      }
+    } catch { /* 弱网中断不阻塞页面，下次再补齐 */ }
 
-    runLimited(jobs, 2);
-
-    // 只预热前端代码分包（自有静态资源），不请求任何媒体文件
+    // 只预热自有静态分包，不主动下载任何媒体文件
     import('./pages/PostDetail.jsx');
     import('./pages/CreatePost.jsx');
     import('./pages/Profile.jsx');
@@ -56,7 +67,7 @@ export function prefetchAppData() {
   };
 
   if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-    window.requestIdleCallback(run, { timeout: 2500 });
+    window.requestIdleCallback(() => { run(); }, { timeout: 3000 });
   } else {
     setTimeout(run, 1500);
   }

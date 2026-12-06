@@ -12,6 +12,17 @@ function kindOf(mime) {
   return null;
 }
 
+// 部分 WebView 用系统相机拍照后拿不到 MIME 类型，这里按扩展名兜底识别
+function kindOfFile(file) {
+  const known = kindOf(file.type || '');
+  if (known) return known;
+  const name = (file.name || '').toLowerCase();
+  if (/\.(mp4|mov|m4v|3gp|webm|mkv)$/.test(name)) return 'video';
+  if (/\.(m4a|mp3|aac|wav|ogg|amr)$/.test(name)) return 'audio';
+  if (/\.(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(name)) return 'image';
+  return 'image';
+}
+
 export default function CreatePost() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -56,10 +67,10 @@ export default function CreatePost() {
   const handleFiles = (e) => {
     const files = Array.from(e.target.files);
     files.forEach((file) => {
-      const type = kindOf(file.type);
-      if (!type) return;
+      const type = kindOfFile(file);
       const reader = new FileReader();
       reader.onload = () => setMedia((prev) => [...prev, { url: reader.result, file, type }]);
+      reader.onerror = () => alert(`读取文件失败：${file.name || '未知文件'}`);
       reader.readAsDataURL(file);
     });
     e.target.value = '';

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const PREFIX = 'campus-wall:query:v1:';
 const SESSION_EVENT = 'campus-wall:query-session';
-const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+const MAX_AGE = 5 * 365 * 24 * 60 * 60 * 1000;
 const MAX_ITEM_SIZE = 600 * 1024;
 const MAX_TOTAL_SIZE = 4 * 1024 * 1024;
 const MAX_ENTRIES = 120;

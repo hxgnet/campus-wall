@@ -10,6 +10,7 @@ export default function RecordButton({ onRecorded, disabled }) {
   const timerRef = useRef(null);
   const streamRef = useRef(null);
   const finalizedRef = useRef(false);
+  const fileInputRef = useRef(null);
 
   // 结束录音：优先用 onstop，若 WebView 没触发则 1 秒后自动兜底发送
   const finalize = (recorder) => {
@@ -39,13 +40,27 @@ export default function RecordButton({ onRecorded, disabled }) {
   }, []);
 
   const start = async () => {
+    const pickFile = () => { if (fileInputRef.current) fileInputRef.current.click(); };
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      alert('当前环境不支持录音，请改用「语音」文件上传');
+      alert('当前 App 未开放网页录音，已为你打开系统录音/文件选择');
+      pickFile();
       return;
     }
     setStarting(true);
+    let settled = false;
+    // App 的 WebView 可能既不弹权限也不返回结果，超时后自动改用系统录音
+    const guard = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      setStarting(false);
+      alert('没有获得麦克风权限（当前 App 可能未开放录音），已为你打开系统录音/文件选择');
+      pickFile();
+    }, 2500);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      clearTimeout(guard);
+      if (settled) { stream.getTracks().forEach((t) => t.stop()); return; }
+      settled = true;
       streamRef.current = stream;
       const recorder = new MediaRecorder(stream);
       chunksRef.current = [];
@@ -61,7 +76,10 @@ export default function RecordButton({ onRecorded, disabled }) {
         return s + 1;
       }), 1000);
     } catch (e) {
-      alert(`无法使用麦克风：${e && e.message ? e.message : '请检查系统录音权限'}`);
+      clearTimeout(guard);
+      settled = true;
+      alert(`无法使用麦克风：${e && e.message ? e.message : '请检查系统录音权限'}；已为你打开系统录音/文件选择`);
+      pickFile();
     } finally {
       setStarting(false);
     }
@@ -80,14 +98,27 @@ export default function RecordButton({ onRecorded, disabled }) {
   };
 
   return (
-    <button
-      type="button"
-      className={`media-btn ${recording ? 'recording' : ''}`}
-      disabled={disabled || starting}
-      onClick={recording ? stop : start}
-      title={recording ? '点击结束录音' : '录制语音'}
-    >
-      {recording ? `⏹ ${seconds}s` : starting ? '⏳' : '🎙️'}
-    </button>
+    <>
+      <button
+        type="button"
+        className={`media-btn ${recording ? 'recording' : ''}`}
+        disabled={disabled || starting}
+        onClick={recording ? stop : start}
+        title={recording ? '点击结束录音' : '录制语音'}
+      >
+        {recording ? `⏹ ${seconds}s` : starting ? '⏳' : '🎙️'}
+      </button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="audio/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (file) onRecorded(file);
+        }}
+      />
+    </>
   );
 }
