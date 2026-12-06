@@ -838,6 +838,23 @@ app.get('/api/users/:id', async (req, res) => {
       `SELECT id FROM follows WHERE follower_id = (SELECT id FROM users WHERE uid = ?) AND following_id = ?`
     ).get(viewer.uid, user.id));
   }
+  // 亲密关系徽章：已生效的关系公开可见（个人主页地址本身即公开 UID）
+  const myBond = await db.prepare(
+    `SELECT b.relation_type, b.decided_at,
+            u.uid AS peer_uid, u.nickname AS peer_nickname
+     FROM intimacy_bond_members m
+     JOIN intimacy_bonds b ON b.id = m.bond_id
+     JOIN users u ON u.uid = CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END
+     WHERE m.uid = ? AND b.status = 'accepted'`
+  ).get(user.uid, user.uid);
+  if (myBond) {
+    out.intimacy = {
+      relation_type: myBond.relation_type,
+      peer_uid: myBond.peer_uid,
+      peer_nickname: myBond.peer_nickname,
+      since: myBond.decided_at,
+    };
+  }
   res.json(out);
 });
 
@@ -1337,6 +1354,177 @@ app.delete('/api/friends/:uid', auth, async (req, res) => {
     `DELETE FROM friends WHERE (requester_uid = ? AND addressee_uid = ?) OR (requester_uid = ? AND addressee_uid = ?)`
   ).run(req.user.uid, req.params.uid, req.params.uid, req.user.uid);
   res.json({ ok: true });
+});
+
+// ---------- Intimacy：好友之间的亲密关系绑定 ----------
+// 规则：必须先是好友 → 一方发起 → 对方同意 → 双方各占一个「绑定槽位」，
+// 每人同时最多一个关系；任一方解绑即整条关系删除，双方同时恢复可绑定状态。
+const INTIMACY_TYPES = ['闺蜜', '兄弟', '死党', '搭子', '同学', '学习搭子'];
+const intimacyPairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+// 当前关系（pending / accepted 都返回，供前端区分「等待对方同意」和「已绑定」）
+app.get('/api/intimacy', auth, async (req, res) => {
+  const bond = await db.prepare(
+    `SELECT b.id, b.relation_type, b.status, b.requester_uid, b.addressee_uid,
+            b.created_at, b.decided_at,
+            u.uid AS peer_uid, u.nickname AS peer_nickname, u.avatar AS peer_avatar
+     FROM intimacy_bonds b
+     JOIN users u ON u.uid = CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END
+     WHERE (b.requester_uid = ? OR b.addressee_uid = ?) AND b.status IN ('pending', 'accepted')
+     ORDER BY b.id DESC LIMIT 1`
+  ).get(req.user.uid, req.user.uid, req.user.uid);
+  if (!bond) return res.json(null);
+  res.json({ ...bond, is_requester: bond.requester_uid === req.user.uid });
+});
+
+// 发给我的、待处理的绑定申请
+app.get('/api/intimacy/requests', auth, async (req, res) => {
+  const list = await db.prepare(
+    `SELECT b.id, b.relation_type, b.created_at,
+            u.uid, u.nickname, u.avatar, u.bio
+     FROM intimacy_bonds b JOIN users u ON u.uid = b.requester_uid
+     WHERE b.addressee_uid = ? AND b.status = 'pending'
+     ORDER BY b.id DESC`
+  ).all(req.user.uid);
+  res.json(list);
+});
+
+// 可选关系类型（前端不硬编码，便于以后调整）
+app.get('/api/intimacy/options', async (req, res) => {
+  res.json({ types: INTIMACY_TYPES });
+});
+
+app.post('/api/intimacy/request/:uid', auth, async (req, res) => {
+  const targetUid = req.params.uid;
+  const relationType = String((req.body && req.body.relationType) || '').trim();
+  if (targetUid === req.user.uid) return res.status(400).json({ error: '不能和自己绑定亲密关系' });
+  if (!INTIMACY_TYPES.includes(relationType)) return res.status(400).json({ error: '请选择有效的关系类型' });
+  const target = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(targetUid);
+  if (!target) return res.status(404).json({ error: '用户不存在' });
+
+  // 前置条件：双方已是好友
+  const friend = await db.prepare(
+    `SELECT id FROM friends WHERE status = 'accepted'
+       AND ((requester_uid = ? AND addressee_uid = ?) OR (requester_uid = ? AND addressee_uid = ?))`
+  ).get(req.user.uid, targetUid, targetUid, req.user.uid);
+  if (!friend) return res.status(400).json({ error: '请先和对方成为好友，再发起亲密关系绑定' });
+
+  // 双方任一人已有进行中或已生效的关系都不允许再发起
+  const busy = await db.prepare(
+    `SELECT id, status, requester_uid, addressee_uid FROM intimacy_bonds
+     WHERE status IN ('pending', 'accepted')
+       AND (requester_uid IN (?, ?) OR addressee_uid IN (?, ?)) LIMIT 1`
+  ).get(req.user.uid, targetUid, req.user.uid, targetUid);
+  if (busy) {
+    const mine = busy.requester_uid === req.user.uid || busy.addressee_uid === req.user.uid;
+    return res.status(409).json({
+      error: busy.status === 'accepted' && mine
+        ? '你已有亲密关系，请先解绑'
+        : '你们之间已有待处理的关系申请，或对方已有亲密关系',
+    });
+  }
+
+  const key = intimacyPairKey(req.user.uid, targetUid);
+  // 清掉这一对人历史的 rejected 记录，避免 pair_key 唯一约束挡住重新发起
+  await db.prepare(`DELETE FROM intimacy_bonds WHERE pair_key = ?`).run(key);
+  await db.prepare(
+    `INSERT INTO intimacy_bonds (pair_key, requester_uid, addressee_uid, relation_type) VALUES (?, ?, ?, ?) RETURNING id`
+  ).run(key, req.user.uid, targetUid, relationType);
+  await notify(target.id, 'intimacy_request', req.user.uid, null, `想和你成为「${relationType}」`);
+  res.json({ status: 'pending' });
+});
+
+app.post('/api/intimacy/accept/:uid', auth, async (req, res) => {
+  const requesterUid = req.params.uid;
+  try {
+    const bond = await db.transaction(async (tx) => {
+      const row = await tx.prepare(
+        `SELECT * FROM intimacy_bonds
+         WHERE requester_uid = ? AND addressee_uid = ? AND status = 'pending'`
+      ).get(requesterUid, req.user.uid);
+      if (!row) {
+        const e = new Error('没有待处理的亲密关系申请');
+        e.status = 404;
+        throw e;
+      }
+      // 绑定槽位由数据库主键保证唯一；并发下第二个人都绑不上时会整体回滚
+      const occupied = await tx.prepare(
+        `SELECT uid FROM intimacy_bond_members WHERE uid = ? OR uid = ?`
+      ).all(row.requester_uid, row.addressee_uid);
+      if (occupied.length) {
+        const e = new Error('其中一方已有亲密关系，无法绑定');
+        e.status = 409;
+        throw e;
+      }
+      // 同一批人其余的待处理申请一并作废，防止重复绑定
+      await tx.prepare(
+        `UPDATE intimacy_bonds SET status = 'rejected', decided_at = ${NOW_TEXT}
+         WHERE id <> ? AND status = 'pending'
+           AND (requester_uid IN (?, ?) OR addressee_uid IN (?, ?))`
+      ).run(row.id, row.requester_uid, row.addressee_uid, row.requester_uid, row.addressee_uid);
+      await tx.prepare(
+        `UPDATE intimacy_bonds SET status = 'accepted', decided_at = ${NOW_TEXT} WHERE id = ?`
+      ).run(row.id);
+      await tx.prepare(`INSERT INTO intimacy_bond_members (bond_id, uid) VALUES (?, ?)`)
+        .run(row.id, row.requester_uid);
+      await tx.prepare(`INSERT INTO intimacy_bond_members (bond_id, uid) VALUES (?, ?)`)
+        .run(row.id, row.addressee_uid);
+      return row;
+    });
+    const sender = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(requesterUid);
+    if (sender) {
+      await notify(sender.id, 'system', 'system', null,
+        `你发起的「${bond.relation_type}」亲密关系已被同意，现在你们已绑定啦 🎉`);
+    }
+    res.json({ ok: true, relation_type: bond.relation_type });
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    if (e.code === '23505') return res.status(409).json({ error: '其中一方已有亲密关系，无法绑定' });
+    console.error('[intimacy] 同意失败:', e.message);
+    res.status(500).json({ error: '绑定失败，请稍后重试' });
+  }
+});
+
+app.post('/api/intimacy/reject/:uid', auth, async (req, res) => {
+  const result = await db.prepare(
+    `UPDATE intimacy_bonds SET status = 'rejected', decided_at = ${NOW_TEXT}
+     WHERE requester_uid = ? AND addressee_uid = ? AND status = 'pending'`
+  ).run(req.params.uid, req.user.uid);
+  if (result.changes === 0) return res.status(404).json({ error: '没有待处理的申请' });
+  res.json({ ok: true });
+});
+
+// 撤回未同意的申请 / 解除已生效的关系（任一方均可）
+app.delete('/api/intimacy', auth, async (req, res) => {
+  try {
+    const info = await db.transaction(async (tx) => {
+      const row = await tx.prepare(
+        `SELECT b.*, u.id AS peer_db_id
+         FROM intimacy_bonds b
+         JOIN users u ON u.uid = CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END
+         WHERE (b.requester_uid = ? OR b.addressee_uid = ?) AND b.status IN ('pending', 'accepted')
+         ORDER BY b.id DESC LIMIT 1`
+      ).get(req.user.uid, req.user.uid, req.user.uid);
+      if (!row) {
+        const e = new Error('当前没有亲密关系或待处理申请');
+        e.status = 404;
+        throw e;
+      }
+      const withdrawing = row.status === 'pending' && row.requester_uid === req.user.uid;
+      // 删除 bond 会级联清掉双方槽位，两人同时恢复可绑定状态
+      await tx.prepare(`DELETE FROM intimacy_bonds WHERE id = ?`).run(row.id);
+      return { peer_db_id: row.peer_db_id, relation_type: row.relation_type, withdrawing };
+    });
+    if (!info.withdrawing) {
+      await notify(info.peer_db_id, 'system', 'system', null,
+        `你的「${info.relation_type}」亲密关系已由对方解除`);
+    }
+    res.json({ ok: true, withdrawing: info.withdrawing });
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    console.error('[intimacy] 解绑失败:', e.message);
+    res.status(500).json({ error: '操作失败，请稍后重试' });
+  }
 });
 
 // ---------- Messages ----------

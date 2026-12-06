@@ -20,6 +20,7 @@ const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 const Favorites = lazy(() => import('./pages/Favorites.jsx'));
 const Messages = lazy(() => import('./pages/Messages.jsx'));
 const MessagesHub = lazy(() => import('./pages/MessagesHub.jsx'));
+const Friends = lazy(() => import('./pages/Friends.jsx'));
 const GroupChat = lazy(() => import('./pages/GroupChat.jsx'));
 const Apply = lazy(() => import('./pages/Apply.jsx'));
 const Activities = lazy(() => import('./pages/Activities.jsx'));
@@ -91,6 +92,7 @@ export default function App() {
           <Route path="/profile/:id" element={<Profile />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/messages" element={<MessagesHub />} />
+          <Route path="/friends" element={<Friends />} />
           <Route path="/messages/:uid" element={<Messages />} />
           <Route path="/groups/:id" element={<GroupChat />} />
           <Route path="/favorites" element={<Favorites />} />

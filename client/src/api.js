@@ -29,6 +29,12 @@ function invalidateForMutation(url) {
     invalidateQueries('profile');
     invalidateQueries('profile-follows:');
   }
+  if (path.startsWith('/friends') || path.startsWith('/intimacy')) {
+    invalidateQueries('profile');
+    invalidateQueries('profile-follows:');
+    invalidateQueries('intimacy');
+    invalidateQueries('friends');
+  }
 }
 
 async function request(url, options = {}) {
@@ -177,6 +183,16 @@ export const api = {
   requestFriend: (uid) => request(`/friends/request/${uid}`, { method: 'POST' }),
   acceptFriend: (uid) => request(`/friends/accept/${uid}`, { method: 'POST' }),
   removeFriend: (uid) => request(`/friends/${uid}`, { method: 'DELETE' }),
+
+  // Intimacy（好友之间的亲密关系绑定）
+  getIntimacy: () => request('/intimacy'),
+  getIntimacyRequests: () => request('/intimacy/requests'),
+  getIntimacyOptions: () => request('/intimacy/options'),
+  requestIntimacy: (uid, relationType) =>
+    request(`/intimacy/request/${uid}`, { method: 'POST', body: JSON.stringify({ relationType }) }),
+  acceptIntimacy: (uid) => request(`/intimacy/accept/${uid}`, { method: 'POST' }),
+  rejectIntimacy: (uid) => request(`/intimacy/reject/${uid}`, { method: 'POST' }),
+  removeIntimacy: () => request('/intimacy', { method: 'DELETE' }),
 
   // Messages
   getConversations: () => request('/messages/conversations'),

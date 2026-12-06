@@ -7,6 +7,7 @@ import ForwardModal from '../components/ForwardModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
+import { appAlert, appConfirm } from '../components/AppDialog.jsx';
 
 const PRIVATE_FIELDS = [
   { key: 'real_name', label: '真实姓名' },
@@ -58,6 +59,7 @@ export default function Profile() {
   const [submitBusy, setSubmitBusy] = useState(false);
   const [followed, setFollowed] = useState(false);
   const [followModal, setFollowModal] = useState(null);
+  const [myBond, setMyBond] = useState(null);
 
   const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
 
@@ -132,6 +134,39 @@ export default function Profile() {
       .then((list) => setFriendStatus(list.some((f) => f.uid === id) ? 'friend' : 'none'))
       .catch(() => {});
   }, [user?.uid, id]);
+
+  useEffect(() => {
+    if (!user) return;
+    api.getIntimacy().then((b) => setMyBond(b || null)).catch(() => {});
+  }, [user?.uid, id]);
+
+  const refreshBond = async () => {
+    const b = await api.getIntimacy().catch(() => null);
+    setMyBond(b || null);
+    profileQuery.reload();
+  };
+
+  const acceptIntimacy = async () => {
+    try {
+      await api.acceptIntimacy(id);
+      await refreshBond();
+      await appAlert(`绑定成功，你们现在是「${myBond?.relation_type || '亲密关系'}」啦 💞`);
+    } catch (e) { appAlert(e.message); }
+  };
+
+  const unbindIntimacy = async () => {
+    const isPending = myBond?.status === 'pending' && myBond.is_requester;
+    const ok = await appConfirm(
+      isPending ? '确定撤回这条绑定申请吗？' : '解除后双方主页徽章都会消失，确定解除吗？',
+      { okText: isPending ? '撤回申请' : '解除绑定', danger: !isPending }
+    );
+    if (!ok) return;
+    try {
+      await api.removeIntimacy();
+      await refreshBond();
+      await appAlert(isPending ? '已撤回申请' : '已解除亲密关系');
+    } catch (e) { appAlert(e.message); }
+  };
 
   const saveProfile = async () => {
     try {
@@ -311,6 +346,13 @@ export default function Profile() {
                   {isMe && profile.grade != null && !gradeSetByAdmin && (
                     <span className="profile-tag tag-pending">年级待管理员确认</span>
                   )}
+                  {profile.intimacy && (
+                    <span className="profile-tag"
+                      style={{ background: 'var(--primary)', color: '#fff', border: 'none', cursor: 'pointer' }}
+                      onClick={() => navigate(`/profile/${profile.intimacy.peer_uid}`)}>
+                      💞 {profile.intimacy.relation_type} · {profile.intimacy.peer_nickname}
+                    </span>
+                  )}
                 </div>
               )}
               {profile.uid && (
@@ -339,6 +381,21 @@ export default function Profile() {
                     <button className="btn btn-secondary" disabled>已发送请求</button>
                   ) : (
                     <button className="btn btn-primary" onClick={addFriend}>加好友</button>
+                  )}
+                  {friendStatus === 'friend' && (
+                    myBond && myBond.peer_uid === id ? (
+                      myBond.status === 'accepted' ? (
+                        <button className="btn btn-secondary" onClick={unbindIntimacy}>💞 解除「{myBond.relation_type}」</button>
+                      ) : myBond.is_requester ? (
+                        <button className="btn btn-secondary" onClick={unbindIntimacy}>撤回绑定申请</button>
+                      ) : (
+                        <button className="btn btn-primary" onClick={acceptIntimacy}>同意「{myBond.relation_type}」绑定</button>
+                      )
+                    ) : myBond ? (
+                      <button className="btn btn-secondary" onClick={() => navigate('/friends')}>已有亲密关系</button>
+                    ) : (
+                      <button className="btn btn-primary" onClick={() => navigate('/friends', { state: { bindTarget: id } })}>💞 绑亲密关系</button>
+                    )
                   )}
                   <button className="btn btn-secondary" onClick={() => navigate(`/messages/${id}`)} disabled={blocked || profile.blocked_me}>
                     {profile.blocked_me && !blocked ? '对方已拉黑你' : '发私信'}
@@ -383,6 +440,7 @@ export default function Profile() {
             <h3 style={{ fontSize: 15, marginBottom: 10 }}>我的功能</h3>
             <div className="profile-quick-links">
               <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系</button>
               <button className="btn btn-secondary" onClick={() => navigate('/favorites')}>⭐ 收藏</button>
               <button className="btn btn-secondary" onClick={() => navigate('/apply')}>📨 申请</button>
               {(user.role === 'admin' || user.role === 'super') && (

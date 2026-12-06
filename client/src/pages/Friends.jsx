@@ -1,0 +1,246 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
+import { appAlert, appConfirm } from '../components/AppDialog.jsx';
+import Portal from '../components/Portal.jsx';
+
+const Avatar = ({ user, onClick }) => (
+  <div className="avatar" style={{ cursor: onClick ? 'pointer' : 'default' }} onClick={onClick}>
+    {user.avatar ? <img src={user.avatar} alt="" /> : (user.nickname || '?')[0]}
+  </div>
+);
+
+export default function Friends() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, loading } = useAuth();
+  const [friends, setFriends] = useState([]);
+  const [bond, setBond] = useState(null);
+  const [requests, setRequests] = useState([]);
+  const [types, setTypes] = useState([]);
+  const [picker, setPicker] = useState(null);
+  const [chosen, setChosen] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = async () => {
+    const [f, b, r, o] = await Promise.all([
+      api.getFriends().catch(() => []),
+      api.getIntimacy().catch(() => null),
+      api.getIntimacyRequests().catch(() => []),
+      api.getIntimacyOptions().catch(() => ({ types: [] })),
+    ]);
+    setFriends(Array.isArray(f) ? f : []);
+    setBond(b || null);
+    setRequests(Array.isArray(r) ? r : []);
+    setTypes(o?.types || []);
+  };
+
+  useEffect(() => {
+    if (loading) return;
+    if (!user) { navigate('/login'); return; }
+    load();
+  }, [user?.uid, loading]);
+
+  // 选择器打开时暂停「线上已更新自动刷新」，避免用户选到一半被重载
+  useEffect(() => {
+    if (!picker) return undefined;
+    const prev = window.__appBusy;
+    window.__appBusy = true;
+    return () => { window.__appBusy = prev; };
+  }, [picker]);
+
+  // 从某人的主页点「绑亲密关系」跳过来时，自动打开选择器并预选对方
+  useEffect(() => {
+    const target = location.state?.bindTarget;
+    if (!target || !friends.length || !types.length || bond) return;
+    const friend = friends.find((f) => f.uid === target);
+    if (!friend) return;
+    navigate(location.pathname, { replace: true, state: null });
+    setChosen(types[0]);
+    setPicker(friend);
+  }, [location.state, friends, types, bond]);
+
+  const run = async (fn, okText) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await fn();
+      if (okText) await appAlert(okText);
+      await load();
+      return result;
+    } catch (e) {
+      await appAlert(e.message || '操作失败，请稍后重试');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openPicker = (friend) => {
+    if (!types.length) { appAlert('关系类型加载失败，请下拉刷新后重试'); return; }
+    setChosen(types[0]);
+    setPicker(friend);
+  };
+
+  const sendRequest = () => run(async () => {
+    await api.requestIntimacy(picker.uid, chosen);
+    setPicker(null);
+  }, `已向 ${picker.nickname} 发出「${chosen}」绑定申请，等对方同意后就生效啦`);
+
+  const accept = (r) => run(async () => {
+    await api.acceptIntimacy(r.uid);
+  }, `你和 ${r.nickname} 已绑定为「${r.relation_type}」💞`);
+
+  const reject = (r) => run(async () => {
+    await api.rejectIntimacy(r.uid);
+  }, '已拒绝该申请');
+
+  const removeBond = async () => {
+    const isPending = bond.status === 'pending' && bond.is_requester;
+    const ok = await appConfirm(
+      isPending
+        ? `确定撤回发给 ${bond.peer_nickname} 的「${bond.relation_type}」申请吗？`
+        : `解除后你们双方的主页徽章都会消失，且都能重新绑定。确定解除与 ${bond.peer_nickname} 的「${bond.relation_type}」关系吗？`,
+      { okText: isPending ? '撤回申请' : '解除绑定', danger: !isPending }
+    );
+    if (!ok) return;
+    await run(async () => {
+      await api.removeIntimacy();
+    }, isPending ? '已撤回申请' : '已解除亲密关系');
+  };
+
+  if (!user) return null;
+
+  const bonded = bond?.status === 'accepted';
+  const waitingForPeer = bond?.status === 'pending' && bond.is_requester;
+
+  return (
+    <div className="page">
+      <div className="container">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <h1 className="page-title" style={{ margin: 0 }}>好友 · 亲密关系</h1>
+          <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
+        </div>
+
+        {/* 亲密关系卡片 */}
+        <div className="detail-card" style={{ marginBottom: 16 }}>
+          <h3 style={{ fontSize: 15, marginBottom: 12 }}>💞 我的亲密关系</h3>
+          {bonded && (
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Avatar user={{ nickname: bond.peer_nickname, avatar: bond.peer_avatar }}
+                onClick={() => navigate(`/profile/${bond.peer_uid}`)} />
+              <div style={{ flex: 1, minWidth: 140 }}>
+                <div style={{ fontSize: 15, fontWeight: 700 }}>
+                  {bond.peer_nickname}
+                  <span className="profile-tag" style={{ marginLeft: 8, background: 'var(--primary)', color: '#fff', border: 'none' }}>
+                    💞 {bond.relation_type}
+                  </span>
+                </div>
+                <div className="post-time">绑定于 {bond.decided_at?.slice(0, 10) || '—'}</div>
+              </div>
+              <button className="btn btn-secondary" onClick={() => navigate(`/messages/${bond.peer_uid}`)}>私信</button>
+              <button className="btn btn-secondary" style={{ color: 'var(--danger)' }} disabled={busy} onClick={removeBond}>解除</button>
+            </div>
+          )}
+          {waitingForPeer && (
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Avatar user={{ nickname: bond.peer_nickname, avatar: bond.peer_avatar }} />
+              <div style={{ flex: 1, minWidth: 140 }}>
+                <div style={{ fontSize: 14 }}>已向 <strong>{bond.peer_nickname}</strong> 发起「{bond.relation_type}」</div>
+                <div className="post-time">等待对方同意中…</div>
+              </div>
+              <button className="btn btn-secondary" disabled={busy} onClick={removeBond}>撤回申请</button>
+            </div>
+          )}
+          {!bonded && !waitingForPeer && (
+            <div>
+              <p style={{ fontSize: 14, color: 'var(--text-light)', lineHeight: 1.7, margin: 0 }}>
+                {bond?.status === 'pending'
+                  ? `${bond.peer_nickname} 想和你成为「${bond.relation_type}」，请在下方申请区处理。`
+                  : '和一位好友一对一绑定，双方主页都会显示关系徽章。需要对方同意，每人同时只能有一个亲密关系。'}
+              </p>
+              {!bond && (
+                <button className="btn btn-primary" style={{ marginTop: 12 }} disabled={!friends.length || busy}
+                  onClick={() => openPicker(friends[0])}>
+                  {friends.length ? '选一位好友绑定' : '先去加好友吧'}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 收到的绑定申请 */}
+        {requests.length > 0 && (
+          <>
+            <h3 style={{ fontSize: 15, margin: '0 0 10px' }}>📨 亲密关系申请</h3>
+            {requests.map((r) => (
+              <div key={r.id} className="admin-post">
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Avatar user={r} onClick={() => navigate(`/profile/${r.uid}`)} />
+                  <div style={{ flex: 1, minWidth: 140 }}>
+                    <div style={{ fontSize: 14 }}>
+                      <strong>{r.nickname}</strong> 想和你成为「{r.relation_type}」
+                    </div>
+                    <div className="post-time">{r.created_at}</div>
+                  </div>
+                  <button className="btn btn-secondary" disabled={busy} onClick={() => reject(r)}>拒绝</button>
+                  <button className="btn btn-primary" disabled={busy} onClick={() => accept(r)}>同意</button>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* 好友列表 */}
+        <h3 style={{ fontSize: 15, margin: '18px 0 10px' }}>👥 我的好友（{friends.length}）</h3>
+        {friends.length === 0 ? (
+          <div className="empty">
+            <div className="empty-icon">👋</div>
+            <div>还没有好友，去首页逛逛加个好友吧</div>
+          </div>
+        ) : friends.map((f) => (
+          <div key={f.uid} className="admin-post">
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Avatar user={f} onClick={() => navigate(`/profile/${f.uid}`)} />
+              <div style={{ flex: 1, minWidth: 120, cursor: 'pointer' }} onClick={() => navigate(`/profile/${f.uid}`)}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>{f.nickname}</div>
+                <div className="post-time" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {f.bio || '这个人很神秘'}
+                </div>
+              </div>
+              {!bond && (
+                <button className="btn btn-primary" style={{ padding: '6px 12px' }} disabled={busy} onClick={() => openPicker(f)}>绑关系</button>
+              )}
+              <button className="btn btn-secondary" style={{ padding: '6px 12px' }}
+                onClick={() => navigate(`/messages/${f.uid}`)}>私信</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 关系类型选择器 */}
+      {picker && (
+        <Portal>
+          <div className="modal-overlay app-dialog-overlay" onClick={() => setPicker(null)}>
+            <div className="modal-card app-dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-title">和 {picker.nickname} 绑定</div>
+              <div className="app-dialog-message">
+                选一个关系称谓，对方同意后你们双方的主页都会显示这枚徽章。每人同时只能绑定一人。
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+                {types.map((t) => (
+                  <button key={t} className={chosen === t ? 'btn btn-primary' : 'btn btn-secondary'}
+                    style={{ padding: '7px 14px' }} onClick={() => setChosen(t)}>{t}</button>
+                ))}
+              </div>
+              <div className="app-dialog-actions">
+                <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setPicker(null)}>取消</button>
+                <button className="btn btn-primary" style={{ flex: 1 }} disabled={busy || !chosen} onClick={sendRequest}>发送申请</button>
+              </div>
+            </div>
+          </div>
+        </Portal>
+      )}
+    </div>
+  );
+}

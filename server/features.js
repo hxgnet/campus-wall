@@ -1374,6 +1374,9 @@ module.exports.register = function register(ctx) {
       await tx.prepare(`DELETE FROM notifications WHERE user_id = ?`).run(userId);
       await tx.prepare(`DELETE FROM follows WHERE follower_id = ? OR following_id = ?`).run(userId, userId);
       await tx.prepare(`DELETE FROM friends WHERE requester_uid = ? OR addressee_uid = ?`).run(uid, uid);
+      // 亲密关系：删 bond 会级联清掉双方的槽位，对方自动恢复为可绑定状态
+      await tx.prepare(`DELETE FROM intimacy_bonds WHERE requester_uid = ? OR addressee_uid = ?`).run(uid, uid);
+      await tx.prepare(`DELETE FROM intimacy_bond_members WHERE uid = ?`).run(uid);
       await tx.prepare(`DELETE FROM messages WHERE from_uid = ? OR to_uid = ?`).run(uid, uid);
       await tx.prepare(`DELETE FROM group_messages WHERE from_uid = ?`).run(uid);
       // 群主注销：优先把群主转给最早加入的成员，无其他成员则解散群聊
@@ -1450,6 +1453,9 @@ module.exports.register = function register(ctx) {
     ['notifications', 'from_user'],
     ['friends', 'requester_uid'],
     ['friends', 'addressee_uid'],
+    ['intimacy_bonds', 'requester_uid'],
+    ['intimacy_bonds', 'addressee_uid'],
+    ['intimacy_bond_members', 'uid'],
     ['messages', 'from_uid'],
     ['messages', 'to_uid'],
     ['coin_logs', 'user_uid'],
@@ -1507,6 +1513,13 @@ module.exports.register = function register(ctx) {
         for (const [table, column] of UID_REFERENCES) {
           await tx.prepare(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`).run(newUid, user.uid);
         }
+        // pair_key 是双方 UID 的排序拼接，改 UID 后需同步重算，否则同一对人能重复建关系
+        await tx.prepare(
+          `UPDATE intimacy_bonds SET pair_key = CASE
+             WHEN requester_uid < addressee_uid THEN requester_uid || '|' || addressee_uid
+             ELSE addressee_uid || '|' || requester_uid END
+           WHERE requester_uid = ? OR addressee_uid = ?`
+        ).run(newUid, newUid);
         for (const [table, column] of PROFILE_SHARE_REFERENCES) {
           await tx.prepare(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ? AND share_type = 'profile'`)
             .run(newUid, user.uid);

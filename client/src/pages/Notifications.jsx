@@ -10,11 +10,12 @@ const TYPE_TEXT = {
   follow: '关注了',
   system: '',
   friend_request: '请求添加你为好友',
+  intimacy_request: '想和你绑定亲密关系',
   message: '给你发来一条私信',
 };
 const TYPE_ICON = {
   like: '❤️', comment: '💬', comment_reply: '↩️', follow: '➕',
-  system: '📢', friend_request: '👥', message: '✉️',
+  system: '📢', friend_request: '👥', intimacy_request: '💞', message: '✉️',
 };
 
 export default function Notifications() {
@@ -22,11 +23,13 @@ export default function Notifications() {
   const { user, loading } = useAuth();
   const [list, setList] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [intimacyRequests, setIntimacyRequests] = useState([]);
   const [conversations, setConversations] = useState([]);
 
   const loadAll = () => {
     api.getNotifications().then(setList).catch(() => {});
     api.getFriendRequests().then(setRequests).catch(() => {});
+    api.getIntimacyRequests().then(setIntimacyRequests).catch(() => {});
     api.getConversations().then(setConversations).catch(() => {});
   };
 
@@ -48,8 +51,24 @@ export default function Notifications() {
     } catch (e) { alert(e.message); }
   };
 
+  const acceptIntimacy = async (r) => {
+    try {
+      await api.acceptIntimacy(r.uid);
+      setIntimacyRequests((prev) => prev.filter((x) => x.uid !== r.uid));
+      loadAll();
+    } catch (e) { alert(e.message); }
+  };
+
+  const rejectIntimacy = async (r) => {
+    try {
+      await api.rejectIntimacy(r.uid);
+      setIntimacyRequests((prev) => prev.filter((x) => x.uid !== r.uid));
+    } catch (e) { alert(e.message); }
+  };
+
   const openNotification = (n) => {
     if (n.type === 'message' && n.from_user) { navigate(`/messages/${n.from_user}`); return; }
+    if (n.type === 'intimacy_request') { navigate('/friends'); return; }
     if (n.type === 'system' || n.type === 'friend_request') return;
     if (n.post_id) navigate(`/post/${n.post_id}`);
   };
@@ -82,6 +101,27 @@ export default function Notifications() {
           </>
         )}
 
+        {intimacyRequests.length > 0 && (
+          <>
+            <h3 style={{ fontSize: 15, margin: '16px 0 10px' }}>💞 亲密关系申请</h3>
+            {intimacyRequests.map((r) => (
+              <div key={r.id} className="admin-post">
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 22 }}>💞</span>
+                  <div style={{ flex: 1, minWidth: 140 }}>
+                    <div style={{ fontSize: 14 }}>
+                      <strong>{r.nickname}</strong> 想和你成为「{r.relation_type}」
+                    </div>
+                    <div className="post-time">{r.created_at} · 需双方同意，每人仅限一个</div>
+                  </div>
+                  <button className="btn btn-secondary" style={{ padding: '6px 14px' }} onClick={() => rejectIntimacy(r)}>拒绝</button>
+                  <button className="btn btn-primary" style={{ padding: '6px 14px' }} onClick={() => acceptIntimacy(r)}>同意</button>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+
         {conversations.length > 0 && (
           <>
             <h3 style={{ fontSize: 15, margin: '16px 0 10px' }}>私信</h3>
@@ -106,7 +146,7 @@ export default function Notifications() {
         {list.length === 0 ? (
           <div className="empty"><div className="empty-icon">🔔</div><div>暂无通知</div></div>
         ) : list.map((n) => (
-          <div key={n.id} className="admin-post notif-card" style={{ cursor: (n.type === 'system' || n.type === 'friend_request' || n.post_id || n.type === 'message') ? 'pointer' : 'default' }} onClick={() => openNotification(n)}>
+          <div key={n.id} className="admin-post notif-card" style={{ cursor: (n.type === 'system' || n.type === 'friend_request' || n.type === 'intimacy_request' || n.post_id || n.type === 'message') ? 'pointer' : 'default' }} onClick={() => openNotification(n)}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <span style={{ fontSize: 22 }}>{TYPE_ICON[n.type] || '🔔'}</span>
               {n.image && (
@@ -125,6 +165,9 @@ export default function Notifications() {
               </div>
               {n.type === 'friend_request' && n.from_user && (
                 <button className="btn btn-primary" style={{ padding: '6px 14px' }} onClick={(e) => { e.stopPropagation(); accept(n.from_user); }}>同意</button>
+              )}
+              {n.type === 'intimacy_request' && (
+                <button className="btn btn-primary" style={{ padding: '6px 14px' }} onClick={(e) => { e.stopPropagation(); navigate('/friends'); }}>去处理</button>
               )}
               {!n.is_read && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--primary)' }} />}
             </div>
