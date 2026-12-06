@@ -110,14 +110,19 @@ export default function Wallet() {
               <span>点击放大</span>
             </button>
             <div className="wallet-recharge-tips">
-              <p>1. 使用微信 / 支付宝扫码，赞赏对应金额。</p>
+              <p>1. <strong>仅支持微信支付</strong>，扫码赞赏对应金额。</p>
               <p>2. <strong>赞赏留言必须填写你的 UID</strong>，否则无法发放鹏币。</p>
               <div className="uid-copy-row">
                 <span>我的 UID：<b>{uid || '未登录'}</b></span>
                 <button type="button" onClick={copyUid} disabled={!uid}>复制</button>
               </div>
               <p>3. 兑换比例 <strong>100 鹏币 = 1 元</strong>，例如赞赏 5 元发放 500 鹏币。</p>
-              <p>4. 管理员核对留言与金额后发放，可在下方资金记录查看。</p>
+              <p>4. 鹏币将在 <strong>4 个工作日内</strong>发放，可在下方资金记录查看。</p>
+              <div className="recharge-help">
+                <span>忘记填写 UID？</span>
+                <button type="button" onClick={() => navigate('/about')}>去校园介绍找客服</button>
+                <button type="button" onClick={() => navigate('/messages/hx_Gnet')}>私信 UID：hx_Gnet</button>
+              </div>
             </div>
           </div>
         </div>
@@ -166,9 +171,10 @@ export default function Wallet() {
           <div className="modal-overlay" onClick={() => setShowReward(false)}>
             <div className="modal-card qr-modal" onClick={(e) => e.stopPropagation()}>
               <div className="modal-title">充值鹏币</div>
-              <div className="modal-sub">1 元 = 100 鹏币 · 赞赏留言请填写 UID</div>
+              <div className="modal-sub">仅支持微信 · 1 元 = 100 鹏币 · 赞赏留言请填写 UID</div>
               <img src="/reward-qr.png" alt="鹏币充值赞赏码" className="qr-modal-img" />
               <div className="qr-modal-tip">我的 UID：<b>{uid || '未登录'}</b></div>
+              <div className="qr-modal-tip small">忘记填写 UID：到「校园介绍」找客服，或搜索 UID hx_Gnet 发信息；鹏币将在 4 个工作日内发放。</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={copyUid} disabled={!uid}>复制 UID</button>
                 <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setShowReward(false)}>关闭</button>
