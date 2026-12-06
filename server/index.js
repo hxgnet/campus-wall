@@ -120,8 +120,8 @@ const mediaUpload = multer({
   storage,
   limits: { fileSize: 40 * 1024 * 1024, files: 100 },
   fileFilter: (req, file, cb) => {
-    if (/^(image|video|audio)\//.test(file.mimetype)) cb(null, true);
-    else cb(new Error('只允许上传图片、视频或语音文件'));
+    // 允许图片 / 视频 / 语音 / 任意文件（私信可发文件），单文件 40MB 内
+    cb(null, true);
   },
 });
 
@@ -138,10 +138,11 @@ function parseMedia(value) {
     const arr = typeof value === 'string' ? JSON.parse(value) : value;
     if (!Array.isArray(arr)) return [];
     return arr
-      .filter((m) => m && m.url && /^(image|video|live|audio)$/.test(m.type || ''))
+      .filter((m) => m && m.url && /^(image|video|live|audio|file)$/.test(m.type || ''))
       .map((m) => {
         if (m.type === 'live' && m.video) return { type: 'live', url: String(m.url), video: String(m.video) };
         if (m.type === 'live') return { type: 'image', url: String(m.url) };
+        if (m.type === 'file') return { type: 'file', url: String(m.url), name: String(m.name || '文件') };
         return { type: m.type, url: String(m.url) };
       });
   } catch {

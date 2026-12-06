@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 // 语音录制按钮：录制完成后把 File 交给调用方上传
 export default function RecordButton({ onRecorded, disabled }) {
   const [recording, setRecording] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -19,6 +20,7 @@ export default function RecordButton({ onRecorded, disabled }) {
       alert('当前环境不支持录音，请改用「语音」文件上传');
       return;
     }
+    setStarting(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -28,7 +30,8 @@ export default function RecordButton({ onRecorded, disabled }) {
       recorder.onstop = () => {
         const type = recorder.mimeType || 'audio/webm';
         const blob = new Blob(chunksRef.current, { type });
-        const file = new File([blob], `voice-${Date.now()}.webm`, { type });
+        const ext = type.includes('mp4') ? 'm4a' : 'webm';
+        const file = new File([blob], `voice-${Date.now()}.${ext}`, { type });
         onRecorded(file);
         stream.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -42,7 +45,9 @@ export default function RecordButton({ onRecorded, disabled }) {
         return s + 1;
       }), 1000);
     } catch (e) {
-      alert('无法使用麦克风，请检查定位/录音权限，或直接上传语音文件');
+      alert(`无法使用麦克风：${e && e.message ? e.message : '请检查系统录音权限'}`);
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -57,11 +62,11 @@ export default function RecordButton({ onRecorded, disabled }) {
     <button
       type="button"
       className={`media-btn ${recording ? 'recording' : ''}`}
-      disabled={disabled}
+      disabled={disabled || starting}
       onClick={recording ? stop : start}
       title={recording ? '点击结束录音' : '录制语音'}
     >
-      {recording ? `⏹ ${seconds}s` : '🎙️'}
+      {recording ? `⏹ ${seconds}s` : starting ? '⏳' : '🎙️'}
     </button>
   );
 }

@@ -63,6 +63,8 @@ module.exports.register = function register(ctx) {
             f,
             `media/${Date.now()}-${Math.random().toString(16).slice(2, 8)}-${f.originalname}`
           ),
+          name: f.originalname || '文件',
+          size: f.size || 0,
         });
       }
     } catch (e) {

@@ -31,10 +31,11 @@ export default function CameraCapture({ onClose, onCapture }) {
       setError('当前环境不支持调用摄像头，请改用“上传媒体”。');
       return undefined;
     }
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-      audio: true,
-    }).then((stream) => {
+    const videoConstraints = { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } };
+    // 优先带麦克风；麦克风被拒绝时退化为无声拍摄，保证拍照/实况仍可用
+    navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: true })
+      .catch(() => navigator.mediaDevices.getUserMedia({ video: videoConstraints }))
+      .then((stream) => {
       if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
       streamRef.current = stream;
       if (videoRef.current) {
@@ -70,7 +71,12 @@ export default function CameraCapture({ onClose, onCapture }) {
 
   const startRecorder = () => {
     const mimeType = pickMime();
-    const rec = new MediaRecorder(streamRef.current, mimeType ? { mimeType } : undefined);
+    let rec;
+    try {
+      rec = new MediaRecorder(streamRef.current, mimeType ? { mimeType } : undefined);
+    } catch (e) {
+      return null;
+    }
     chunksRef.current = [];
     rec.ondataavailable = (e) => { if (e.data && e.data.size) chunksRef.current.push(e.data); };
     recorderRef.current = rec;
@@ -97,7 +103,10 @@ export default function CameraCapture({ onClose, onCapture }) {
   };
 
   const toggleVideo = async () => {
-    if (!recording) { startRecorder(); return; }
+    if (!recording) {
+      if (!startRecorder()) alert('当前设备不支持录像，请改用系统相机拍摄');
+      return;
+    }
     const blob = await stopRecorder();
     if (blob) { onCapture({ type: 'video', videoBlob: blob }); onClose(); }
   };
@@ -106,7 +115,13 @@ export default function CameraCapture({ onClose, onCapture }) {
   const takeLive = async () => {
     if (recording) return;
     const photo = await snapBlob();
-    startRecorder();
+    if (!photo) return;
+    if (!startRecorder()) {
+      // 设备不支持录制时，至少把照片保留下来
+      onCapture({ type: 'image', photoBlob: photo });
+      onClose();
+      return;
+    }
     let left = 3;
     setLiveLeft(left);
     timerRef.current = setInterval(async () => {
@@ -115,8 +130,8 @@ export default function CameraCapture({ onClose, onCapture }) {
       if (left <= 0) {
         clearInterval(timerRef.current);
         const video = await stopRecorder();
-        if (photo && video) onCapture({ type: 'live', photoBlob: photo, videoBlob: video });
-        else if (photo) onCapture({ type: 'image', photoBlob: photo });
+        if (video) onCapture({ type: 'live', photoBlob: photo, videoBlob: video });
+        else onCapture({ type: 'image', photoBlob: photo });
         onClose();
       }
     }, 1000);

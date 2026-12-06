@@ -167,6 +167,7 @@ export default function Messages() {
                 {m.type === 'image' && <img src={m.url} alt="" />}
                 {m.type === 'video' && <video src={m.url} muted />}
                 {m.type === 'audio' && <span>🎙️ 语音</span>}
+                {m.type === 'file' && <span>📎 {m.name || '文件'}</span>}
                 <button type="button" onClick={() => setPending(pending.filter((_, j) => j !== i))}>×</button>
               </div>
             ))}
@@ -185,6 +186,11 @@ export default function Messages() {
           <label className="media-btn" title="图片 / 视频 / 语音">
             🖼️
             <input type="file" accept="image/*,video/*,audio/*" multiple hidden disabled={blocked}
+              onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
+          </label>
+          <label className="media-btn" title="发送文件">
+            📎
+            <input type="file" hidden disabled={blocked}
               onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
           <RecordButton onRecorded={sendVoice} disabled={blocked || uploading} />

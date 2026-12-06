@@ -7,8 +7,8 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const items = (media && media.length)
     ? media
     : (images || []).map((url) => ({ type: 'image', url }));
-  const imageItems = items.filter((m) => m.type !== 'video' && m.type !== 'audio');
-  const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio');
+  const imageItems = items.filter((m) => m.type !== 'video' && m.type !== 'audio' && m.type !== 'file');
+  const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
   const stackedImages = stacked && !small;
   const canBrowse = stackedImages && imageItems.length > 1;
 
@@ -72,6 +72,23 @@ export default function MediaView({ media, images, small = false, stacked = fals
   );
 
   const renderOther = (m, i) => {
+    if (m.type === 'file') {
+      return (
+        <a
+          key={`${m.url}-${i}`}
+          className="media-file"
+          href={m.url}
+          download={m.name || '文件'}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="media-file-icon">📎</span>
+          <span className="media-file-name">{m.name || '文件'}</span>
+          <span className="media-file-go">下载</span>
+        </a>
+      );
+    }
     if (m.type === 'video') {
       return (
         <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
@@ -108,7 +125,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
             {otherItems.map(renderOther)}
           </>
         ) : items.map((m, i) => (
-          m.type === 'video' || m.type === 'audio'
+          (m.type === 'video' || m.type === 'audio' || m.type === 'file')
             ? renderOther(m, i)
             : renderImage(m, imageItems.indexOf(m))
         ))}
