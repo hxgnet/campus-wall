@@ -43,6 +43,7 @@ export default function Profile() {
   const [gradeSetByAdmin, setGradeSetByAdmin] = useState(false);
   const [coins, setCoins] = useState(null);
   const [boundEmail, setBoundEmail] = useState('');
+  const [emailShared, setEmailShared] = useState(false);
   const [showTransfer, setShowTransfer] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [transferTo, setTransferTo] = useState('');
@@ -119,7 +120,8 @@ export default function Profile() {
       setDepartment(me.department || '');
       setGradeSetByAdmin(!!me.grade_set_by_admin);
       setCoins(me.coins);
-      setBoundEmail(me.bound_email || '');
+      setEmailShared(!!me.email);
+      setBoundEmail(me.bound_email || me.email || '');
     }).catch(() => {});
     loadRequests();
   }, [id, isMe]);
@@ -399,8 +401,8 @@ export default function Profile() {
                 <div className="anon-hint" style={{ marginTop: 4 }}>可向其他同学转账，也可在群聊中发红包</div>
                 <div className="bound-email-row">
                   <span>提现绑定邮箱：<b>{boundEmail || '未绑定'}</b></span>
-                  <button type="button" onClick={() => navigate('/withdraw')}>{boundEmail ? '修改' : '去绑定'}</button>
-                  <span className="bound-email-note">与编辑资料中的公开邮箱相互独立</span>
+                  {!emailShared && <button type="button" onClick={() => navigate('/withdraw')}>{boundEmail ? '修改' : '去绑定'}</button>}
+                  <span className="bound-email-note">{emailShared ? '与账号邮箱共用' : '与编辑资料中的公开邮箱相互独立'}</span>
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>

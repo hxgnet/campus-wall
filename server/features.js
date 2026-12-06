@@ -513,9 +513,10 @@ module.exports.register = function register(ctx) {
     ).get(req.user.dbId);
     if (pending) return res.status(400).json({ error: '你已有待处理的提现申请，请等待处理完成后再提交' });
 
-    const me = await db.prepare(`SELECT coins, bound_email FROM users WHERE id = ?`).get(req.user.dbId);
+    const me = await db.prepare(`SELECT coins, bound_email, email FROM users WHERE id = ?`).get(req.user.dbId);
     if (!me || Number(me.coins) < coins) return res.status(400).json({ error: '鹏币不足' });
-    const boundEmail = String(me.bound_email || '').trim();
+    // 邮箱注册账号：提现邮箱与账号邮箱共用
+    const boundEmail = String(me.bound_email || me.email || '').trim();
     if (!boundEmail) return res.status(400).json({ error: '请先绑定提现邮箱后再申请提现' });
 
     const now = new Date();

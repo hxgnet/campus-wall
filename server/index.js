@@ -457,9 +457,9 @@ app.post('/api/auth/register', async (req, res) => {
   const finalNickname = nickname || finalUsername;
   // 经纬度仅服务端存储，永不通过任何接口返回；email 规范化为小写存储
   await db.prepare(
-    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, latitude, longitude, agreed_at, supabase_uid)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}, ?)`
-  ).run(finalUsername, hash, passwordEnc, finalNickname, uid, cleanEmail, lat, lng, supabaseUid);
+    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, bound_email, latitude, longitude, agreed_at, supabase_uid)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}, ?)`
+  ).run(finalUsername, hash, passwordEnc, finalNickname, uid, cleanEmail, cleanEmail, lat, lng, supabaseUid);
   // 新用户自动加入全体成员群聊
   try {
     await db.prepare(
@@ -506,9 +506,9 @@ app.post('/api/auth/login', async (req, res) => {
           const hash = await bcrypt.hash(password, 10);
           const baseName = (cleanEmail.split('@')[0] || 'user').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) || 'user';
           await db.prepare(
-            `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, supabase_uid, agreed_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT})`
-          ).run(uid, hash, encryptPassword(password), baseName, uid, cleanEmail, r.user.id);
+            `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, bound_email, supabase_uid, agreed_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT})`
+          ).run(uid, hash, encryptPassword(password), baseName, uid, cleanEmail, cleanEmail, r.user.id);
           user = await db.prepare(`SELECT * FROM users WHERE uid = ?`).get(uid);
         }
       } else if (r.reason === 'not_confirmed') {
@@ -694,6 +694,13 @@ app.get('/api/auth/me', auth, async (req, res) => {  const user = await db.prepa
 app.post('/api/auth/bound-email', auth, async (req, res) => {
   const email = String((req.body && req.body.email) || '').trim().toLowerCase();
   if (!isValidEmail(email)) return res.status(400).json({ error: '邮箱格式不正确' });
+  const me = await db.prepare(`SELECT email FROM users WHERE id = ?`).get(req.user.dbId);
+  if (me && me.email) {
+    return res.status(400).json({
+      error: '该账号使用邮箱注册，提现邮箱与账号邮箱共用，无需单独修改',
+      bound_email: me.email,
+    });
+  }
   await db.prepare(`UPDATE users SET bound_email = ? WHERE id = ?`).run(email, req.user.dbId);
   res.json({ ok: true, bound_email: email });
 });

@@ -520,6 +520,9 @@ const MIGRATIONS = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS pay_password_enc TEXT;
   -- 提现绑定邮箱：与公开联系邮箱（email）相互独立，不对外展示
   ALTER TABLE users ADD COLUMN IF NOT EXISTS bound_email TEXT DEFAULT '';
+  -- 邮箱注册账号：提现邮箱与账号邮箱共用（回填历史数据）
+  UPDATE users SET bound_email = lower(email)
+   WHERE COALESCE(bound_email, '') = '' AND COALESCE(email, '') <> '';
 
   -- 用户是否公开自己的 ID（默认不公开）
   ALTER TABLE users ADD COLUMN IF NOT EXISTS show_uid BOOLEAN NOT NULL DEFAULT FALSE;
@@ -994,7 +997,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {

@@ -28,6 +28,7 @@ export default function Withdraw() {
   const [latest, setLatest] = useState(null);
   const [loading, setLoading] = useState(true);
   const [boundEmail, setBoundEmail] = useState('');
+  const [accountEmail, setAccountEmail] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [savingEmail, setSavingEmail] = useState(false);
 
@@ -36,8 +37,9 @@ export default function Withdraw() {
       const [wallet, list, me] = await Promise.all([api.getCoins(), api.getWithdrawals(), api.me()]);
       setCoins(Number(wallet.coins || 0));
       setRecords(list || []);
-      setBoundEmail(me.bound_email || '');
-      setEmailInput((prev) => prev || me.bound_email || '');
+      setAccountEmail(me.email || '');
+      setBoundEmail(me.bound_email || me.email || '');
+      setEmailInput((prev) => prev || me.bound_email || me.email || '');
     } catch (e) {
       alert(e.message);
     } finally {
@@ -106,22 +108,31 @@ export default function Withdraw() {
 
         <form className="detail-card withdraw-form" onSubmit={submit}>
           <div className="form-group">
-            <label className="form-label">提现邮箱（必填，仅本人和超管可见）</label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                className="form-input"
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="name@example.com"
-              />
-              <button type="button" className="btn btn-secondary" onClick={saveBoundEmail} disabled={savingEmail}>
-                {savingEmail ? '保存中' : boundEmail ? '修改' : '绑定'}
-              </button>
-            </div>
-            <div className="anon-hint">
-              {boundEmail ? `已绑定：${boundEmail}（与个人资料里的公开邮箱相互独立）` : '提现前必须先绑定邮箱，否则无法提交申请。'}
-            </div>
+            <label className="form-label">提现邮箱（必填）</label>
+            {accountEmail ? (
+              <>
+                <div className="withdraw-email-shared">✉️ {accountEmail}</div>
+                <div className="anon-hint">该账号使用邮箱注册，提现邮箱与账号邮箱共用，无需单独绑定或修改。</div>
+              </>
+            ) : (
+              <>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    className="form-input"
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="name@example.com"
+                  />
+                  <button type="button" className="btn btn-secondary" onClick={saveBoundEmail} disabled={savingEmail}>
+                    {savingEmail ? '保存中' : boundEmail ? '修改' : '绑定'}
+                  </button>
+                </div>
+                <div className="anon-hint">
+                  {boundEmail ? `已绑定：${boundEmail}（仅本人和超管可见）` : '提现前必须先绑定邮箱，否则无法提交申请。'}
+                </div>
+              </>
+            )}
           </div>
 
           <div className="form-group">

@@ -3500,3 +3500,12 @@ table {
   cursor: pointer;
 }
 .bound-email-note { font-size: 11px; opacity: 0.8; }
+.withdraw-email-shared {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px dashed var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-all;
+}
