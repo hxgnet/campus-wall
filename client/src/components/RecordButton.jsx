@@ -9,6 +9,29 @@ export default function RecordButton({ onRecorded, disabled }) {
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
   const streamRef = useRef(null);
+  const finalizedRef = useRef(false);
+
+  // 结束录音：优先用 onstop，若 WebView 没触发则 1 秒后自动兜底发送
+  const finalize = (recorder) => {
+    if (finalizedRef.current) return;
+    finalizedRef.current = true;
+    const type = (recorder && recorder.mimeType) || 'audio/webm';
+    const blob = new Blob(chunksRef.current, { type });
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (!blob.size) {
+      alert('没有录到声音，请重试，或用「📎 发送文件」上传语音');
+      return;
+    }
+    const ext = type.includes('mp4') ? 'm4a' : 'webm';
+    try {
+      onRecorded(new File([blob], `voice-${Date.now()}.${ext}`, { type }));
+    } catch (e) {
+      alert(`语音发送失败：${e.message}`);
+    }
+  };
 
   useEffect(() => () => {
     clearInterval(timerRef.current);
@@ -26,16 +49,9 @@ export default function RecordButton({ onRecorded, disabled }) {
       streamRef.current = stream;
       const recorder = new MediaRecorder(stream);
       chunksRef.current = [];
+      finalizedRef.current = false;
       recorder.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
-      recorder.onstop = () => {
-        const type = recorder.mimeType || 'audio/webm';
-        const blob = new Blob(chunksRef.current, { type });
-        const ext = type.includes('mp4') ? 'm4a' : 'webm';
-        const file = new File([blob], `voice-${Date.now()}.${ext}`, { type });
-        onRecorded(file);
-        stream.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      };
+      recorder.onstop = () => finalize(recorder);
       recorder.start();
       recorderRef.current = recorder;
       setRecording(true);
@@ -53,9 +69,14 @@ export default function RecordButton({ onRecorded, disabled }) {
 
   const stop = () => {
     clearInterval(timerRef.current);
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') recorderRef.current.stop();
-    recorderRef.current = null;
     setRecording(false);
+    const recorder = recorderRef.current;
+    recorderRef.current = null;
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop(); } catch { /* 已停止 */ }
+    }
+    // 兜底：部分 WebView 不会触发 onstop，这里保证一定会发送
+    setTimeout(() => finalize(recorder), 1000);
   };
 
   return (
