@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Portal from './Portal.jsx';
 
 const priceText = (p) => (Number(p) > 0 ? `${p} 鹏币` : '免费');
+const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
 const statusText = { pending: '待审核', approved: '已上架', rejected: '已拒绝' };
 
-// 表情包选择器：我的表情包 + 表情包库（用户投稿、定价、管理员审核后上架）
+// 表情包选择器：我的表情包 + 表情包库（按编号保存、投稿定价、管理员审核后上架）
 export default function StickerPicker({ onPick, onClose }) {
   const [tab, setTab] = useState('mine');
   const [stickers, setStickers] = useState([]);
@@ -17,12 +18,12 @@ export default function StickerPicker({ onPick, onClose }) {
   const [packDetail, setPackDetail] = useState(null);
   const [packLoading, setPackLoading] = useState(false);
   const [buying, setBuying] = useState(false);
+  const [codeInput, setCodeInput] = useState('');
   const [showUpload, setShowUpload] = useState(false);
   const [packName, setPackName] = useState('');
   const [packPrice, setPackPrice] = useState('0');
-  const [packFiles, setPackFiles] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [submitting, setSubmitting] = useState(false);
-  const previewsRef = useRef([]);
 
   const loadMine = async () => {
     const [own, packs] = await Promise.all([api.getStickers(), api.getMyStickerPacks()]);
@@ -40,10 +41,6 @@ export default function StickerPicker({ onPick, onClose }) {
   useEffect(() => {
     loadMine().catch((e) => setError(e.message));
     loadMarket();
-  }, []);
-
-  useEffect(() => () => {
-    previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
   }, []);
 
   const addGif = async (e) => {
@@ -78,64 +75,6 @@ export default function StickerPicker({ onPick, onClose }) {
     } catch (e) { alert(e.message); }
   };
 
-  const pickFiles = (e) => {
-    const incoming = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (!incoming.length) return;
-    // 追加而不是覆盖：部分 WebView 一次只能选一张，需要多次选择累积
-    const merged = [...packFiles];
-    const previews = [...previewsRef.current];
-    for (const f of incoming) {
-      if (merged.length >= 12) break;
-      const dup = merged.some((m) => m.name === f.name && m.size === f.size && m.lastModified === f.lastModified);
-      if (dup) continue;
-      merged.push(f);
-      previews.push(URL.createObjectURL(f));
-    }
-    previewsRef.current = previews;
-    setPackFiles(merged);
-  };
-
-  const removeFile = (index) => {
-    const url = previewsRef.current[index];
-    if (url) URL.revokeObjectURL(url);
-    previewsRef.current = previewsRef.current.filter((_, i) => i !== index);
-    setPackFiles(packFiles.filter((_, i) => i !== index));
-  };
-
-  const closeUpload = () => {
-    setShowUpload(false);
-    setPackName('');
-    setPackPrice('0');
-    setPackFiles([]);
-    previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
-    previewsRef.current = [];
-  };
-
-  const submitPack = async (e) => {
-    e.preventDefault();
-    const name = packName.trim();
-    const price = Number(packPrice);
-    if (!name) { alert('请填写表情包名称'); return; }
-    if (!packFiles.length) { alert('请选择至少 1 张表情包图片'); return; }
-    if (!Number.isInteger(price) || price < 0 || price > 10000) { alert('价格需为 0-10000 的整数'); return; }
-    setSubmitting(true);
-    try {
-      const up = await api.uploadMedia(packFiles);
-      const urls = (up.files || []).map((f) => f.url);
-      if (!urls.length) throw new Error('图片上传失败');
-      const r = await api.createStickerPack(name, price, urls);
-      alert(r.message || '已提交，等待管理员审核');
-      closeUpload();
-      await loadMine();
-      setTab('mine');
-    } catch (err) {
-      alert(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const openPack = async (id) => {
     setPackLoading(true);
     try {
@@ -147,18 +86,86 @@ export default function StickerPicker({ onPick, onClose }) {
     }
   };
 
+  // 按编号保存：若编号属于他人付费且未购买，直接打开该表情包购买页
+  const saveByCode = async (code) => {
+    const r = await api.saveStickerByCode(code);
+    if (r.needPurchase) {
+      const d = await api.getStickerPack(r.packId);
+      setPackDetail(d);
+      alert(`该编号属于付费表情包《${r.pack.name}》，请先购买后再保存`);
+      return false;
+    }
+    await loadMine();
+    return true;
+  };
+
+  const submitCode = async (e) => {
+    e.preventDefault();
+    const code = Number(String(codeInput).replace(/[^0-9]/g, ''));
+    if (!code) { alert('请输入正确的表情包编号'); return; }
+    try {
+      const ok = await saveByCode(code);
+      if (ok) { alert('已保存到我的表情包'); setCodeInput(''); }
+    } catch (err) { alert(err.message); }
+  };
+
+  // 解锁 / 保存整个表情包到我的表情包
   const unlock = async () => {
     if (!packDetail) return;
     setBuying(true);
     try {
       const r = await api.downloadStickerPack(packDetail.pack.id);
-      alert(`已加入「我的表情包」${r.added} 张${r.coins != null ? `，当前余额 ${r.coins} 鹏币` : ''}`);
+      alert(`已保存到「我的表情包」${r.added} 个${r.coins != null ? `，当前余额 ${r.coins} 鹏币` : ''}`);
       await Promise.all([loadMine(), loadMarket()]);
       await openPack(packDetail.pack.id);
     } catch (e) {
       alert(e.message);
     } finally {
       setBuying(false);
+    }
+  };
+
+  const saveItem = async (code) => {
+    try {
+      const ok = await saveByCode(code);
+      if (ok) {
+        alert('已保存到我的表情包');
+        await openPack(packDetail.pack.id);
+      }
+    } catch (e) { alert(e.message); }
+  };
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) => (
+      prev.includes(id) ? prev.filter((x) => x !== id) : (prev.length >= 12 ? prev : [...prev, id])
+    ));
+  };
+
+  const closeUpload = () => {
+    setShowUpload(false);
+    setPackName('');
+    setPackPrice('0');
+    setSelectedIds([]);
+  };
+
+  const submitPack = async (e) => {
+    e.preventDefault();
+    const name = packName.trim();
+    const price = Number(packPrice);
+    if (!name) { alert('请填写表情包名称'); return; }
+    if (selectedIds.length === 0) { alert('请从「我的表情包」中选择要投稿的表情'); return; }
+    if (!Number.isInteger(price) || price < 0 || price > 10000) { alert('价格需为 0-10000 的整数'); return; }
+    setSubmitting(true);
+    try {
+      const r = await api.createStickerPack(name, price, [], selectedIds);
+      alert(r.message || '已提交，等待管理员审核');
+      closeUpload();
+      await loadMine();
+      setTab('mine');
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -180,10 +187,11 @@ export default function StickerPicker({ onPick, onClose }) {
             {stickers.map((s) => (
               <div key={s.id} className="sticker-item">
                 <img src={s.url} alt={s.name} onClick={() => onPick(s.url)} />
+                {s.pack_item_id != null && <span className="sticker-code">{fmtCode(s.pack_item_id)}</span>}
                 <button type="button" className="sticker-del" onClick={() => remove(s.id)}>×</button>
               </div>
             ))}
-            {stickers.length === 0 && <div className="sticker-empty">还没有表情包，上传一个 GIF，或去表情包库下载</div>}
+            {stickers.length === 0 && <div className="sticker-empty">还没有表情包，先添加 GIF，或去表情包库按编号保存</div>}
           </div>
           <label className="btn btn-secondary btn-block sticker-add">
             {uploading ? '上传中...' : '＋ 添加 GIF 表情包'}
@@ -192,13 +200,13 @@ export default function StickerPicker({ onPick, onClose }) {
 
           <div className="sticker-sub-title">我的投稿</div>
           {minePacks.length === 0 ? (
-            <div className="sticker-empty">还没有投稿，去「表情包库」投稿可赚鹏币</div>
+            <div className="sticker-empty">还没有投稿，去「表情包库」用已有表情投稿可赚鹏币</div>
           ) : minePacks.map((p) => (
             <div key={p.id} className="sticker-mine-row">
               {p.cover_url && <img src={p.cover_url} alt="" />}
               <div className="sticker-mine-main">
                 <strong>{p.name}</strong>
-                <small>{p.item_count} 张 · {priceText(p.price)} · {statusText[p.status] || p.status} · ⬇️ {p.downloads}</small>
+                <small>{p.item_count} 个 · {priceText(p.price)} · {statusText[p.status] || p.status} · 保存 {p.downloads}</small>
                 {p.review_note && <small style={{ color: 'var(--danger)' }}>理由：{p.review_note}</small>}
               </div>
               {p.status !== 'approved' && (
@@ -209,6 +217,16 @@ export default function StickerPicker({ onPick, onClose }) {
         </>
       ) : (
         <>
+          <form className="sticker-code-form" onSubmit={submitCode}>
+            <input
+              className="form-input"
+              placeholder="输入表情包编号保存，如 000123"
+              value={codeInput}
+              onChange={(e) => setCodeInput(e.target.value)}
+              inputMode="numeric"
+            />
+            <button type="submit" className="btn btn-primary">保存</button>
+          </form>
           {loading ? <div className="sticker-empty">加载中...</div> : (
             <div className="sticker-pack-grid">
               {market.map((p) => (
@@ -216,16 +234,16 @@ export default function StickerPicker({ onPick, onClose }) {
                   <img src={p.cover_url} alt="" />
                   <span className="sticker-pack-name">{p.name}</span>
                   <span className={`sticker-pack-price ${Number(p.price) > 0 ? 'paid' : ''}`}>
-                    {p.owned ? '我的' : p.purchased ? '已下载' : priceText(p.price)}
+                    {p.owned ? '我的' : p.purchased ? '已购买' : priceText(p.price)}
                   </span>
-                  <span className="sticker-pack-meta">{p.item_count} 张 · ⬇️ {p.downloads}</span>
+                  <span className="sticker-pack-meta">{p.item_count} 个 · 保存 {p.downloads}</span>
                 </button>
               ))}
               {market.length === 0 && <div className="sticker-empty">表情包库还是空的，来投第一份吧</div>}
             </div>
           )}
           <button type="button" className="btn btn-secondary btn-block sticker-add" onClick={() => setShowUpload(true)}>
-            ＋ 投稿到表情包库（可定价，管理员审核后上架）
+            ＋ 用我的表情投稿（可定价，管理员审核后上架）
           </button>
         </>
       )}
@@ -236,31 +254,37 @@ export default function StickerPicker({ onPick, onClose }) {
             <div className="modal-card" onClick={(e) => e.stopPropagation()}>
               <div className="modal-title">{packDetail.pack.name}</div>
               <p className="anon-hint" style={{ margin: '6px 0 10px' }}>
-                @{packDetail.pack.nickname || packDetail.pack.uid} · {packDetail.pack.item_count} 张 · ⬇️ {packDetail.pack.downloads}
+                @{packDetail.pack.nickname || packDetail.pack.uid} · {packDetail.pack.item_count} 个 · 保存 {packDetail.pack.downloads}
               </p>
               {packDetail.unlocked ? (
                 <div className="sticker-grid" style={{ maxHeight: 260, overflowY: 'auto' }}>
                   {packDetail.items.map((it) => (
                     <div key={it.id} className="sticker-item">
                       <img src={it.url} alt="" onClick={() => onPick(it.url)} />
+                      <span className="sticker-code">{fmtCode(it.id)}</span>
+                      {!it.saved ? (
+                        <button type="button" className="sticker-save" onClick={() => saveItem(it.id)}>保存</button>
+                      ) : (
+                        <span className="sticker-saved">✓</span>
+                      )}
                     </div>
                   ))}
                 </div>
               ) : (
                 <div className="sticker-locked">
                   <div style={{ fontSize: 38 }}>🔒</div>
-                  <p>该表情包售价 <strong>{priceText(packDetail.pack.price)}</strong>，解锁后自动加入「我的表情包」。</p>
+                  <p>该表情包售价 <strong>{priceText(packDetail.pack.price)}</strong>，购买后自动保存到「我的表情包」。</p>
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8, marginTop: 14, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-secondary" onClick={() => setPackDetail(null)}>关闭</button>
                 {!packDetail.pack.owned && !packDetail.pack.purchased && (
                   <button type="button" className="btn btn-primary" onClick={unlock} disabled={buying || packLoading}>
-                    {buying ? '处理中...' : Number(packDetail.pack.price) > 0 ? `🪙 ${packDetail.pack.price} 解锁并下载` : '免费下载到我的表情包'}
+                    {buying ? '处理中...' : Number(packDetail.pack.price) > 0 ? `🪙 ${packDetail.pack.price} 购买并保存` : '免费保存到我的表情包'}
                   </button>
                 )}
                 {packDetail.unlocked && (packDetail.pack.owned || packDetail.pack.purchased) && (
-                  <span className="anon-hint" style={{ alignSelf: 'center' }}>已在你的表情包库中</span>
+                  <span className="anon-hint" style={{ alignSelf: 'center' }}>已购买，可逐个保存或直接使用</span>
                 )}
               </div>
             </div>
@@ -279,27 +303,29 @@ export default function StickerPicker({ onPick, onClose }) {
                   <input className="form-input" maxLength={20} value={packName} onChange={(e) => setPackName(e.target.value)} placeholder="例如：鹏山日常" />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">下载价格（鹏币，0 为免费）</label>
+                  <label className="form-label">保存价格（鹏币，0 为免费）</label>
                   <input className="form-input" type="number" min={0} max={10000} value={packPrice} onChange={(e) => setPackPrice(e.target.value)} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">表情包图片（最多 12 张，建议 GIF）</label>
-                  <label className="btn btn-secondary btn-block" style={{ cursor: 'pointer' }}>
-                    {packFiles.length >= 12 ? '已达到 12 张上限' : `添加图片（已选 ${packFiles.length}/12，可多次选择）`}
-                    <input type="file" accept="image/gif,image/*" multiple hidden onChange={pickFiles} disabled={packFiles.length >= 12} />
-                  </label>
-                  {packFiles.length > 0 && (
-                    <div className="sticker-grid" style={{ marginTop: 8 }}>
-                      {packFiles.map((f, i) => (
-                        <div key={`${f.name}-${f.size}-${i}`} className="sticker-item">
-                          <img src={previewsRef.current[i]} alt="" />
-                          <button type="button" className="sticker-del" onClick={() => removeFile(i)}>×</button>
+                  <label className="form-label">从「我的表情包」中选择（最多 12 个，已选 {selectedIds.length}）</label>
+                  {stickers.length === 0 ? (
+                    <p className="anon-hint">你还没有添加表情包，请先到「我的」添加 GIF。</p>
+                  ) : (
+                    <div className="sticker-grid" style={{ maxHeight: 220, overflowY: 'auto' }}>
+                      {stickers.map((s) => (
+                        <div
+                          key={s.id}
+                          className={`sticker-item selectable ${selectedIds.includes(s.id) ? 'selected' : ''}`}
+                          onClick={() => toggleSelect(s.id)}
+                        >
+                          <img src={s.url} alt="" />
+                          {selectedIds.includes(s.id) && <span className="sticker-check">✓</span>}
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
-                <p className="anon-hint">投稿后需管理员审核，通过后才会出现在表情包库；被其他用户下载可获得所设价格的鹏币。</p>
+                <p className="anon-hint">投稿后需管理员审核，通过后才会出现在表情包库；被其他用户保存可获得所设价格的鹏币。</p>
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
                   <button type="button" className="btn btn-secondary" onClick={closeUpload} disabled={submitting}>取消</button>
                   <button type="submit" className="btn btn-primary" disabled={submitting}>

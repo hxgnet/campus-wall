@@ -221,12 +221,14 @@ export const api = {
     request('/stickers', { method: 'POST', body: JSON.stringify({ url, name }) }),
   deleteSticker: (id) => request(`/stickers/${id}`, { method: 'DELETE' }),
 
-  // 表情包库（投稿 / 定价 / 下载 / 审核）
+  // 表情包库（投稿 / 定价 / 保存 / 审核）
   getStickerMarket: () => request('/sticker-market'),
   getMyStickerPacks: () => request('/sticker-market/mine'),
   getStickerPack: (id) => request(`/sticker-market/${id}`),
-  createStickerPack: (name, price, items) =>
-    request('/sticker-market', { method: 'POST', body: JSON.stringify({ name, price, items }) }),
+  createStickerPack: (name, price, items = [], stickerIds = []) =>
+    request('/sticker-market', { method: 'POST', body: JSON.stringify({ name, price, items, stickerIds }) }),
+  saveStickerByCode: (code) =>
+    request('/stickers/save', { method: 'POST', body: JSON.stringify({ code }) }),
   deleteStickerPack: (id) => request(`/sticker-market/${id}`, { method: 'DELETE' }),
   downloadStickerPack: (id) => request(`/sticker-market/${id}/download`, { method: 'POST' }),
   adminGetStickerPacks: (status = 'pending') =>

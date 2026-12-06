@@ -88,9 +88,53 @@ module.exports.register = function register(ctx) {
   // ---------- 用户表情包 ----------
   router.get('/stickers', auth, async (req, res) => {
     const list = await db.prepare(
-      `SELECT id, url, name, created_at FROM user_stickers WHERE user_id = ? ORDER BY id DESC`
+      `SELECT id, url, name, pack_item_id, created_at FROM user_stickers WHERE user_id = ? ORDER BY id DESC`
     ).all(req.user.dbId);
     res.json(list);
+  });
+
+  // 按编号保存表情包：编号来自别人分享的表情包库编号
+  // 若属于他人付费且未购买，返回 needPurchase + 所属表情包，前端跳到购买页
+  router.post('/stickers/save', auth, async (req, res) => {
+    const code = Number(req.body.code);
+    if (!Number.isInteger(code) || code <= 0) return res.status(400).json({ error: '表情包编号无效' });
+    const item = await db.prepare(
+      `SELECT i.id, i.url, p.id AS pack_id, p.name, p.price, p.status, p.cover_url,
+              p.user_id, u.uid, u.nickname
+       FROM sticker_pack_items i
+       JOIN sticker_packs p ON p.id = i.pack_id
+       JOIN users u ON u.id = p.user_id
+       WHERE i.id = ?`
+    ).get(code);
+    if (!item) return res.status(404).json({ error: '没有找到该编号的表情包' });
+    const isOwner = item.user_id === req.user.dbId;
+    if (item.status !== 'approved' && !isOwner) {
+      return res.status(404).json({ error: '该表情包尚未上架' });
+    }
+    const purchased = !!(await db.prepare(
+      `SELECT id FROM sticker_purchases WHERE pack_id = ? AND user_id = ?`
+    ).get(item.pack_id, req.user.dbId));
+    if (!isOwner && !purchased && Number(item.price) > 0) {
+      return res.json({
+        needPurchase: true,
+        packId: item.pack_id,
+        pack: {
+          id: item.pack_id, name: item.name, price: item.price,
+          cover_url: item.cover_url, uid: item.uid, nickname: item.nickname,
+        },
+      });
+    }
+    const dup = await db.prepare(
+      `SELECT id FROM user_stickers WHERE user_id = ? AND pack_item_id = ?`
+    ).get(req.user.dbId, item.id);
+    if (!dup) {
+      const count = (await db.prepare(`SELECT COUNT(*) AS c FROM user_stickers WHERE user_id = ?`).get(req.user.dbId)).c;
+      if (count >= 60) return res.status(400).json({ error: '表情包最多保存 60 个' });
+      await db.prepare(
+        `INSERT INTO user_stickers (user_id, url, name, pack_item_id) VALUES (?, ?, ?, ?)`
+      ).run(req.user.dbId, item.url, item.name, item.id);
+    }
+    res.json({ ok: true, saved: true, code: item.id, url: item.url });
   });
 
   router.post('/stickers', auth, async (req, res) => {
@@ -144,13 +188,29 @@ module.exports.register = function register(ctx) {
   router.post('/sticker-market', auth, async (req, res) => {
     const name = String(req.body.name || '').trim().slice(0, 20);
     const price = Number(req.body.price || 0);
-    const items = Array.isArray(req.body.items) ? req.body.items.map((u) => String(u || '')) : [];
+    // 优先从「我的表情包」中选择已有表情（stickerIds），兼容旧的 items URL 方式
+    const stickerIds = Array.isArray(req.body.stickerIds)
+      ? [...new Set(req.body.stickerIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))]
+      : [];
+    let items = [];
+    if (stickerIds.length > 0) {
+      const rows = await db.prepare(
+        `SELECT id, url FROM user_stickers WHERE user_id = ? AND id = ANY(?)`
+      ).all(req.user.dbId, stickerIds);
+      const byId = new Map(rows.map((r) => [r.id, r.url]));
+      items = stickerIds.map((id) => byId.get(id)).filter(Boolean);
+      if (items.length !== stickerIds.length) {
+        return res.status(400).json({ error: '只能选择自己已添加的表情包' });
+      }
+    } else if (Array.isArray(req.body.items)) {
+      items = req.body.items.map((u) => String(u || ''));
+    }
     if (!name) return res.status(400).json({ error: '请填写表情包名称' });
     if (name.length > 20) return res.status(400).json({ error: '名称最多 20 个字' });
     if (!Number.isInteger(price) || price < 0 || price > 10000) {
       return res.status(400).json({ error: '价格需为 0-10000 的整数（0 表示免费）' });
     }
-    if (items.length === 0) return res.status(400).json({ error: '请至少上传 1 张表情包' });
+    if (items.length === 0) return res.status(400).json({ error: '请至少选择 1 个表情包' });
     if (items.length > PACK_MAX_ITEMS) return res.status(400).json({ error: `一个表情包最多 ${PACK_MAX_ITEMS} 张` });
     for (const u of items) {
       if (!u.startsWith('/uploads/') && !/^https?:\/\//.test(u)) {
@@ -201,8 +261,10 @@ module.exports.register = function register(ctx) {
     const unlocked = isOwner || pack.purchased || Number(pack.price) === 0;
     const items = unlocked
       ? await db.prepare(
-        `SELECT id, url FROM sticker_pack_items WHERE pack_id = ? ORDER BY sort_order, id`
-      ).all(pack.id)
+        `SELECT i.id, i.url,
+                EXISTS(SELECT 1 FROM user_stickers us WHERE us.user_id = ? AND us.pack_item_id = i.id) AS saved
+         FROM sticker_pack_items i WHERE i.pack_id = ? ORDER BY i.sort_order, i.id`
+      ).all(req.user.dbId, pack.id)
       : [];
     const itemCount = (await db.prepare(
       `SELECT COUNT(*) AS c FROM sticker_pack_items WHERE pack_id = ?`
@@ -262,18 +324,24 @@ module.exports.register = function register(ctx) {
 
     // 追加到用户的个人表情包（去重、最多 60 个）
     const items = await db.prepare(
-      `SELECT url FROM sticker_pack_items WHERE pack_id = ? ORDER BY sort_order, id`
+      `SELECT id, url FROM sticker_pack_items WHERE pack_id = ? ORDER BY sort_order, id`
     ).all(pack.id);
-    const own = await db.prepare(`SELECT url FROM user_stickers WHERE user_id = ?`).all(req.user.dbId);
+    const own = await db.prepare(
+      `SELECT url, pack_item_id FROM user_stickers WHERE user_id = ?`
+    ).all(req.user.dbId);
     const have = new Set(own.map((s) => s.url));
+    const haveCode = new Set(own.filter((s) => s.pack_item_id != null).map((s) => Number(s.pack_item_id)));
     let room = Math.max(0, 60 - own.length);
     let added = 0;
     for (const it of items) {
       if (room <= 0) break;
+      if (haveCode.has(Number(it.id))) continue;
       if (have.has(it.url)) continue;
-      await db.prepare(`INSERT INTO user_stickers (user_id, url, name) VALUES (?, ?, ?)`)
-        .run(req.user.dbId, it.url, pack.name);
+      await db.prepare(
+        `INSERT INTO user_stickers (user_id, url, name, pack_item_id) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING`
+      ).run(req.user.dbId, it.url, pack.name, it.id);
       have.add(it.url);
+      haveCode.add(Number(it.id));
       room -= 1;
       added += 1;
     }
