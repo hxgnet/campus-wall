@@ -24,6 +24,7 @@ const Apply = lazy(() => import('./pages/Apply.jsx'));
 const Activities = lazy(() => import('./pages/Activities.jsx'));
 const About = lazy(() => import('./pages/About.jsx'));
 const Wallet = lazy(() => import('./pages/Wallet.jsx'));
+const Withdraw = lazy(() => import('./pages/Withdraw.jsx'));
 
 const PageFallback = () => (
   <div className="page"><div className="container"><div className="loading">加载中...</div></div></div>
@@ -95,6 +96,7 @@ export default function App() {
           <Route path="/activities" element={<Activities />} />
           <Route path="/about" element={<About />} />
           <Route path="/wallet" element={<Wallet />} />
+          <Route path="/withdraw" element={<Withdraw />} />
           <Route path="/apply" element={<Apply />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>

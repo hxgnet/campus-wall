@@ -254,6 +254,21 @@ export const api = {
   getPayPasswordStatus: () => request('/pay-password'),
   setPayPassword: (password, oldPassword = '') =>
     request('/pay-password', { method: 'POST', body: JSON.stringify({ password, oldPassword }) }),
+  // 鹏币提现（1000 鹏币 = 1 元）
+  withdrawCoins: (amount, account, realName, payPassword) =>
+    request('/coins/withdraw', {
+      method: 'POST',
+      body: JSON.stringify({ amount, account, realName, payPassword }),
+    }),
+  getWithdrawals: () => request('/coins/withdrawals'),
+  adminGetWithdrawals: (status = 'pending') =>
+    request(`/admin/withdrawals?status=${status}`, { headers: adminHeaders() }),
+  adminUpdateWithdrawal: (id, status, note = '') =>
+    request(`/admin/withdrawals/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status, note }),
+      headers: adminHeaders(),
+    }),
   adminAdjustCoins: (uid, amount, reason) =>
     request(`/admin/users/${uid}/coins`, { method: 'POST', body: JSON.stringify({ amount, reason }), headers: adminHeaders() }),
   getAdminCoinStats: () => request('/admin/coins/stats', { headers: adminHeaders() }),

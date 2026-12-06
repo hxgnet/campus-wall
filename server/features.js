@@ -1,5 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 
 // 扩展功能路由：板块管理、操作审计、群聊、红包、金币转账、表情包、
 // 注销审批、超级管理员改名 / 标签、帖子访问数据、媒体上传、版本信息。
@@ -486,6 +487,134 @@ module.exports.register = function register(ctx) {
     });
     await notify(peer.id, 'system', req.user.uid, null, `收到 ${amount} 鹏币转账${note ? `：${note}` : ''}`);
     res.json({ ok: true, coins: balance });
+  });
+
+  // ---------- 鹏币提现（1000 鹏币 = 1 元，人工打款） ----------
+  const WITHDRAW_RATE = 1000;
+
+  router.post('/coins/withdraw', auth, async (req, res) => {
+    const coins = Number(req.body.amount);
+    const account = String(req.body.account || '').trim();
+    const realName = String(req.body.realName || '').trim().slice(0, 20);
+    if (!Number.isInteger(coins) || coins < 1000) return res.status(400).json({ error: '最低提现 1000 鹏币' });
+    if (coins % WITHDRAW_RATE !== 0) return res.status(400).json({ error: '提现金额需为 1000 的整数倍' });
+    if (coins > 1000000) return res.status(400).json({ error: '单笔最高提现 1000000 鹏币' });
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(account) && !/^1\d{10}$/.test(account)) {
+      return res.status(400).json({ error: '请填写正确的微信号或手机号' });
+    }
+    const pay = await verifyPayPassword(req);
+    if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
+
+    const pending = await db.prepare(
+      `SELECT id FROM coin_withdrawals WHERE user_id = ? AND status = 'pending' LIMIT 1`
+    ).get(req.user.dbId);
+    if (pending) return res.status(400).json({ error: '你已有待处理的提现申请，请等待处理完成后再提交' });
+
+    const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
+    if (!me || Number(me.coins) < coins) return res.status(400).json({ error: '鹏币不足' });
+
+    const now = new Date();
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+    const orderNo = `WD${stamp}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    const verifyCode = crypto.randomBytes(4).toString('hex').toUpperCase().replace(/(.{4})(.{4})/, '$1-$2');
+    const amountCny = (coins / WITHDRAW_RATE).toFixed(2);
+
+    let balance = 0;
+    try {
+      await db.transaction(async (tx) => {
+        const upd = await tx.prepare(
+          `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
+        ).run(coins, req.user.dbId, coins);
+        if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
+        await tx.prepare(
+          `INSERT INTO coin_withdrawals (user_id, uid, order_no, verify_code, coins, amount_cny, account, real_name)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(req.user.dbId, req.user.uid, orderNo, verifyCode, coins, amountCny, account, realName);
+        balance = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
+           VALUES (?, ?, ?, 'withdraw', ?)`
+        ).run(req.user.uid, -coins, Number(balance), `提现 ${coins} 鹏币（${amountCny} 元），单号 ${orderNo}`);
+      });
+    } catch (e) {
+      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足' });
+      throw e;
+    }
+
+    await notify(req.user.dbId, 'system', 'system', null,
+      `提现申请已提交：${coins} 鹏币（¥${amountCny}），单号 ${orderNo}，预计 4 个工作日内处理`).catch(() => {});
+    res.json({
+      ok: true,
+      coins: Number(balance),
+      withdrawal: {
+        order_no: orderNo, verify_code: verifyCode, coins, amount_cny: amountCny,
+        account, real_name: realName, status: 'pending',
+      },
+    });
+  });
+
+  router.get('/coins/withdrawals', auth, async (req, res) => {
+    const rows = await db.prepare(
+      `SELECT id, order_no, verify_code, coins, amount_cny, account, real_name, status, note, created_at
+       FROM coin_withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT 50`
+    ).all(req.user.dbId);
+    res.json(rows);
+  });
+
+  router.get('/admin/withdrawals', superAuth, async (req, res) => {
+    const status = String(req.query.status || 'pending');
+    if (!['pending', 'paid', 'rejected', 'all'].includes(status)) {
+      return res.status(400).json({ error: '状态不正确' });
+    }
+    const where = status === 'all' ? '' : 'WHERE w.status = ?';
+    const params = status === 'all' ? [] : [status];
+    const rows = await db.prepare(
+      `SELECT w.*,
+              (SELECT nickname FROM users WHERE uid = w.uid) AS nickname,
+              (SELECT username FROM users WHERE uid = w.uid) AS username
+       FROM coin_withdrawals w ${where} ORDER BY w.id DESC LIMIT 100`
+    ).all(...params);
+    res.json(rows);
+  });
+
+  router.put('/admin/withdrawals/:id', superAuth, async (req, res) => {
+    const status = String(req.body.status || '');
+    const note = String(req.body.note || '').slice(0, 200);
+    if (!['paid', 'rejected'].includes(status)) return res.status(400).json({ error: '状态不正确' });
+    const row = await db.prepare(`SELECT * FROM coin_withdrawals WHERE id = ?`).get(req.params.id);
+    if (!row) return res.status(404).json({ error: '提现申请不存在' });
+    if (row.status !== 'pending') return res.status(400).json({ error: '该申请已处理，不能重复操作' });
+    const adminName = req.adminUser ? (req.adminUser.nickname || req.adminUser.uid) : '超级管理员';
+
+    if (status === 'rejected') {
+      await db.transaction(async (tx) => {
+        await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(row.coins, row.user_id);
+        const balance = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(row.user_id)).coins;
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, admin_name)
+           VALUES (?, ?, ?, 'withdraw_refund', ?, ?)`
+        ).run(row.uid, Number(row.coins), Number(balance), `提现被拒绝，退回 ${row.coins} 鹏币${note ? `：${note}` : ''}`, adminName);
+        await tx.prepare(
+          `UPDATE coin_withdrawals SET status = 'rejected', note = ?, admin_name = ?,
+           updated_at = to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS') WHERE id = ?`
+        ).run(note, adminName, row.id);
+      });
+    } else {
+      await db.prepare(
+        `UPDATE coin_withdrawals SET status = 'paid', note = ?, admin_name = ?,
+         updated_at = to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS') WHERE id = ?`
+      ).run(note, adminName, row.id);
+    }
+
+    const target = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(row.uid);
+    if (target) {
+      await notify(target.id, 'system', 'system', null, status === 'paid'
+        ? `提现已打款：${row.coins} 鹏币（¥${row.amount_cny}），单号 ${row.order_no}`
+        : `提现申请被拒绝，${row.coins} 鹏币已退回${note ? `：${note}` : ''}`).catch(() => {});
+    }
+    await logAdminAction(req, status === 'paid' ? '提现已打款' : '拒绝提现', 'user', row.uid,
+      note, `单号 ${row.order_no} · ${row.coins} 鹏币`);
+    res.json({ ok: true });
   });
 
   // ---------- 超管鹏币管理 ----------

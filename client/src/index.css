@@ -3340,3 +3340,143 @@ table {
   line-height: 1.5;
   color: var(--text-light);
 }
+
+/* ---------- 鹏币提现 ---------- */
+.wallet-withdraw-entry { margin-top: 12px; }
+.uid-link {
+  border: none;
+  background: none;
+  padding: 0 2px;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.recharge-help a {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--primary);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  text-decoration: none;
+}
+.withdraw-hero {
+  margin-bottom: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+}
+.withdraw-rate { margin-top: 6px; font-size: 12px; color: var(--text-light); line-height: 1.6; }
+.withdraw-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.withdraw-quick button {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.withdraw-quick button:disabled { opacity: 0.4; cursor: not-allowed; }
+.withdraw-preview { margin-top: 8px; font-size: 13px; color: var(--text-light); }
+.withdraw-preview strong { color: var(--primary); font-size: 16px; }
+.withdraw-security {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed var(--border);
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text-light);
+}
+.withdraw-security-title { font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.withdraw-security ul { margin: 0; padding-left: 18px; }
+.withdraw-row { width: 100%; text-align: left; background: none; border: none; font: inherit; }
+.withdraw-status {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  background: var(--bg);
+  color: var(--text-light);
+}
+.withdraw-status.pending { color: #b26a00; background: rgba(255, 170, 0, 0.12); }
+.withdraw-status.paid { color: var(--success); background: rgba(52, 199, 89, 0.12); }
+.withdraw-status.rejected { color: var(--danger); background: rgba(255, 59, 48, 0.12); }
+.voucher {
+  position: relative;
+  overflow: hidden;
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(90, 140, 255, 0.35);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(120, 180, 255, 0.16), transparent 60%),
+    radial-gradient(100% 80% at 100% 100%, rgba(180, 120, 255, 0.14), transparent 60%),
+    var(--card);
+  box-shadow: 0 10px 32px rgba(60, 90, 200, 0.12);
+}
+.voucher-watermark {
+  position: absolute;
+  inset: -40px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  transform: rotate(-24deg);
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.07;
+  font-size: 11px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.voucher-head { display: flex; justify-content: space-between; align-items: flex-start; position: relative; }
+.voucher-title { font-weight: 800; font-size: 15px; letter-spacing: 1px; }
+.voucher-sub { font-size: 10px; letter-spacing: 2px; color: var(--text-light); margin-top: 2px; }
+.voucher-seal {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 2px solid rgba(220, 60, 60, 0.75);
+  color: rgba(220, 60, 60, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  transform: rotate(10deg);
+}
+.voucher-holo {
+  height: 5px;
+  margin: 10px 0 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7ad7ff, #b39dff, #ffd37a, #7affc4, #7ad7ff);
+  background-size: 300% 100%;
+  animation: holo 6s linear infinite;
+}
+@keyframes holo { to { background-position: 300% 0; } }
+.voucher-body { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.voucher-row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--text-light); }
+.voucher-row b { color: var(--text); text-align: right; word-break: break-all; }
+.voucher-code { letter-spacing: 2px; color: var(--primary) !important; }
+.voucher-qr {
+  position: relative;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  width: max-content;
+}
+.voucher-qr span { font-size: 11px; color: #666; writing-mode: vertical-rl; letter-spacing: 2px; }
+.voucher-foot { position: relative; margin-top: 12px; font-size: 10px; line-height: 1.6; color: var(--text-light); }
+@media (prefers-reduced-motion: reduce) { .voucher-holo { animation: none; } }

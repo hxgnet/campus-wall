@@ -72,6 +72,9 @@ export default function Admin() {
   const [stickerPacks, setStickerPacks] = useState([]);
   const [stickerFilter, setStickerFilter] = useState('pending');
   const [stickerLoading, setStickerLoading] = useState(false);
+  // 鹏币提现审核
+  const [withdrawals, setWithdrawals] = useState([]);
+  const [withdrawFilter, setWithdrawFilter] = useState('pending');
 
   const load = async () => {
     if (tab === 'posts') {
@@ -110,6 +113,8 @@ export default function Admin() {
       setStickerLoading(true);
       try { setStickerPacks(await api.adminGetStickerPacks(stickerFilter)); } catch (e) { alert(e.message); }
       finally { setStickerLoading(false); }
+    } else if (tab === 'withdrawals') {
+      try { setWithdrawals(await api.adminGetWithdrawals(withdrawFilter)); } catch (e) { alert(e.message); }
     }
   };
 
@@ -129,7 +134,7 @@ export default function Admin() {
       load();
       api.getAdminStats().then(setStats).catch(() => {});
     }
-  }, [loggedIn, filter, tab, appFilter, reportStatus, delFilter, stickerFilter]);
+  }, [loggedIn, filter, tab, appFilter, reportStatus, delFilter, stickerFilter, withdrawFilter]);
 
   const login = async (e) => {
     e.preventDefault();
@@ -672,6 +677,17 @@ export default function Admin() {
   };
 
   // 表情包库审核：通过后上架可被下载，拒绝需填写理由（用户会收到通知）
+  const reviewWithdrawal = async (row, status) => {
+    const label = status === 'paid' ? '打款备注（可选，如微信转账单号）' : '拒绝理由（用户可见，可选）';
+    const input = prompt(label, '');
+    if (input === null) return;
+    try {
+      await api.adminUpdateWithdrawal(row.id, status, input.trim());
+      alert(status === 'paid' ? '已标记为已打款' : '已拒绝并退回鹏币');
+      setWithdrawals(await api.adminGetWithdrawals(withdrawFilter));
+    } catch (e) { alert(e.message); }
+  };
+
   const reviewStickerPack = async (pack, status) => {
     let note = '';
     if (status === 'rejected') {
@@ -748,6 +764,7 @@ export default function Admin() {
               { k: 'users', l: '👥 用户管理' },
               { k: 'identity', l: '🪪 实名信息' },
               { k: 'coins', l: '🪙 鹏币管理' },
+              { k: 'withdrawals', l: '💸 提现审核' },
               { k: 'categories', l: '🗂️ 板块管理' },
               { k: 'alerts', l: '🛡️ 安全告警' },
               { k: 'bans', l: '⛔ 封禁名单' },
@@ -1303,6 +1320,44 @@ export default function Admin() {
               </div>
             </div>
           ))
+        )}
+
+        {tab === 'withdrawals' && isSuper && (
+          <>
+            <div className="cat-tabs" style={{ paddingTop: 0 }}>
+              {[
+                { k: 'pending', l: '⏳ 待打款' },
+                { k: 'paid', l: '✅ 已打款' },
+                { k: 'rejected', l: '❌ 已拒绝' },
+                { k: 'all', l: '📋 全部' },
+              ].map((t) => (
+                <button key={t.k} className={`cat-tab ${withdrawFilter === t.k ? 'active' : ''}`} onClick={() => setWithdrawFilter(t.k)}>{t.l}</button>
+              ))}
+            </div>
+            {withdrawals.length === 0 ? (
+              <div className="empty"><div className="empty-icon">💸</div><div>暂无提现申请</div></div>
+            ) : withdrawals.map((w) => (
+              <div className="admin-post" key={w.id}>
+                <div className="admin-post-head">
+                  <span style={{ fontWeight: 600 }}>{w.coins} 鹏币 · ¥{w.amount_cny}</span>
+                  <span className={`status-badge status-${w.status === 'paid' ? 'approved' : w.status === 'rejected' ? 'rejected' : 'pending'}`}>
+                    {w.status === 'paid' ? '已打款' : w.status === 'rejected' ? '已拒绝' : '待打款'}
+                  </span>
+                  <span className="post-time">{w.created_at}</span>
+                </div>
+                <div className="post-time">用户：{w.nickname} (@{w.username}) · UID: {w.uid}</div>
+                <div className="post-time">单号：{w.order_no} · 防伪码：{w.verify_code}</div>
+                <div className="post-time">收款微信：{w.account}{w.real_name ? ` · ${w.real_name}` : ''}</div>
+                {w.note && <div className="anon-hint">备注：{w.note}</div>}
+                {w.status === 'pending' && (
+                  <div className="admin-actions" style={{ marginTop: 8 }}>
+                    <button className="btn-success" onClick={() => reviewWithdrawal(w, 'paid')}>确认已打款</button>
+                    <button className="btn-danger" onClick={() => reviewWithdrawal(w, 'rejected')}>拒绝并退回</button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </>
         )}
 
         {isSuper && tab === 'notify' && (

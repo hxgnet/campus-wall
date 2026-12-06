@@ -11,6 +11,8 @@ const TYPE_LABEL = {
   reclaim: '系统回收',
   transfer_in: '转账收入',
   transfer_out: '转账支出',
+  withdraw: '提现',
+  withdraw_refund: '提现退回',
 };
 
 export default function Wallet() {
@@ -96,6 +98,9 @@ export default function Wallet() {
           <div className="wallet-label">我的鹏币</div>
           <div className="wallet-amount">🪙 {data.coins ?? 0}</div>
           <div className="wallet-sub">鹏币可用于群聊红包、同学转账与购买表情包，可通过下方赞赏码充值</div>
+          <button type="button" className="btn btn-secondary wallet-withdraw-entry" onClick={() => navigate('/withdraw')}>
+            提现鹏币（1000 鹏币 = 1 元）→
+          </button>
         </div>
 
         <div className="wallet-recharge">
@@ -115,7 +120,10 @@ export default function Wallet() {
               <p>1. <strong>仅支持微信支付</strong>，扫码赞赏对应金额。</p>
               <p>2. <strong>赞赏留言必须填写你的 UID</strong>，否则无法发放鹏币。</p>
               <div className="uid-copy-row">
-                <span>我的 UID：<b>{uid || '未登录'}</b></span>
+                <span>
+                  我的 UID：
+                  <button type="button" className="uid-link" onClick={() => navigate(`/profile/${uid}`)} disabled={!uid}>{uid || '未登录'}</button>
+                </span>
                 <button type="button" onClick={copyUid} disabled={!uid}>复制</button>
               </div>
               <p>3. 兑换比例 <strong>100 鹏币 = 1 元</strong>，例如赞赏 5 元发放 500 鹏币。</p>
@@ -127,8 +135,8 @@ export default function Wallet() {
               </p>
               <div className="recharge-help">
                 <span>忘记填写 UID？</span>
-                <button type="button" onClick={() => navigate('/about')}>去校园介绍找客服</button>
-                <button type="button" onClick={() => navigate('/messages/hx_Gnet')}>私信 UID：hx_Gnet</button>
+                <a href="https://work.weixin.qq.com/ca/cawcde6393385f3cec" target="_blank" rel="noopener noreferrer">联系微信客服</a>
+                <button type="button" onClick={() => navigate('/profile/hx_Gnet')}>查看 UID：hx_Gnet 主页</button>
               </div>
             </div>
           </div>
