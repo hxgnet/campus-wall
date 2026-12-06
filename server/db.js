@@ -1031,9 +1031,9 @@ async function runSchemaSetup() {
   await pool.query(`DELETE FROM chat_groups g
     WHERE g.is_all = FALSE
       AND NOT EXISTS (SELECT 1 FROM users u WHERE u.uid = g.owner_uid)`);
-  // 回填群聊 UID：G + 6 位群 id，例如 G000123
-  await pool.query(`UPDATE chat_groups SET uid = 'G' || lpad(id::text, 6, '0')
-    WHERE uid IS NULL OR uid = ''`);
+  // 回填群聊 UID：与用户 UID 相同的生成方式（created_at 毫秒时间戳 + id，补零到 16 位）
+  await pool.query(`UPDATE chat_groups
+    SET uid = lpad(to_hex((extract(epoch from created_at::timestamp) * 1000)::bigint + id), 16, '0')`);
   await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS chat_groups_uid_unique ON chat_groups (uid)');
   const host = (() => {
     try { return new URL(DATABASE_URL).host; } catch { return ''; }
@@ -1042,7 +1042,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {

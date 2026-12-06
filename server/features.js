@@ -737,8 +737,13 @@ module.exports.register = function register(ctx) {
         `INSERT INTO chat_groups (name, owner_uid) VALUES (?, ?) RETURNING id`
       ).run(name, req.user.uid);
       groupId = g.lastInsertRowid;
-      groupUid = `G${String(groupId).padStart(6, '0')}`;
-      await tx.prepare(`UPDATE chat_groups SET uid = ? WHERE id = ?`).run(groupUid, groupId);
+      await tx.prepare(
+        `UPDATE chat_groups
+         SET uid = lpad(to_hex((extract(epoch from created_at::timestamp) * 1000)::bigint + id), 16, '0')
+         WHERE id = ?`
+      ).run(groupId);
+      const created = await tx.prepare(`SELECT uid FROM chat_groups WHERE id = ?`).get(groupId);
+      groupUid = created?.uid || null;
       await tx.prepare(
         `INSERT INTO chat_group_members (group_id, user_uid, role) VALUES (?, ?, 'owner') ON CONFLICT DO NOTHING`
       ).run(groupId, req.user.uid);
