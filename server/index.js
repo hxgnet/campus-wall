@@ -1447,11 +1447,17 @@ app.post('/api/messages', auth, async (req, res) => {
 
 // 撤回自己发送的私信（保留占位提示）
 app.delete('/api/messages/:id', auth, async (req, res) => {
-  const msg = await db.prepare(`SELECT id, from_uid FROM messages WHERE id = ?`).get(req.params.id);
+  const msg = await db.prepare(`SELECT id, from_uid, recalled FROM messages WHERE id = ?`).get(req.params.id);
   if (!msg) return res.status(404).json({ error: '消息不存在' });
   if (msg.from_uid !== req.user.uid) return res.status(403).json({ error: '只能撤回自己发送的消息' });
+  if (msg.recalled) return res.status(400).json({ error: '消息已撤回' });
   await db.prepare(
-    `UPDATE messages SET recalled = TRUE, content = '', media = NULL, share_type = NULL, share_id = NULL WHERE id = ?`
+    `UPDATE messages
+     SET original_content = content, original_media = media,
+         original_share_type = share_type, original_share_id = share_id,
+         recalled = TRUE, recalled_at = ${NOW_TEXT},
+         content = '', media = NULL, share_type = NULL, share_id = NULL
+     WHERE id = ?`
   ).run(msg.id);
   res.json({ ok: true });
 });
@@ -2087,7 +2093,10 @@ app.get('/api/admin/conversations/:uid', superAuth, async (req, res) => {
 
 async function adminConversationMessages(userUid, peerUid) {
   const list = await db.prepare(
-    `SELECT id, from_uid, to_uid, content, read, created_at FROM messages
+    `SELECT id, from_uid, to_uid, content, media, recalled, recalled_at,
+            original_content, original_media, original_share_type, original_share_id,
+            read, created_at
+     FROM messages
      WHERE (from_uid = ? AND to_uid = ?) OR (from_uid = ? AND to_uid = ?)
      ORDER BY id ASC`
   ).all(userUid, peerUid, peerUid, userUid);

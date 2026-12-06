@@ -668,6 +668,18 @@ const MIGRATIONS = `
   CREATE INDEX IF NOT EXISTS idx_chat_group_join_requests_group
     ON chat_group_join_requests (group_id, status);
 
+  -- 撤回消息保留原文，供超管审计查看
+  ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS original_content TEXT;
+  ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS original_media TEXT;
+  ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS original_share_type TEXT;
+  ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS original_share_id TEXT;
+  ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS recalled_at TEXT;
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS original_content TEXT;
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS original_media TEXT;
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS original_share_type TEXT;
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS original_share_id TEXT;
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS recalled_at TEXT;
+
   -- 通知增强：图片、大标签
   ALTER TABLE notifications ADD COLUMN IF NOT EXISTS image TEXT;
   ALTER TABLE notifications ADD COLUMN IF NOT EXISTS badge_text TEXT;
@@ -1042,7 +1054,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 11;
+const SCHEMA_VERSION = 12;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {

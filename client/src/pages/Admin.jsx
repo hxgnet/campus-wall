@@ -78,6 +78,13 @@ export default function Admin() {
   const [withdrawals, setWithdrawals] = useState([]);
   const [voucher, setVoucher] = useState(null);
   const [withdrawFilter, setWithdrawFilter] = useState('pending');
+  // 群聊管理
+  const [adminGroups, setAdminGroups] = useState([]);
+  const [groupSearch, setGroupSearch] = useState('');
+  const [groupDetail, setGroupDetail] = useState(null);
+  const [groupDetailLoading, setGroupDetailLoading] = useState(false);
+  const [groupSaving, setGroupSaving] = useState(false);
+  const [groupEdit, setGroupEdit] = useState({ name: '', uid: '', avatar: '', joinApproval: false, ownerUid: '' });
 
   const load = async () => {
     if (tab === 'posts') {
@@ -118,6 +125,8 @@ export default function Admin() {
       finally { setStickerLoading(false); }
     } else if (tab === 'withdrawals') {
       try { setWithdrawals(await api.adminGetWithdrawals(withdrawFilter)); } catch (e) { alert(e.message); }
+    } else if (tab === 'groups') {
+      try { setAdminGroups(await api.adminGetGroups(groupSearch)); } catch (e) { alert(e.message); }
     }
   };
 
@@ -415,6 +424,49 @@ export default function Admin() {
     try { setMsgList(await api.adminMessages(msgTarget.uid, peerUid)); }
     catch (e) { alert(e.message); }
     finally { setMsgLoading(false); }
+  };
+
+  const openGroupDetail = async (g) => {
+    setGroupDetailLoading(true);
+    setGroupDetail(null);
+    try {
+      const data = await api.adminGetGroup(g.id);
+      setGroupDetail(data);
+      setGroupEdit({
+        name: data.group.name || '',
+        uid: data.group.uid || '',
+        avatar: data.group.avatar || '',
+        joinApproval: !!data.group.join_approval,
+        ownerUid: data.group.owner_uid || '',
+      });
+    } catch (e) { alert(e.message); }
+    finally { setGroupDetailLoading(false); }
+  };
+
+  const saveGroup = async () => {
+    if (!groupDetail) return;
+    setGroupSaving(true);
+    try {
+      await api.adminUpdateGroup(groupDetail.group.id, {
+        name: groupEdit.name.trim(),
+        uid: groupEdit.uid.trim(),
+        avatar: groupEdit.avatar.trim(),
+        joinApproval: !!groupEdit.joinApproval,
+        ownerUid: groupEdit.ownerUid.trim(),
+      });
+      alert('群聊信息已更新');
+      const data = await api.adminGetGroup(groupDetail.group.id);
+      setGroupDetail(data);
+      setGroupEdit({
+        name: data.group.name || '',
+        uid: data.group.uid || '',
+        avatar: data.group.avatar || '',
+        joinApproval: !!data.group.join_approval,
+        ownerUid: data.group.owner_uid || '',
+      });
+      setAdminGroups(await api.adminGetGroups(groupSearch));
+    } catch (e) { alert(e.message); }
+    finally { setGroupSaving(false); }
   };
 
   const markAlertsRead = async () => {
@@ -767,6 +819,7 @@ export default function Admin() {
               { k: 'applications', l: '📨 申请处理' },
               { k: 'deletion', l: '🗑️ 注销审批' },
               { k: 'users', l: '👥 用户管理' },
+              { k: 'groups', l: '💬 群聊管理' },
               { k: 'identity', l: '🪪 实名信息' },
               { k: 'coins', l: '🪙 鹏币管理' },
               { k: 'withdrawals', l: '💸 提现审核' },
@@ -1114,6 +1167,40 @@ export default function Admin() {
                 </div>
                 {l.reason && <div style={{ fontSize: 13 }}><strong>理由 / 备注：</strong>{l.reason}</div>}
                 {l.detail && <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 4 }}>{l.detail}</div>}
+              </div>
+            ))}
+          </>
+        )}
+
+        {tab === 'groups' && isSuper && (
+          <>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              <input
+                className="form-input"
+                style={{ flex: 1 }}
+                placeholder="搜索群名称 / 群 UID / 群主 UID"
+                value={groupSearch}
+                onChange={(e) => setGroupSearch(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') load(); }}
+              />
+              <button className="btn btn-primary" onClick={load}>搜索</button>
+            </div>
+            {adminGroups.length === 0 ? (
+              <div className="empty"><div className="empty-icon">💬</div><div>暂无群聊</div></div>
+            ) : adminGroups.map((g) => (
+              <div key={g.id} className="admin-post" style={{ marginBottom: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="avatar" style={{ width: 40, height: 40 }}>
+                    {g.avatar ? <img src={g.avatar} alt="" /> : '👥'}
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600 }}>{g.name}{g.is_all ? '（全体成员群）' : ''}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
+                      UID {g.uid || '—'} · 群主 {g.owner_nickname || g.owner_uid || '—'} · {g.member_count} 人 · {g.message_count} 条消息{g.join_approval ? ' · 需验证' : ''}
+                    </div>
+                  </div>
+                  <button className="btn btn-secondary" onClick={() => openGroupDetail(g)}>查看/编辑</button>
+                </div>
               </div>
             ))}
           </>
@@ -1924,6 +2011,75 @@ export default function Admin() {
         </div></Portal>
       )}
 
+      {groupDetail && (
+        <Portal><div className="modal-overlay" onClick={() => setGroupDetail(null)}>
+          <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
+            <div className="admin-detail-head">
+              <h3>群聊详情 · {groupDetail.group.name}</h3>
+              <button className="btn btn-secondary" onClick={() => setGroupDetail(null)}>关闭</button>
+            </div>
+            <div className="admin-detail-section">
+              <h4>编辑群信息</h4>
+              <div className="form-group">
+                <label className="form-label">群名称</label>
+                <input className="form-input" maxLength={30} value={groupEdit.name} onChange={(e) => setGroupEdit({ ...groupEdit, name: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">群 UID（6-20 位字母或数字）</label>
+                <input className="form-input" value={groupEdit.uid} onChange={(e) => setGroupEdit({ ...groupEdit, uid: e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 20) })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">群头像地址（/uploads/... 或 https://...）</label>
+                <input className="form-input" value={groupEdit.avatar} onChange={(e) => setGroupEdit({ ...groupEdit, avatar: e.target.value })} placeholder="留空则不使用头像" />
+              </div>
+              <div className="form-group">
+                <label className="form-label">群主 UID</label>
+                <input className="form-input" value={groupEdit.ownerUid} onChange={(e) => setGroupEdit({ ...groupEdit, ownerUid: e.target.value.trim() })} />
+              </div>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, fontSize: 13 }}>
+                <input type="checkbox" checked={groupEdit.joinApproval} onChange={(e) => setGroupEdit({ ...groupEdit, joinApproval: e.target.checked })} />
+                开启入群验证
+              </label>
+              <button className="btn btn-primary" disabled={groupSaving} onClick={saveGroup}>{groupSaving ? '保存中...' : '保存修改'}</button>
+            </div>
+            <div className="admin-detail-section">
+              <h4>成员（{groupDetail.members.length}）</h4>
+              <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+                {groupDetail.members.map((m) => (
+                  <div key={m.uid} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '5px 0', borderBottom: '1px solid var(--border)' }}>
+                    <span style={{ flex: 1, fontSize: 13 }}>{m.nickname || m.username || m.uid}{m.role === 'owner' ? ' · 群主' : ''}</span>
+                    <span style={{ fontSize: 12, color: 'var(--text-light)' }}>UID {m.uid}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="admin-detail-section">
+              <h4>全部消息（{groupDetail.messages.length}）· 含撤回前内容</h4>
+              <div style={{ maxHeight: 360, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {groupDetail.messages.map((m) => {
+                  const media = m.recalled ? m.original_media : m.media;
+                  const text = m.recalled
+                    ? (m.original_content || (media && media.length ? '[图片/视频/语音/文件]' : '[消息]'))
+                    : (m.content || (media && media.length ? '[图片/视频/语音/文件]' : '[消息]'));
+                  return (
+                    <div key={m.id} style={{ background: 'var(--bg)', padding: '7px 9px', borderRadius: 8, fontSize: 13 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-light)' }}>
+                        {m.nickname || m.from_uid} · {m.created_at}
+                        {m.recalled ? ` · 已撤回${m.recalled_at ? `（${m.recalled_at}）` : ''}` : ''}
+                      </div>
+                      <div style={m.recalled ? { color: 'var(--danger)' } : undefined}>
+                        {m.recalled ? `撤回前：${text}` : text}
+                      </div>
+                    </div>
+                  );
+                })}
+                {groupDetail.messages.length === 0 && <p className="muted">暂无消息</p>}
+              </div>
+            </div>
+          </div>
+        </div></Portal>
+      )}
+
       {msgTarget && (
         <Portal><div className="modal-overlay" onClick={() => setMsgTarget(null)}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
@@ -1965,7 +2121,11 @@ export default function Admin() {
                           padding: '8px 10px', borderRadius: 10, maxWidth: '82%', fontSize: 13,
                         }}
                       >
-                        <div>{m.content}</div>
+                        <div style={m.recalled ? { color: 'var(--danger)' } : undefined}>
+                          {m.recalled
+                            ? `已撤回（原内容：${m.original_content || (m.original_media ? '[图片/视频/语音/文件]' : '无')}）`
+                            : (m.content || (m.media ? '[图片/视频/语音/文件]' : '无'))}
+                        </div>
                         <div style={{ fontSize: 11, color: 'var(--text-light)' }}>{m.from_uid === msgTarget.uid ? '该用户' : '对方'} · {m.created_at}</div>
                       </div>
                     ))}

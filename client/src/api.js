@@ -396,6 +396,10 @@ export const api = {
   adminReadAlerts: () => request('/admin/alerts/read', { method: 'POST', headers: adminHeaders() }),
   adminConversations: (uid) => request(`/admin/conversations/${uid}`, { headers: adminHeaders() }),
   adminMessages: (uid, peerUid) => request(`/admin/messages/${uid}/${peerUid}`, { headers: adminHeaders() }),
+  adminGetGroups: (q = '') => request(`/admin/groups${q ? `?q=${encodeURIComponent(q)}` : ''}`, { headers: adminHeaders() }),
+  adminGetGroup: (id) => request(`/admin/groups/${id}`, { headers: adminHeaders() }),
+  adminUpdateGroup: (id, data) =>
+    request(`/admin/groups/${id}`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
   notifyUsers: (payload) => request('/admin/notify', { method: 'POST', body: JSON.stringify(payload), headers: adminHeaders() }),
   uploadAdminImage: (file) => {
     const fd = new FormData();

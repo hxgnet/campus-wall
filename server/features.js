@@ -1004,6 +1004,94 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true });
   });
 
+  // ---------- 超管：群聊管理 ----------
+  router.get('/admin/groups', superAuth, async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const params = [];
+    let where = '';
+    if (q) {
+      where = `WHERE g.name ILIKE ? OR g.uid ILIKE ? OR g.owner_uid ILIKE ?`;
+      params.push(`%${q}%`, `%${q}%`, `%${q}%`);
+    }
+    const list = await db.prepare(
+      `SELECT g.id, g.name, g.avatar, g.uid, g.owner_uid, g.is_all, g.join_approval, g.created_at,
+              (SELECT nickname FROM users WHERE uid = g.owner_uid) AS owner_nickname,
+              (SELECT COUNT(*) FROM chat_group_members cm2
+                 JOIN users u2 ON u2.uid = cm2.user_uid
+                 WHERE cm2.group_id = g.id) AS member_count,
+              (SELECT COUNT(*) FROM group_messages gm WHERE gm.group_id = g.id) AS message_count
+       FROM chat_groups g ${where}
+       ORDER BY g.is_all DESC, g.id DESC LIMIT 200`
+    ).all(...params);
+    res.json(list);
+  });
+
+  router.get('/admin/groups/:id', superAuth, async (req, res) => {
+    const group = await db.prepare(
+      `SELECT g.*, (SELECT nickname FROM users WHERE uid = g.owner_uid) AS owner_nickname
+       FROM chat_groups g WHERE g.id = ?`
+    ).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    const members = await db.prepare(
+      `SELECT m.user_uid AS uid, m.role, m.joined_at, u.nickname, u.avatar, u.username
+       FROM chat_group_members m LEFT JOIN users u ON u.uid = m.user_uid
+       WHERE m.group_id = ? ORDER BY (m.role = 'owner') DESC, m.id ASC`
+    ).all(req.params.id);
+    const messages = await db.prepare(
+      `SELECT gm.id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id,
+              gm.recalled, gm.recalled_at, gm.original_content, gm.original_media,
+              gm.original_share_type, gm.original_share_id, gm.quote_id, gm.created_at,
+              u.nickname, u.avatar
+       FROM group_messages gm LEFT JOIN users u ON u.uid = gm.from_uid
+       WHERE gm.group_id = ? ORDER BY gm.id ASC LIMIT 1000`
+    ).all(req.params.id);
+    messages.forEach((m) => {
+      m.media = parseMedia(m.media);
+      m.original_media = parseMedia(m.original_media);
+    });
+    res.json({ group, members, messages });
+  });
+
+  router.put('/admin/groups/:id', superAuth, async (req, res) => {
+    const group = await db.prepare(`SELECT * FROM chat_groups WHERE id = ?`).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    const name = req.body.name !== undefined ? String(req.body.name).trim() : group.name;
+    if (!name || name.length > 30) return res.status(400).json({ error: '群名称需 1-30 个字符' });
+    const uid = req.body.uid !== undefined ? String(req.body.uid).trim() : (group.uid || '');
+    if (uid && !/^[A-Za-z0-9]{6,20}$/.test(uid)) {
+      return res.status(400).json({ error: '群 UID 需为 6-20 位字母或数字' });
+    }
+    if (uid && uid !== group.uid) {
+      const dup = await db.prepare(`SELECT id FROM chat_groups WHERE uid = ? AND id <> ?`).get(uid, group.id);
+      if (dup) return res.status(400).json({ error: '该群 UID 已被其他群使用' });
+    }
+    const avatar = req.body.avatar !== undefined ? String(req.body.avatar).trim() : (group.avatar || '');
+    if (avatar && !avatar.startsWith('/uploads/') && !/^https?:\/\//.test(avatar)) {
+      return res.status(400).json({ error: '群头像地址无效' });
+    }
+    const joinApproval = req.body.joinApproval !== undefined ? !!req.body.joinApproval : !!group.join_approval;
+    const ownerUid = req.body.ownerUid !== undefined ? String(req.body.ownerUid).trim() : group.owner_uid;
+    if (ownerUid && ownerUid !== group.owner_uid) {
+      const owner = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(ownerUid);
+      if (!owner) return res.status(400).json({ error: '新群主用户不存在' });
+    }
+    await db.transaction(async (tx) => {
+      await tx.prepare(
+        `UPDATE chat_groups SET name = ?, uid = ?, avatar = ?, join_approval = ?, owner_uid = ? WHERE id = ?`
+      ).run(name, uid || null, avatar || null, joinApproval, ownerUid || null, group.id);
+      if (ownerUid && ownerUid !== group.owner_uid) {
+        await tx.prepare(
+          `UPDATE chat_group_members SET role = 'member' WHERE group_id = ? AND user_uid = ?`
+        ).run(group.id, group.owner_uid);
+        await tx.prepare(
+          `INSERT INTO chat_group_members (group_id, user_uid, role) VALUES (?, ?, 'owner')
+           ON CONFLICT (group_id, user_uid) DO UPDATE SET role = 'owner'`
+        ).run(group.id, ownerUid);
+      }
+    });
+    res.json({ ok: true });
+  });
+
   router.post('/groups/:id/read', auth, async (req, res) => {
     await db.prepare(
       `UPDATE chat_group_members SET last_read_at = ${NOW_TEXT} WHERE group_id = ? AND user_uid = ?`
@@ -1126,12 +1214,18 @@ module.exports.register = function register(ctx) {
   // 撤回自己发送的群消息（保留占位提示）
   router.delete('/groups/:id/messages/:msgId', auth, async (req, res) => {
     const msg = await db.prepare(
-      `SELECT id, from_uid, group_id FROM group_messages WHERE id = ? AND group_id = ?`
+      `SELECT id, from_uid, group_id, recalled FROM group_messages WHERE id = ? AND group_id = ?`
     ).get(req.params.msgId, req.params.id);
     if (!msg) return res.status(404).json({ error: '消息不存在' });
     if (msg.from_uid !== req.user.uid) return res.status(403).json({ error: '只能撤回自己发送的消息' });
+    if (msg.recalled) return res.status(400).json({ error: '消息已撤回' });
     await db.prepare(
-      `UPDATE group_messages SET recalled = TRUE, content = '', media = NULL, share_type = NULL, share_id = NULL WHERE id = ?`
+      `UPDATE group_messages
+       SET original_content = content, original_media = media,
+           original_share_type = share_type, original_share_id = share_id,
+           recalled = TRUE, recalled_at = ${NOW_TEXT},
+           content = '', media = NULL, share_type = NULL, share_id = NULL
+       WHERE id = ?`
     ).run(msg.id);
     res.json({ ok: true });
   });
