@@ -6,18 +6,16 @@ import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
+import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 export default function Messages() {
   const { uid } = useParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const [messages, setMessages] = useState([]);
-  const [peer, setPeer] = useState(null);
   const [input, setInput] = useState('');
   const [pending, setPending] = useState([]);
   const [showSticker, setShowSticker] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [blocked, setBlocked] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [reason, setReason] = useState('');
@@ -25,23 +23,49 @@ export default function Messages() {
   const [quoteMsg, setQuoteMsg] = useState(null);
   const bottomRef = useRef(null);
 
+  // 私信内容本地缓存：再次进入直接显示上次消息，后台静默补拉
+  const peerQuery = useCachedQuery(
+    makeQueryKey('user', { uid }),
+    () => api.getUser(uid),
+    { enabled: !!user }
+  );
+  const conversationQuery = useCachedQuery(
+    makeQueryKey('conversation', { uid }),
+    () => api.getConversation(uid),
+    { enabled: !!user }
+  );
+  const peer = peerQuery.data || null;
+  const messages = conversationQuery.data || [];
+  const loading = authLoading || peerQuery.loading || conversationQuery.loading;
+
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/login'); return; }
-    setLoading(true);
-    Promise.all([api.getUser(uid), api.getConversation(uid)])
-      .then(([u, list]) => { setPeer(u); setMessages(list); setBlocked(!!u.blocked_by_me); })
-      .catch((e) => alert(e.message))
-      .finally(() => setLoading(false));
-  }, [uid, user, navigate, authLoading]);
+  }, [user, authLoading, navigate]);
+
+  useEffect(() => { setBlocked(!!peer?.blocked_by_me); }, [peer]);
+
+  const loadMessages = async () => {
+    const list = await api.getConversation(uid);
+    conversationQuery.updateData(list);
+    return list;
+  };
 
   useEffect(() => {
     if (!user) return undefined;
-    const timer = setInterval(() => {
-      api.getConversation(uid).then(setMessages).catch(() => {});
-    }, 6000);
+    const timer = setInterval(async () => {
+      try {
+        const list = await api.getConversation(uid);
+        const prev = conversationQuery.data || [];
+        const last = list[list.length - 1];
+        const prevLast = prev[prev.length - 1];
+        if (list.length !== prev.length || !last || !prevLast || last.id !== prevLast.id) {
+          conversationQuery.updateData(list);
+        }
+      } catch { /* 弱网下保留本地缓存 */ }
+    }, 8000);
     return () => clearInterval(timer);
-  }, [uid, user]);
+  }, [uid, user, conversationQuery.data, conversationQuery.updateData]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
@@ -64,7 +88,7 @@ export default function Messages() {
       setPending([]);
       setQuoteMsg(null);
       setShowSticker(false);
-      setMessages(await api.getConversation(uid));
+      await loadMessages();
     } catch (err) { alert(err.message); }
   };
 
@@ -73,7 +97,7 @@ export default function Messages() {
     try {
       await api.recallMessage(actionMsg.id);
       setActionMsg(null);
-      setMessages(await api.getConversation(uid));
+      await loadMessages();
     } catch (e) { alert(e.message); }
   };
 
@@ -90,7 +114,7 @@ export default function Messages() {
       const up = await api.uploadMedia([file]);
       if (!up.files || up.files.length === 0) return;
       await api.sendMessage(uid, '', up.files);
-      setMessages(await api.getConversation(uid));
+      await loadMessages();
     } catch (err) { alert(err.message); }
     finally { setUploading(false); }
   };

@@ -6,14 +6,12 @@ import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
+import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 export default function GroupChat() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const [group, setGroup] = useState(null);
-  const [members, setMembers] = useState([]);
-  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [pending, setPending] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -27,40 +25,54 @@ export default function GroupChat() {
   const [quoteMsg, setQuoteMsg] = useState(null);
   const [coins, setCoins] = useState(null);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
   const bottomRef = useRef(null);
+
+  // 群资料与历史消息走本地缓存：进入时先秒开上次内容，再后台静默刷新
+  const groupQuery = useCachedQuery(
+    makeQueryKey('group', { id }),
+    () => api.getGroup(id),
+    { enabled: !!user }
+  );
+  const messagesQuery = useCachedQuery(
+    makeQueryKey('group-messages', { id }),
+    () => api.getGroupMessages(id),
+    { enabled: !!user }
+  );
+  const group = groupQuery.data?.group || null;
+  const members = groupQuery.data?.members || [];
+  const messages = messagesQuery.data || [];
+  const loading = authLoading || groupQuery.loading || messagesQuery.loading;
 
   const loadMessages = async () => {
     const list = await api.getGroupMessages(id);
-    setMessages(list);
+    messagesQuery.updateData(list);
     api.markGroupRead(id).catch(() => {});
-  };
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      const info = await api.getGroup(id);
-      setGroup(info.group);
-      setMembers(info.members || []);
-      await loadMessages();
-      const c = await api.getCoins();
-      setCoins(c.coins);
-    } catch (e) { setError(e.message); }
-    finally { setLoading(false); }
   };
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/login'); return; }
-    load();
-    // eslint-disable-next-line
-  }, [id, user, authLoading]);
+    api.getCoins().then((c) => setCoins(c.coins)).catch(() => {});
+  }, [user, authLoading, navigate]);
 
   useEffect(() => {
     if (!user) return undefined;
-    const timer = setInterval(() => { api.getGroupMessages(id).then(setMessages).catch(() => {}); }, 5000);
+    if (messages.length > 0) api.markGroupRead(id).catch(() => {});
+    const timer = setInterval(async () => {
+      try {
+        const list = await api.getGroupMessages(id);
+        const prev = messagesQuery.data || [];
+        const last = list[list.length - 1];
+        const prevLast = prev[prev.length - 1];
+        const changed = list.length !== prev.length || (last && prevLast && last.id !== prevLast.id);
+        if (changed) {
+          messagesQuery.updateData(list);
+          api.markGroupRead(id).catch(() => {});
+        }
+      } catch { /* 弱网下保留本地缓存 */ }
+    }, 8000);
     return () => clearInterval(timer);
-  }, [id, user]);
+  }, [id, user, messages.length, messagesQuery.data, messagesQuery.updateData]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
@@ -168,7 +180,7 @@ export default function GroupChat() {
           )}
         </div>
 
-        {error && <div className="form-error">{error}</div>}
+        {(error || groupQuery.error?.message) && <div className="form-error">{error || groupQuery.error.message}</div>}
         {!messages.some((m) => m.share_type) && members.length > 0 && (
           <div className="group-members-hint">成员：{members.slice(0, 8).map((m) => m.nickname || m.uid).join('、')}{members.length > 8 ? ' 等' : ''}</div>
         )}

@@ -9,7 +9,8 @@ const LAST_KEY = 'campus-wall:full-cache-at';
 const CACHE_MAX_AGE = 5 * 365 * 24 * 60 * 60 * 1000;
 const REFRESH_GAP = 7 * 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 20;
-const MAX_PAGES = 40;
+const MAX_PAGES = 100;
+const SOCIAL_LIMIT = 20;
 
 const homeParams = (page) => ({ category: 'all', page, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 });
 
@@ -55,6 +56,22 @@ export function prefetchAppData() {
       for (const category of names) {
         const params = { category, page: 1, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 };
         await cache(makeQueryKey('posts', params), () => api.getPosts(params));
+      }
+
+      // 帖子详情也提前落本地，未点开过的帖子同样可直接秒开
+      const latest = Array.isArray(first?.posts) ? first.posts : [];
+      for (const post of latest.slice(0, 20)) {
+        await cache(`post:${post.id}`, () => api.getPost(post.id));
+      }
+
+      // 已登录用户：私信中心、群资料与群聊天记录一并缓存到本机
+      if (localStorage.getItem('token')) {
+        const groups = await cache('hub:groups', () => api.getGroups());
+        await cache('hub:conversations', () => api.getConversations());
+        for (const group of (Array.isArray(groups) ? groups : []).slice(0, SOCIAL_LIMIT)) {
+          await cache(makeQueryKey('group', { id: group.id }), () => api.getGroup(group.id));
+          await cache(makeQueryKey('group-messages', { id: group.id }), () => api.getGroupMessages(group.id));
+        }
       }
     } catch { /* 弱网中断不阻塞页面，下次再补齐 */ }
 

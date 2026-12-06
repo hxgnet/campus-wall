@@ -3,12 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 const PREFIX = 'campus-wall:query:v1:';
 const SESSION_EVENT = 'campus-wall:query-session';
 const MAX_AGE = 5 * 365 * 24 * 60 * 60 * 1000;
-const MAX_ITEM_SIZE = 600 * 1024;
-const MAX_TOTAL_SIZE = 4 * 1024 * 1024;
-const MAX_ENTRIES = 120;
+const MAX_ITEM_SIZE = 1500 * 1024;
+const MAX_TOTAL_SIZE = 8 * 1024 * 1024;
+const MAX_ENTRIES = 400;
 const memory = new Map();
 const inflight = new Map();
 let generation = 0;
+let writesSincePrune = 0;
 
 export function makeQueryKey(resource, params = {}) {
   const query = new URLSearchParams(
@@ -117,7 +118,11 @@ function writeEntry(scope, key, data, persist = true) {
       pruneStorage();
       try { localStorage.setItem(full, raw); } catch { return; }
     }
-    pruneStorage();
+    writesSincePrune += 1;
+    if (writesSincePrune >= 20) {
+      writesSincePrune = 0;
+      pruneStorage();
+    }
   } catch { /* 序列化或存储失败不影响页面渲染 */ }
 }
 
@@ -162,6 +167,13 @@ export function clearQueryCache() {
 }
 
 // 预缓存：优先使用本机已有缓存，只有缺失或过旧时才请求后端
+// 直接写入本地缓存（用于轮询到的新消息、已读状态等非 Hook 场景）
+export function writeCachedQuery(key, data, options = {}) {
+  const scope = currentScope();
+  if (!scope) return;
+  writeEntry(scope, key, data, options.persist !== false);
+}
+
 export function prefetchQuery(key, fetcher, options = {}) {
   const scope = currentScope();
   if (!scope) return Promise.resolve(null);
@@ -243,7 +255,12 @@ export function useCachedQuery(key, fetcher, options = {}) {
   const updateData = useCallback((updater) => {
     setResult((prev) => {
       const current = prev && prev.key === key && prev.scope === scope ? prev.data : readEntry(scope, key)?.data;
-      if (current === null || current === undefined) return prev;
+      if (current === null || current === undefined) {
+        // 首次加载尚未完成时允许直接用完整数据建立缓存（如刚发出的第一条消息）
+        if (typeof updater === 'function') return prev;
+        writeEntry(scope, key, updater, persist);
+        return { key, scope, data: updater, loading: false, validating: false, error: null };
+      }
       const data = typeof updater === 'function' ? updater(current) : updater;
       writeEntry(scope, key, data, persist);
       return { key, scope, data, loading: false, validating: false, error: null };

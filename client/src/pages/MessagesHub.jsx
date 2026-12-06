@@ -3,12 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
+import { useCachedQuery } from '../queryCache.js';
 
 export default function MessagesHub() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const [groups, setGroups] = useState([]);
-  const [conversations, setConversations] = useState([]);
+  const groupsQuery = useCachedQuery('hub:groups', () => api.getGroups(), { enabled: !!user });
+  const conversationsQuery = useCachedQuery('hub:conversations', () => api.getConversations(), { enabled: !!user });
+  const groups = groupsQuery.data || [];
+  const conversations = conversationsQuery.data || [];
   const [showCreate, setShowCreate] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [members, setMembers] = useState('');
@@ -16,16 +19,14 @@ export default function MessagesHub() {
   const [error, setError] = useState('');
 
   const load = () => {
-    api.getGroups().then(setGroups).catch(() => {});
-    api.getConversations().then(setConversations).catch(() => {});
+    groupsQuery.reload();
+    conversationsQuery.reload();
   };
 
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/login'); return; }
-    load();
-    // eslint-disable-next-line
-  }, [user, authLoading]);
+  }, [user, authLoading, navigate]);
 
   const createGroup = async (e) => {
     e.preventDefault();
