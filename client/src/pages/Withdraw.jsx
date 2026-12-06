@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
+import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 
 const RATE = 1000;
 const STATUS = {
@@ -192,38 +192,7 @@ export default function Withdraw() {
           </ul>
         </div>
 
-        {latest && (
-          <div className="voucher">
-            <div className="voucher-watermark" aria-hidden="true">
-              {Array.from({ length: 18 }).map((_, i) => (
-                <span key={i}>{uid} · {latest.order_no}</span>
-              ))}
-            </div>
-            <div className="voucher-head">
-              <div>
-                <div className="voucher-title">鹏山校园墙 · 提现凭证</div>
-                <div className="voucher-sub">WITHDRAWAL VOUCHER</div>
-              </div>
-              <div className="voucher-seal">官方<br />防伪</div>
-            </div>
-            <div className="voucher-holo" />
-            <div className="voucher-body">
-              <div className="voucher-row"><span>提现单号</span><b>{latest.order_no}</b></div>
-              <div className="voucher-row"><span>防伪校验码</span><b className="voucher-code">{latest.verify_code}</b></div>
-              <div className="voucher-row"><span>提现金额</span><b>{latest.coins} 鹏币</b></div>
-              <div className="voucher-row"><span>预计到账</span><b>¥ {latest.amount_cny}</b></div>
-              <div className="voucher-row"><span>收款账户</span><b>{latest.account}</b></div>
-              <div className="voucher-row"><span>提现邮箱</span><b>{latest.email || boundEmail}</b></div>
-              <div className="voucher-row"><span>申请用户</span><b>{uid}</b></div>
-              <div className="voucher-row"><span>状态</span><b>{STATUS[latest.status] || latest.status}</b></div>
-            </div>
-            <div className="voucher-qr">
-              <QRCodeSVG value={`PSXYQ|${latest.order_no}|${latest.verify_code}|${uid}`} size={92} />
-              <span>扫码核验</span>
-            </div>
-            <div className="voucher-foot">本凭证含动态水印与唯一校验码，仅用于核对提现记录；如有疑问请联系客服。</div>
-          </div>
-        )}
+        {latest && <WithdrawVoucher data={latest} uid={uid} emailFallback={boundEmail} />}
 
         <h2 className="section-title">提现记录</h2>
         {loading ? <div className="loading">加载中...</div> : records.length === 0 ? (

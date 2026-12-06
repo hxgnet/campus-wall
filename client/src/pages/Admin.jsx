@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { api } from '../api.js';
 import MediaView from '../components/MediaView.jsx';
 import Portal from '../components/Portal.jsx';
+import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 
 export default function Admin() {
   const [loggedIn, setLoggedIn] = useState(api.isAdmin());
@@ -74,6 +75,7 @@ export default function Admin() {
   const [stickerLoading, setStickerLoading] = useState(false);
   // 鹏币提现审核
   const [withdrawals, setWithdrawals] = useState([]);
+  const [voucher, setVoucher] = useState(null);
   const [withdrawFilter, setWithdrawFilter] = useState('pending');
 
   const load = async () => {
@@ -1351,12 +1353,15 @@ export default function Admin() {
                 <div className="post-time">单号：{w.order_no} · 防伪码：{w.verify_code}</div>
                 <div className="post-time">收款微信：{w.account}{w.real_name ? ` · ${w.real_name}` : ''}</div>
                 {w.note && <div className="anon-hint">备注：{w.note}</div>}
-                {w.status === 'pending' && (
-                  <div className="admin-actions" style={{ marginTop: 8 }}>
-                    <button className="btn-success" onClick={() => reviewWithdrawal(w, 'paid')}>确认已打款</button>
-                    <button className="btn-danger" onClick={() => reviewWithdrawal(w, 'rejected')}>拒绝并退回</button>
-                  </div>
-                )}
+                <div className="admin-actions" style={{ marginTop: 8 }}>
+                  <button className="btn-secondary" onClick={() => setVoucher(w)}>查看提现凭证</button>
+                  {w.status === 'pending' && (
+                    <>
+                      <button className="btn-success" onClick={() => reviewWithdrawal(w, 'paid')}>确认已打款</button>
+                      <button className="btn-danger" onClick={() => reviewWithdrawal(w, 'rejected')}>拒绝并退回</button>
+                    </>
+                  )}
+                </div>
               </div>
             ))}
           </>
@@ -1403,6 +1408,18 @@ export default function Admin() {
         )}
       </div>
       {modalImg && <div className="image-modal" onClick={() => setModalImg(null)}><img src={modalImg} alt="" /></div>}
+
+      {voucher && (
+        <Portal><div className="modal-overlay" onClick={() => setVoucher(null)}>
+          <div className="modal-box" style={{ maxHeight: '86vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <div className="admin-detail-head">
+              <h3>提现凭证</h3>
+              <button className="btn btn-secondary" onClick={() => setVoucher(null)}>关闭</button>
+            </div>
+            <WithdrawVoucher data={voucher} uid={voucher.uid} emailFallback={voucher.bound_email} />
+          </div>
+        </div></Portal>
+      )}
 
       {detail && (
         <Portal><div className="modal-overlay" onClick={() => setDetail(null)}>

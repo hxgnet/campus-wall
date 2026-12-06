@@ -577,7 +577,8 @@ module.exports.register = function register(ctx) {
     const rows = await db.prepare(
       `SELECT w.*,
               (SELECT nickname FROM users WHERE uid = w.uid) AS nickname,
-              (SELECT username FROM users WHERE uid = w.uid) AS username
+              (SELECT username FROM users WHERE uid = w.uid) AS username,
+              (SELECT bound_email FROM users WHERE uid = w.uid) AS bound_email
        FROM coin_withdrawals w ${where} ORDER BY w.id DESC LIMIT 100`
     ).all(...params);
     res.json(rows);
