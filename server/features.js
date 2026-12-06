@@ -112,6 +112,217 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true });
   });
 
+  // ---------- 表情包库（用户投稿 → 管理员审核 → 其他用户下载） ----------
+  const PACK_MAX_ITEMS = 12;
+
+  // 公开列表：仅已通过审核的包
+  router.get('/sticker-market', auth, async (req, res) => {
+    const list = await db.prepare(
+      `SELECT p.id, p.name, p.price, p.cover_url, p.downloads, p.created_at,
+              u.uid, u.nickname,
+              (SELECT COUNT(*) FROM sticker_pack_items i WHERE i.pack_id = p.id) AS item_count,
+              (p.user_id = ?) AS owned,
+              EXISTS(SELECT 1 FROM sticker_purchases s WHERE s.pack_id = p.id AND s.user_id = ?) AS purchased
+       FROM sticker_packs p JOIN users u ON u.id = p.user_id
+       WHERE p.status = 'approved'
+       ORDER BY p.downloads DESC, p.id DESC LIMIT 100`
+    ).all(req.user.dbId, req.user.dbId);
+    res.json(list);
+  });
+
+  // 我的投稿（含待审核 / 已拒绝）
+  router.get('/sticker-market/mine', auth, async (req, res) => {
+    const list = await db.prepare(
+      `SELECT p.id, p.name, p.price, p.cover_url, p.status, p.review_note, p.downloads,
+              p.created_at, p.reviewed_at,
+              (SELECT COUNT(*) FROM sticker_pack_items i WHERE i.pack_id = p.id) AS item_count
+       FROM sticker_packs p WHERE p.user_id = ? ORDER BY p.id DESC LIMIT 50`
+    ).all(req.user.dbId);
+    res.json(list);
+  });
+
+  router.post('/sticker-market', auth, async (req, res) => {
+    const name = String(req.body.name || '').trim().slice(0, 20);
+    const price = Number(req.body.price || 0);
+    const items = Array.isArray(req.body.items) ? req.body.items.map((u) => String(u || '')) : [];
+    if (!name) return res.status(400).json({ error: '请填写表情包名称' });
+    if (name.length > 20) return res.status(400).json({ error: '名称最多 20 个字' });
+    if (!Number.isInteger(price) || price < 0 || price > 10000) {
+      return res.status(400).json({ error: '价格需为 0-10000 的整数（0 表示免费）' });
+    }
+    if (items.length === 0) return res.status(400).json({ error: '请至少上传 1 张表情包' });
+    if (items.length > PACK_MAX_ITEMS) return res.status(400).json({ error: `一个表情包最多 ${PACK_MAX_ITEMS} 张` });
+    for (const u of items) {
+      if (!u.startsWith('/uploads/') && !/^https?:\/\//.test(u)) {
+        return res.status(400).json({ error: '表情包图片地址无效' });
+      }
+    }
+    const pending = (await db.prepare(
+      `SELECT COUNT(*) AS c FROM sticker_packs WHERE user_id = ? AND status = 'pending'`
+    ).get(req.user.dbId)).c;
+    if (pending >= 5) return res.status(400).json({ error: '最多同时有 5 个表情包待审核，请等待管理员处理' });
+    let packId = null;
+    await db.transaction(async (tx) => {
+      const r = await tx.prepare(
+        `INSERT INTO sticker_packs (user_id, name, price, cover_url, status)
+         VALUES (?, ?, ?, ?, 'pending') RETURNING id`
+      ).run(req.user.dbId, name, price, items[0]);
+      packId = r.lastInsertRowid;
+      for (let i = 0; i < items.length; i += 1) {
+        await tx.prepare(
+          `INSERT INTO sticker_pack_items (pack_id, url, sort_order) VALUES (?, ?, ?)`
+        ).run(packId, items[i], i);
+      }
+    });
+    res.json({ id: packId, message: '已提交，等待管理员审核' });
+  });
+
+  // 删除自己的投稿：仅待审核 / 已拒绝可删
+  router.delete('/sticker-market/:id', auth, async (req, res) => {
+    const pack = await db.prepare(`SELECT id, user_id, status FROM sticker_packs WHERE id = ?`).get(req.params.id);
+    if (!pack || pack.user_id !== req.user.dbId) return res.status(404).json({ error: '表情包不存在' });
+    if (pack.status === 'approved') return res.status(400).json({ error: '已上架的表情包不能删除' });
+    await db.prepare(`DELETE FROM sticker_packs WHERE id = ?`).run(pack.id);
+    res.json({ ok: true });
+  });
+
+  // 详情：免费 / 已购买 / 自己的包才返回图片
+  router.get('/sticker-market/:id', auth, async (req, res) => {
+    const pack = await db.prepare(
+      `SELECT p.*, u.uid, u.nickname,
+              (p.user_id = ?) AS owned,
+              EXISTS(SELECT 1 FROM sticker_purchases s WHERE s.pack_id = p.id AND s.user_id = ?) AS purchased
+       FROM sticker_packs p JOIN users u ON u.id = p.user_id
+       WHERE p.id = ?`
+    ).get(req.user.dbId, req.user.dbId, req.params.id);
+    if (!pack) return res.status(404).json({ error: '表情包不存在' });
+    const isOwner = pack.user_id === req.user.dbId;
+    if (pack.status !== 'approved' && !isOwner) return res.status(404).json({ error: '表情包不存在' });
+    const unlocked = isOwner || pack.purchased || Number(pack.price) === 0;
+    const items = unlocked
+      ? await db.prepare(
+        `SELECT id, url FROM sticker_pack_items WHERE pack_id = ? ORDER BY sort_order, id`
+      ).all(pack.id)
+      : [];
+    const itemCount = (await db.prepare(
+      `SELECT COUNT(*) AS c FROM sticker_pack_items WHERE pack_id = ?`
+    ).get(pack.id)).c;
+    res.json({ pack: { ...pack, item_count: itemCount }, items, unlocked });
+  });
+
+  // 下载 / 购买：扣鹏币 → 收入归作者 → 追加到「我的表情包」
+  router.post('/sticker-market/:id/download', auth, async (req, res) => {
+    const pack = await db.prepare(
+      `SELECT p.id, p.user_id, p.name, p.price, p.status, u.uid AS author_uid, u.nickname AS author_nickname
+       FROM sticker_packs p JOIN users u ON u.id = p.user_id WHERE p.id = ?`
+    ).get(req.params.id);
+    if (!pack || pack.status !== 'approved') return res.status(404).json({ error: '表情包不存在' });
+    const isOwner = pack.user_id === req.user.dbId;
+    const price = Number(pack.price) || 0;
+    let existing = await db.prepare(
+      `SELECT id FROM sticker_purchases WHERE pack_id = ? AND user_id = ?`
+    ).get(pack.id, req.user.dbId);
+    let balance = (await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId))?.coins ?? 0;
+
+    if (!isOwner && !existing && price > 0) {
+      try {
+        await db.transaction(async (tx) => {
+          const upd = await tx.prepare(
+            `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
+          ).run(price, req.user.dbId, price);
+          if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
+          await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(price, pack.user_id);
+          await tx.prepare(
+            `INSERT INTO sticker_purchases (pack_id, user_id, price) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`
+          ).run(pack.id, req.user.dbId, price);
+          balance = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
+          const authorBalance = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(pack.user_id)).coins;
+          await tx.prepare(
+            `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+             VALUES (?, ?, ?, 'sticker_buy', ?, ?)`
+          ).run(req.user.uid, -price, balance, `购买表情包《${pack.name}》`, pack.author_uid);
+          await tx.prepare(
+            `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+             VALUES (?, ?, ?, 'sticker_income', ?, ?)`
+          ).run(pack.author_uid, price, authorBalance, `表情包《${pack.name}》被下载`, req.user.uid);
+        });
+        existing = true;
+        await notify(pack.user_id, 'system', req.user.uid, null,
+          `你的表情包《${pack.name}》被下载，获得 ${price} 鹏币`);
+      } catch (e) {
+        if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足，无法购买' });
+        console.error('[sticker] 购买失败:', e.message);
+        return res.status(500).json({ error: '购买失败，请稍后重试' });
+      }
+    } else if (!isOwner && !existing) {
+      await db.prepare(
+        `INSERT INTO sticker_purchases (pack_id, user_id, price) VALUES (?, ?, 0) ON CONFLICT DO NOTHING`
+      ).run(pack.id, req.user.dbId);
+    }
+
+    // 追加到用户的个人表情包（去重、最多 60 个）
+    const items = await db.prepare(
+      `SELECT url FROM sticker_pack_items WHERE pack_id = ? ORDER BY sort_order, id`
+    ).all(pack.id);
+    const own = await db.prepare(`SELECT url FROM user_stickers WHERE user_id = ?`).all(req.user.dbId);
+    const have = new Set(own.map((s) => s.url));
+    let room = Math.max(0, 60 - own.length);
+    let added = 0;
+    for (const it of items) {
+      if (room <= 0) break;
+      if (have.has(it.url)) continue;
+      await db.prepare(`INSERT INTO user_stickers (user_id, url, name) VALUES (?, ?, ?)`)
+        .run(req.user.dbId, it.url, pack.name);
+      have.add(it.url);
+      room -= 1;
+      added += 1;
+    }
+    await db.prepare(`UPDATE sticker_packs SET downloads = downloads + 1 WHERE id = ?`).run(pack.id);
+    res.json({ ok: true, added, total: items.length, coins: balance, author: pack.author_nickname });
+  });
+
+  // ---------- 管理员：表情包审核 ----------
+  router.get('/admin/sticker-packs', adminAuth, async (req, res) => {
+    const status = String(req.query.status || 'pending');
+    const params = [];
+    let where = '';
+    if (status !== 'all') { where = `WHERE p.status = ?`; params.push(status); }
+    const list = await db.prepare(
+      `SELECT p.id, p.name, p.price, p.cover_url, p.status, p.review_note, p.downloads,
+              p.created_at, p.reviewed_at,
+              u.uid, u.nickname, u.username,
+              (SELECT json_agg(i.url ORDER BY i.sort_order, i.id)
+                 FROM sticker_pack_items i WHERE i.pack_id = p.id) AS items
+       FROM sticker_packs p JOIN users u ON u.id = p.user_id
+       ${where} ORDER BY p.id DESC LIMIT 200`
+    ).all(...params);
+    list.forEach((p) => { p.items = p.items || []; });
+    res.json(list);
+  });
+
+  router.put('/admin/sticker-packs/:id', adminAuth, async (req, res) => {
+    const status = ['approved', 'rejected', 'pending'].includes(req.body.status) ? req.body.status : null;
+    if (!status) return res.status(400).json({ error: '审核状态无效' });
+    const note = String(req.body.note || '').slice(0, 200);
+    const pack = await db.prepare(
+      `SELECT p.id, p.name, p.user_id FROM sticker_packs p WHERE p.id = ?`
+    ).get(req.params.id);
+    if (!pack) return res.status(404).json({ error: '表情包不存在' });
+    await db.prepare(
+      `UPDATE sticker_packs SET status = ?, review_note = ?, reviewed_at = ${NOW_TEXT} WHERE id = ?`
+    ).run(status, note, pack.id);
+    if (status === 'approved') {
+      await notify(pack.user_id, 'system', 'system', null,
+        `你的表情包《${pack.name}》已通过审核，已上架表情包库`);
+    } else if (status === 'rejected') {
+      await notify(pack.user_id, 'system', 'system', null,
+        `你的表情包《${pack.name}》未通过审核${note ? `：${note}` : ''}`);
+    }
+    await logAdminAction(req, status === 'approved' ? '通过表情包' : status === 'rejected' ? '拒绝表情包' : '重置表情包审核',
+      'sticker_pack', pack.id, note, pack.name);
+    res.json({ ok: true });
+  });
+
   // ---------- 鹏币（原金币）----------
   router.get('/coins', auth, async (req, res) => {
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);

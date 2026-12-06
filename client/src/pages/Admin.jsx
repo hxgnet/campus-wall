@@ -68,6 +68,10 @@ export default function Admin() {
   const [notifyImage, setNotifyImage] = useState('');
   const [notifyBadge, setNotifyBadge] = useState('');
   const [notifyBadgeColor, setNotifyBadgeColor] = useState('#ff3b30');
+  // 表情包库审核
+  const [stickerPacks, setStickerPacks] = useState([]);
+  const [stickerFilter, setStickerFilter] = useState('pending');
+  const [stickerLoading, setStickerLoading] = useState(false);
 
   const load = async () => {
     if (tab === 'posts') {
@@ -102,6 +106,10 @@ export default function Admin() {
       setAppLoading(true);
       try { setApplications(await api.getAdminApplications(appFilter)); } catch (e) { alert(e.message); }
       finally { setAppLoading(false); }
+    } else if (tab === 'stickers') {
+      setStickerLoading(true);
+      try { setStickerPacks(await api.adminGetStickerPacks(stickerFilter)); } catch (e) { alert(e.message); }
+      finally { setStickerLoading(false); }
     }
   };
 
@@ -121,7 +129,7 @@ export default function Admin() {
       load();
       api.getAdminStats().then(setStats).catch(() => {});
     }
-  }, [loggedIn, filter, tab, appFilter, reportStatus, delFilter]);
+  }, [loggedIn, filter, tab, appFilter, reportStatus, delFilter, stickerFilter]);
 
   const login = async (e) => {
     e.preventDefault();
@@ -663,6 +671,26 @@ export default function Admin() {
     } catch (e) { alert(e.message); }
   };
 
+  // 表情包库审核：通过后上架可被下载，拒绝需填写理由（用户会收到通知）
+  const reviewStickerPack = async (pack, status) => {
+    let note = '';
+    if (status === 'rejected') {
+      const input = prompt(`请填写拒绝理由（用户可见）`, '');
+      if (input === null) return;
+      note = input.trim();
+      if (!note) { alert('拒绝时需要填写理由'); return; }
+    } else {
+      const input = prompt('审核备注（可选，用户可见）', '');
+      if (input === null) return;
+      note = input.trim();
+    }
+    try {
+      await api.adminReviewStickerPack(pack.id, status, note);
+      alert(status === 'approved' ? '已通过并上架' : '已拒绝');
+      setStickerPacks(await api.adminGetStickerPacks(stickerFilter));
+    } catch (e) { alert(e.message); }
+  };
+
   const userQuery = userSearch.trim().toLowerCase();
   const filteredUsers = userQuery
     ? users.filter((u) =>
@@ -713,6 +741,7 @@ export default function Admin() {
           {[
             { k: 'posts', l: '📝 帖子审核' },
             { k: 'reports', l: '🚩 举报处理' },
+            { k: 'stickers', l: '🧩 表情包审核' },
             ...(isSuper ? [
               { k: 'applications', l: '📨 申请处理' },
               { k: 'deletion', l: '🗑️ 注销审批' },
@@ -775,6 +804,63 @@ export default function Admin() {
                     <button className="btn-warning" onClick={() => updateStatus(p.id, 'rejected')}>拒绝</button>
                     <button className="btn-secondary" onClick={() => updateStatus(p.id, 'pending')}>重审</button>
                     {isSuper && <button className="btn-danger" onClick={() => forceDelete(p.id)}>强制删除</button>}
+                  </div>
+                </div>
+              ))
+            }
+          </>
+        )}
+
+        {tab === 'stickers' && (
+          <>
+            <div className="cat-tabs" style={{ paddingTop: 0 }}>
+              {[
+                { k: 'pending', l: '⏳ 待审核' },
+                { k: 'approved', l: '✅ 已上架' },
+                { k: 'rejected', l: '❌ 已拒绝' },
+                { k: 'all', l: '📋 全部' },
+              ].map((t) => (
+                <button key={t.k} className={`cat-tab ${stickerFilter === t.k ? 'active' : ''}`} onClick={() => setStickerFilter(t.k)}>{t.l}</button>
+              ))}
+            </div>
+            {stickerLoading ? <div className="loading">加载中...</div> :
+              stickerPacks.length === 0 ? (
+                <div className="empty"><div className="empty-icon">🧩</div><div>暂无表情包投稿</div></div>
+              ) : stickerPacks.map((p) => (
+                <div className="admin-post" key={p.id}>
+                  <div className="admin-post-head">
+                    <span style={{ fontWeight: 600 }}>{p.name}</span>
+                    <span className={`status-badge status-${p.status}`}>
+                      {p.status === 'pending' ? '待审核' : p.status === 'approved' ? '已上架' : '已拒绝'}
+                    </span>
+                    <span className="status-badge status-approved">🪙 {p.price > 0 ? p.price : '免费'}</span>
+                    <span className="post-time">{p.created_at}</span>
+                  </div>
+                  <div className="post-time" style={{ marginBottom: 6 }}>
+                    投稿人：{p.nickname} (@{p.username}) · UID: {p.uid} · {p.items.length} 张 · 已下载 {p.downloads}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                    {p.items.map((url, i) => (
+                      <img
+                        key={i}
+                        src={url}
+                        alt=""
+                        style={{ width: 54, height: 54, objectFit: 'contain', borderRadius: 8, background: 'var(--bg)', cursor: 'pointer' }}
+                        onClick={() => setModalImg(url)}
+                      />
+                    ))}
+                  </div>
+                  {p.review_note && (
+                    <div style={{ marginBottom: 8, fontSize: 12, color: 'var(--text-light)' }}>
+                      <strong>审核备注：</strong>{p.review_note}
+                    </div>
+                  )}
+                  <div className="admin-actions">
+                    <button className="btn-success" onClick={() => reviewStickerPack(p, 'approved')}>通过并上架</button>
+                    <button className="btn-warning" onClick={() => reviewStickerPack(p, 'rejected')}>拒绝</button>
+                    {p.status !== 'pending' && (
+                      <button className="btn-secondary" onClick={() => reviewStickerPack(p, 'pending')}>重置为待审核</button>
+                    )}
                   </div>
                 </div>
               ))
