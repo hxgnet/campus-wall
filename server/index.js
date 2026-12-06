@@ -374,12 +374,12 @@ app.post('/api/auth/register', async (req, res) => {
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
   // 邮箱唯一性（不区分大小写）
   if (await emailTakenByOther(cleanEmail)) return res.status(400).json({ error: '该邮箱已被注册' });
-  // 注册强制要求定位：未授权定位 / 定位失败一律不允许注册
+  // 定位仅作为可选信息保存：注册不再强制要求授权定位
   const lat = latitude == null || latitude === '' ? null : Number(latitude);
   const lng = longitude == null || longitude === '' ? null : Number(longitude);
-  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) ||
-      Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    return res.status(400).json({ error: '注册必须授权并成功获取定位，请在浏览器允许定位权限后重试' });
+  if ((lat == null) !== (lng == null) || (lat != null &&
+      (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180))) {
+    return res.status(400).json({ error: '定位信息无效，请重新获取后再试' });
   }
   // username 为可选个性 ID：未填写则从邮箱前缀派生并保证唯一
   let finalUsername = String(username || '').trim();
@@ -548,6 +548,72 @@ app.post('/api/auth/migrate-password', auth, async (req, res) => {
   res.json({ token, user: { uid: row.uid, username: row.username, nickname: row.nickname, role: row.role, email: row.email || '', must_reset_password: false } });
 });
 
+// 定位登录：不需要邮箱和身份证，首次授权定位时自动建号，之后凭设备令牌直接进入。
+// 必须提供有效经纬度；定位被拒绝或获取失败一律不允许登录/注册。
+app.post('/api/auth/location-login', async (req, res) => {
+  const { device_token, latitude, longitude, nickname } = req.body || {};
+  const lat = latitude == null || latitude === '' ? NaN : Number(latitude);
+  const lng = longitude == null || longitude === '' ? NaN : Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    return res.status(400).json({ error: '定位登录必须授权并成功获取定位' });
+  }
+
+  const tokenPlain = String(device_token || '').trim();
+  if (tokenPlain) {
+    const existing = await db.prepare(
+      `SELECT * FROM users WHERE location_token_hash = ? AND is_location_account = TRUE`
+    ).get(sha256Hex(tokenPlain));
+    if (existing) {
+      if (existing.banned) {
+        return res.status(403).json({ error: existing.banned_reason ? `账号已被封禁：${existing.banned_reason}` : '账号已被封禁' });
+      }
+      await db.prepare(`UPDATE users SET latitude = ?, longitude = ? WHERE id = ?`).run(lat, lng, existing.id);
+      const token = signAppToken(existing);
+      return res.json({
+        token,
+        device_token: tokenPlain,
+        user: {
+          uid: existing.uid, username: existing.username, nickname: existing.nickname,
+          role: existing.role, email: '', is_location_account: true,
+        },
+      });
+    }
+  }
+
+  // 首次定位登录：创建无邮箱、无实名的定位账号
+  const newDeviceToken = crypto.randomBytes(24).toString('hex');
+  let finalUsername = '';
+  do {
+    finalUsername = `dw${crypto.randomInt(100000, 999999)}`;
+  } while (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername));
+  const finalNickname = String(nickname || '').trim().slice(0, 20) || `同学${crypto.randomInt(1000, 9999)}`;
+  const uid = genUid();
+  const passwordHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
+  await db.prepare(
+    `INSERT INTO users (username, password_hash, nickname, uid, email, latitude, longitude,
+       is_location_account, location_token_hash, agreed_at)
+     VALUES (?, ?, ?, ?, '', ?, ?, TRUE, ?, ${NOW_TEXT})`
+  ).run(finalUsername, passwordHash, finalNickname, uid, lat, lng, sha256Hex(newDeviceToken));
+  try {
+    await db.prepare(
+      `INSERT INTO chat_group_members (group_id, user_uid, role)
+       SELECT id, ?, 'member' FROM chat_groups WHERE is_all = TRUE ON CONFLICT DO NOTHING`
+    ).run(uid);
+  } catch (e) {
+    console.error('[location-login] 加入全体群聊失败:', e.message);
+  }
+  const row = await db.prepare(`SELECT * FROM users WHERE uid = ?`).get(uid);
+  const token = signAppToken(row);
+  res.json({
+    token,
+    device_token: newDeviceToken,
+    user: {
+      uid: row.uid, username: row.username, nickname: row.nickname,
+      role: row.role, email: '', is_location_account: true,
+    },
+  });
+});
+
 // 身份证实名注册：无邮箱用户的注册路径；交叉校验通过后创建账号，只能用用户名登录
 app.post('/api/auth/register/identity', async (req, res) => {
   const { username, password, nickname, region_code, hometown, birth_date, gender, id_card_last4, id_card, agreement, latitude, longitude } = req.body || {};
@@ -556,10 +622,12 @@ app.post('/api/auth/register/identity', async (req, res) => {
   if (finalUsername.length < 3 || finalUsername.length > 20) return res.status(400).json({ error: '用户名需3-20位' });
   if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
+  // 定位可选：实名注册不再强制要求授权定位
   const lat = latitude == null || latitude === '' ? null : Number(latitude);
   const lng = longitude == null || longitude === '' ? null : Number(longitude);
-  if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    return res.status(400).json({ error: '注册必须授权并成功获取定位，请在浏览器允许定位权限后重试' });
+  if ((lat == null) !== (lng == null) || (lat != null &&
+      (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180))) {
+    return res.status(400).json({ error: '定位信息无效，请重新获取后再试' });
   }
   if (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername)) {
     return res.status(400).json({ error: '用户名已被注册' });
@@ -608,7 +676,7 @@ app.get('/api/auth/me', auth, async (req, res) => {
             real_name, class_name, address, email, wechat, qq, phone,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
             grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified,
-            supabase_uid
+            supabase_uid, is_location_account
      FROM users WHERE id = ?`
   ).get(req.user.dbId);
   // 经纬度(latitude/longitude)永远不返回给任何用户，包括本人

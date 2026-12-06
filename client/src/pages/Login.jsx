@@ -24,18 +24,36 @@ export default function Login() {
   const [agreement, setAgreement] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { login, register, registerIdentity } = useAuth();
+  const [locating, setLocating] = useState(false);
+  const { login, register, registerIdentity, locationLogin: signInByLocation } = useAuth();
   const navigate = useNavigate();
 
-  // 注册强制要求定位：用户拒绝授权或获取失败时不允许注册
-  const getGeo = () => new Promise((resolve) => {
-    if (!navigator.geolocation) return resolve(null);
+  const getGeo = () => new Promise((resolve, reject) => {
+    if (!navigator.geolocation) { reject(new Error('当前环境不支持定位')); return; }
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-      () => resolve(null),
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 }
+      (err) => reject(err),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   });
+
+  // 定位登录/注册：必须先授权并成功获取定位，无需邮箱和身份证
+  const handleLocationLogin = async () => {
+    setLocating(true);
+    try {
+      const geo = await getGeo();
+      await signInByLocation({ ...geo, nickname: nickname.trim() });
+      navigate('/');
+    } catch (err) {
+      if (err && (err.code === 1 || err.code === 2 || err.code === 3)) {
+        alert('定位登录必须授权并获取定位：请在系统设置中允许本应用获取位置后重试');
+      } else {
+        alert(err.message || '定位登录失败，请稍后重试');
+      }
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -63,12 +81,7 @@ export default function Login() {
       } else {
         // 用户名（个性 ID）可选；填写了才校验长度
         if (username.trim() && username.trim().length < 3) { alert('用户名至少 3 位'); return; }
-        const geo = await getGeo();
-        if (!geo) {
-          alert('注册必须授权定位：请在系统设置中允许本应用获取位置，然后重新注册。');
-          return;
-        }
-        const res = await register(cleanEmail, password, nickname, username.trim(), geo);
+        const res = await register(cleanEmail, password, nickname, username.trim());
         // 邮箱注册走 Supabase，默认开启确认邮件：未确认时不返回 token，提示查收邮件并切回登录
         if (res && !res.token) {
           alert(res.message || '注册成功，请前往邮箱点击确认链接完成验证后登录');
@@ -86,7 +99,7 @@ export default function Login() {
     }
   };
 
-  // 实名注册：IdentityForm 本地预校验通过后回调，这里再校验用户名/密码/协议/定位并调用注册接口
+  // 实名注册：IdentityForm 本地预校验通过后回调，这里再校验用户名/密码/协议并调用注册接口
   const submitIdentity = async (idPayload) => {
     if (!agreement) { alert('请先阅读并同意《用户协议》'); return; }
     const u = username.trim();
@@ -94,14 +107,8 @@ export default function Login() {
     if (password.length < 6) { alert('密码至少 6 位'); return; }
     setLoading(true);
     try {
-      const geo = await getGeo();
-      if (!geo) {
-        alert('注册必须授权定位：请在系统设置中允许本应用获取位置，然后重新注册。');
-        return;
-      }
       await registerIdentity({
-        username: u, password, nickname: nickname.trim(), agreement: true,
-        latitude: geo.latitude, longitude: geo.longitude, ...idPayload,
+        username: u, password, nickname: nickname.trim(), agreement: true, ...idPayload,
       });
       navigate('/');
     } catch (err) {
@@ -187,10 +194,20 @@ export default function Login() {
               </button>
             </form>
           )}
+          {mode === 'login' && (
+            <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px dashed var(--border)' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginBottom: 10, lineHeight: 1.6 }}>
+                没有账号？授权定位即可直接进入，无需邮箱和身份证
+              </div>
+              <button type="button" className="btn btn-secondary btn-block" onClick={handleLocationLogin} disabled={locating}>
+                {locating ? '正在获取定位...' : '📍 定位登录 / 定位注册'}
+              </button>
+            </div>
+          )}
           {!(mode === 'register' && regMode === 'identity') && (
             <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>
               {mode === 'register'
-                ? '注册必须授权定位；邮箱将作为登录账号，用户名可不填'
+                ? '邮箱将作为登录账号，用户名可不填'
                 : '使用邮箱或用户名登录；老用户登录后需绑定邮箱或完成实名'}
             </p>
           )}

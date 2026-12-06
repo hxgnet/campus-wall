@@ -491,6 +491,11 @@ const MIGRATIONS = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
 
+  -- 定位登录：无邮箱、无身份证，仅凭设备定位创建/进入的账号
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS is_location_account BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS location_token_hash TEXT;
+  CREATE UNIQUE INDEX IF NOT EXISTS users_location_token_hash_unique ON users (location_token_hash) WHERE location_token_hash IS NOT NULL;
+
   -- 用户协议同意时间
   ALTER TABLE users ADD COLUMN IF NOT EXISTS agreed_at TEXT;
 

@@ -11,8 +11,8 @@ export default function BindEmailGate() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // 未登录，或已绑定邮箱 / 已实名 → 不显示
-  if (!user || user.email || user.id_verified) return null;
+  // 未登录，已绑定邮箱 / 已实名 / 定位登录账号 → 不显示
+  if (!user || user.email || user.id_verified || user.is_location_account) return null;
 
   const bindEmail = async (e) => {
     e.preventDefault();

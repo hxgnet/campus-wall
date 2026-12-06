@@ -53629,6 +53629,11 @@ var require_db3 = __commonJS({
   ALTER TABLE users ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
 
+  -- \u5B9A\u4F4D\u767B\u5F55\uFF1A\u65E0\u90AE\u7BB1\u3001\u65E0\u8EAB\u4EFD\u8BC1\uFF0C\u4EC5\u51ED\u8BBE\u5907\u5B9A\u4F4D\u521B\u5EFA/\u8FDB\u5165\u7684\u8D26\u53F7
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS is_location_account BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS location_token_hash TEXT;
+  CREATE UNIQUE INDEX IF NOT EXISTS users_location_token_hash_unique ON users (location_token_hash) WHERE location_token_hash IS NOT NULL;
+
   -- \u7528\u6237\u534F\u8BAE\u540C\u610F\u65F6\u95F4
   ALTER TABLE users ADD COLUMN IF NOT EXISTS agreed_at TEXT;
 
@@ -55583,8 +55588,8 @@ var require_server = __commonJS({
       if (await emailTakenByOther(cleanEmail)) return res.status(400).json({ error: "\u8BE5\u90AE\u7BB1\u5DF2\u88AB\u6CE8\u518C" });
       const lat = latitude == null || latitude === "" ? null : Number(latitude);
       const lng = longitude == null || longitude === "" ? null : Number(longitude);
-      if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-        return res.status(400).json({ error: "\u6CE8\u518C\u5FC5\u987B\u6388\u6743\u5E76\u6210\u529F\u83B7\u53D6\u5B9A\u4F4D\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u5141\u8BB8\u5B9A\u4F4D\u6743\u9650\u540E\u91CD\u8BD5" });
+      if (lat == null !== (lng == null) || lat != null && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)) {
+        return res.status(400).json({ error: "\u5B9A\u4F4D\u4FE1\u606F\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u83B7\u53D6\u540E\u518D\u8BD5" });
       }
       let finalUsername = String(username || "").trim();
       if (finalUsername) {
@@ -55733,6 +55738,74 @@ var require_server = __commonJS({
       const token = signAppToken(row);
       res.json({ token, user: { uid: row.uid, username: row.username, nickname: row.nickname, role: row.role, email: row.email || "", must_reset_password: false } });
     });
+    app2.post("/api/auth/location-login", async (req, res) => {
+      const { device_token, latitude, longitude, nickname } = req.body || {};
+      const lat = latitude == null || latitude === "" ? NaN : Number(latitude);
+      const lng = longitude == null || longitude === "" ? NaN : Number(longitude);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+        return res.status(400).json({ error: "\u5B9A\u4F4D\u767B\u5F55\u5FC5\u987B\u6388\u6743\u5E76\u6210\u529F\u83B7\u53D6\u5B9A\u4F4D" });
+      }
+      const tokenPlain = String(device_token || "").trim();
+      if (tokenPlain) {
+        const existing = await db.prepare(
+          `SELECT * FROM users WHERE location_token_hash = ? AND is_location_account = TRUE`
+        ).get(sha256Hex(tokenPlain));
+        if (existing) {
+          if (existing.banned) {
+            return res.status(403).json({ error: existing.banned_reason ? `\u8D26\u53F7\u5DF2\u88AB\u5C01\u7981\uFF1A${existing.banned_reason}` : "\u8D26\u53F7\u5DF2\u88AB\u5C01\u7981" });
+          }
+          await db.prepare(`UPDATE users SET latitude = ?, longitude = ? WHERE id = ?`).run(lat, lng, existing.id);
+          const token2 = signAppToken(existing);
+          return res.json({
+            token: token2,
+            device_token: tokenPlain,
+            user: {
+              uid: existing.uid,
+              username: existing.username,
+              nickname: existing.nickname,
+              role: existing.role,
+              email: "",
+              is_location_account: true
+            }
+          });
+        }
+      }
+      const newDeviceToken = crypto2.randomBytes(24).toString("hex");
+      let finalUsername = "";
+      do {
+        finalUsername = `dw${crypto2.randomInt(1e5, 999999)}`;
+      } while (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername));
+      const finalNickname = String(nickname || "").trim().slice(0, 20) || `\u540C\u5B66${crypto2.randomInt(1e3, 9999)}`;
+      const uid = genUid();
+      const passwordHash = await bcrypt.hash(crypto2.randomBytes(16).toString("hex"), 10);
+      await db.prepare(
+        `INSERT INTO users (username, password_hash, nickname, uid, email, latitude, longitude,
+       is_location_account, location_token_hash, agreed_at)
+     VALUES (?, ?, ?, ?, '', ?, ?, TRUE, ?, ${NOW_TEXT})`
+      ).run(finalUsername, passwordHash, finalNickname, uid, lat, lng, sha256Hex(newDeviceToken));
+      try {
+        await db.prepare(
+          `INSERT INTO chat_group_members (group_id, user_uid, role)
+       SELECT id, ?, 'member' FROM chat_groups WHERE is_all = TRUE ON CONFLICT DO NOTHING`
+        ).run(uid);
+      } catch (e) {
+        console.error("[location-login] \u52A0\u5165\u5168\u4F53\u7FA4\u804A\u5931\u8D25:", e.message);
+      }
+      const row = await db.prepare(`SELECT * FROM users WHERE uid = ?`).get(uid);
+      const token = signAppToken(row);
+      res.json({
+        token,
+        device_token: newDeviceToken,
+        user: {
+          uid: row.uid,
+          username: row.username,
+          nickname: row.nickname,
+          role: row.role,
+          email: "",
+          is_location_account: true
+        }
+      });
+    });
     app2.post("/api/auth/register/identity", async (req, res) => {
       const { username, password, nickname, region_code, hometown, birth_date, gender, id_card_last4, id_card, agreement, latitude, longitude } = req.body || {};
       if (!username || !password) return res.status(400).json({ error: "\u7528\u6237\u540D\u548C\u5BC6\u7801\u4E0D\u80FD\u4E3A\u7A7A" });
@@ -55742,8 +55815,8 @@ var require_server = __commonJS({
       if (!agreement) return res.status(400).json({ error: "\u8BF7\u5148\u9605\u8BFB\u5E76\u540C\u610F\u300A\u7528\u6237\u534F\u8BAE\u300B" });
       const lat = latitude == null || latitude === "" ? null : Number(latitude);
       const lng = longitude == null || longitude === "" ? null : Number(longitude);
-      if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-        return res.status(400).json({ error: "\u6CE8\u518C\u5FC5\u987B\u6388\u6743\u5E76\u6210\u529F\u83B7\u53D6\u5B9A\u4F4D\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u5141\u8BB8\u5B9A\u4F4D\u6743\u9650\u540E\u91CD\u8BD5" });
+      if (lat == null !== (lng == null) || lat != null && (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)) {
+        return res.status(400).json({ error: "\u5B9A\u4F4D\u4FE1\u606F\u65E0\u6548\uFF0C\u8BF7\u91CD\u65B0\u83B7\u53D6\u540E\u518D\u8BD5" });
       }
       if (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername)) {
         return res.status(400).json({ error: "\u7528\u6237\u540D\u5DF2\u88AB\u6CE8\u518C" });
@@ -55804,7 +55877,7 @@ var require_server = __commonJS({
             real_name, class_name, address, email, wechat, qq, phone,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
             grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified,
-            supabase_uid
+            supabase_uid, is_location_account
      FROM users WHERE id = ?`
       ).get(req.user.dbId);
       const out = { ...user };
