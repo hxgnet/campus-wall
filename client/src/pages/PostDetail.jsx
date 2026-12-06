@@ -28,7 +28,7 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
 
   // 语音：第二次点击结束录音后直接上传并发送评论
   const sendVoice = async (file) => {
-    if (!file) return;
+    if (!file || busy) return;
     setBusy(true);
     try {
       const up = await api.uploadMedia([file]);
@@ -42,7 +42,9 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
 
   const send = async (e) => {
     e?.preventDefault();
-    if (!text.trim() && media.length === 0) return;    setBusy(true);
+    if (busy) return;
+    if (!text.trim() && media.length === 0) return;
+    setBusy(true);
     try {
       await onSubmit(text.trim(), media);
       setText('');

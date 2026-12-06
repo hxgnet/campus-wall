@@ -881,6 +881,16 @@ module.exports.register = function register(ctx) {
       ).get(Number(req.body.quoteId), req.params.id);
       if (!quote) return res.status(400).json({ error: '引用的消息不存在' });
     }
+    // 5 秒内同一群、同一发送者、相同内容视为重复提交
+    const duplicate = await db.prepare(
+      `SELECT id FROM group_messages
+       WHERE group_id = ? AND from_uid = ? AND content = ? AND COALESCE(media, '[]') = ?
+         AND COALESCE(share_type, '') = ? AND COALESCE(share_id, '') = ?
+         AND recalled = FALSE
+         AND created_at >= to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '5 seconds','YYYY-MM-DD HH24:MI:SS')
+       LIMIT 1`
+    ).get(req.params.id, req.user.uid, content, JSON.stringify(media), shareType || '', shareId || '');
+    if (duplicate) return res.status(429).json({ error: '请勿重复发送相同内容' });
     const r = await db.prepare(
       `INSERT INTO group_messages (group_id, from_uid, content, media, share_type, share_id, quote_id)
        VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`

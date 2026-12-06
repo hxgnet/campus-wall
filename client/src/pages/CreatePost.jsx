@@ -219,6 +219,7 @@ export default function CreatePost() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (!content.trim() && media.length === 0) { alert('请输入内容或添加图片/视频'); return; }
     setLoading(true);
     try {

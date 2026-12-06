@@ -1047,6 +1047,14 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
   const isStaff = req.user.role === 'admin' || req.user.role === 'super';
   const status = isStaff ? 'approved' : 'pending';
   const staffRole = isStaff ? req.user.role : null;
+  // 10 秒内相同用户、相同正文与媒体的帖子视为重复发布（防连点）
+  const dupPost = await db.prepare(
+    `SELECT id FROM posts
+     WHERE user_id = ? AND content = ? AND COALESCE(media, '[]') = ?
+       AND created_at >= to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '10 seconds','YYYY-MM-DD HH24:MI:SS')
+     LIMIT 1`
+  ).get(req.user.dbId, (content || '').trim(), JSON.stringify(mediaList));
+  if (dupPost) return res.status(429).json({ error: '请勿重复发布相同内容' });
   // 发帖昵称固定使用用户设置的昵称
   const postNickname = (req.user.nickname || '').trim();
   const result = await db.prepare(
@@ -1132,6 +1140,15 @@ app.post('/api/posts/:id/comments', auth, async (req, res) => {
   // 昵称固定使用登录用户的当前昵称
   const nick = req.user.nickname;
   const text = (content || '').trim();
+  // 5 秒内同一用户对同一帖子的相同评论视为重复提交
+  const duplicate = await db.prepare(
+    `SELECT id FROM comments
+     WHERE user_id = ? AND post_id = ? AND content = ? AND COALESCE(media, '[]') = ?
+       AND COALESCE(parent_id, 0) = ?
+       AND created_at >= to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '5 seconds','YYYY-MM-DD HH24:MI:SS')
+     LIMIT 1`
+  ).get(req.user.dbId, req.params.id, text, JSON.stringify(media), parentId || 0);
+  if (duplicate) return res.status(429).json({ error: '请勿重复发布相同评论' });
   const result = await db.prepare(
     `INSERT INTO comments (post_id, user_id, parent_id, content, media, nickname) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
   ).run(req.params.id, req.user.dbId, parentId || null, text, JSON.stringify(media), nick);
@@ -1406,6 +1423,15 @@ app.post('/api/messages', auth, async (req, res) => {
     if (!quote) return res.status(400).json({ error: '引用的消息不存在' });
   }
   const text = String(content || '').trim();
+  // 5 秒内相同接收者 + 相同内容视为重复提交（防连点、防重复发布）
+  const duplicate = await db.prepare(
+    `SELECT id FROM messages
+     WHERE from_uid = ? AND to_uid = ? AND content = ? AND COALESCE(media, '[]') = ?
+       AND recalled = FALSE
+       AND created_at >= to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '5 seconds','YYYY-MM-DD HH24:MI:SS')
+     LIMIT 1`
+  ).get(req.user.uid, to, text, JSON.stringify(media));
+  if (duplicate) return res.status(429).json({ error: '请勿重复发送相同内容' });
   const result = await db.prepare(
     `INSERT INTO messages (from_uid, to_uid, content, media, share_type, share_id, quote_id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
   ).run(req.user.uid, to, text, JSON.stringify(media), share ? share.type : null, share ? share.id : null, quote ? quote.id : null);

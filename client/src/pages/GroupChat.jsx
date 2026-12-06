@@ -16,6 +16,7 @@ export default function GroupChat() {
   const [input, setInput] = useState('');
   const [pending, setPending] = useState([]);
   const [uploading, setUploading] = useState(false);
+  const [sending, setSending] = useState(false);
   const [showSticker, setShowSticker] = useState(false);
   const [showPacket, setShowPacket] = useState(false);
   const [packetTotal, setPacketTotal] = useState('');
@@ -90,7 +91,9 @@ export default function GroupChat() {
 
   const send = async (e) => {
     e?.preventDefault();
+    if (sending) return;
     if (!input.trim() && pending.length === 0) return;
+    setSending(true);
     try {
       await api.sendGroupMessage(id, input.trim(), pending, null, quoteMsg ? quoteMsg.id : null);
       setInput('');
@@ -99,6 +102,7 @@ export default function GroupChat() {
       setShowSticker(false);
       await loadMessages();
     } catch (err) { alert(err.message); }
+    finally { setSending(false); }
   };
 
   const recall = async () => {
@@ -114,7 +118,8 @@ export default function GroupChat() {
 
   // 语音：第二次点击结束录音后直接上传并发送
   const sendVoice = async (file) => {
-    if (!file) return;
+    if (!file || sending) return;
+    setSending(true);
     setUploading(true);
     try {
       const up = await api.uploadMedia([file]);
@@ -122,7 +127,7 @@ export default function GroupChat() {
       await api.sendGroupMessage(id, '', up.files);
       await loadMessages();
     } catch (err) { alert(err.message); }
-    finally { setUploading(false); }
+    finally { setSending(false); setUploading(false); }
   };
 
   const claim = async (packetId) => {
@@ -293,9 +298,9 @@ export default function GroupChat() {
             📎
             <input type="file" hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
-          <RecordButton onRecorded={sendVoice} disabled={uploading} />
-          <button className="btn btn-primary" type="submit" disabled={uploading || (!input.trim() && pending.length === 0)}>
-            {uploading ? '上传中...' : '发送'}
+          <RecordButton onRecorded={sendVoice} disabled={uploading || sending} />
+          <button className="btn btn-primary" type="submit" disabled={uploading || sending || (!input.trim() && pending.length === 0)}>
+            {sending ? '发送中...' : uploading ? '上传中...' : '发送'}
           </button>
         </form>
         <p className="chat-legal">
