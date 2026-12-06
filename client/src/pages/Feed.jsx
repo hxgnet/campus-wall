@@ -5,6 +5,7 @@ import { api, CATEGORIES } from '../api.js';
 import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
+import Portal from '../components/Portal.jsx';
 
 export default function Feed() {
   const navigate = useNavigate();
@@ -147,7 +148,7 @@ export default function Feed() {
       </div>
 
       {showQR && (
-        <div className="modal-overlay" onClick={() => setShowQR(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowQR(false)}>
           <div className="modal-box qr-card" onClick={(e) => e.stopPropagation()}>
             <h3 style={{ marginBottom: 6 }}>分享鹏山校园墙</h3>
             <p className="anon-hint" style={{ marginBottom: 14 }}>扫码直接进入主页</p>
@@ -160,7 +161,7 @@ export default function Feed() {
               } catch {}
             }}>分享主页链接</button>
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

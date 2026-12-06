@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext.jsx';
 import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
+import Portal from '../components/Portal.jsx';
 
 export default function GroupChat() {
   const { id } = useParams();
@@ -234,7 +235,7 @@ export default function GroupChat() {
       </div>
 
       {showPacket && (
-        <div className="modal-overlay" onClick={() => setShowPacket(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowPacket(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">🧧 发群红包</div>
             <div className="modal-sub">从我的鹏币中扣除，群成员可抢</div>
@@ -258,7 +259,7 @@ export default function GroupChat() {
               </div>
             </form>
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

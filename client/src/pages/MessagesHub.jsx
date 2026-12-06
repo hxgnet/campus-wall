@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import Portal from '../components/Portal.jsx';
 
 export default function MessagesHub() {
   const navigate = useNavigate();
@@ -99,7 +100,7 @@ export default function MessagesHub() {
       </div>
 
       {showCreate && (
-        <div className="modal-overlay" onClick={() => setShowCreate(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">创建群聊</div>
             <div className="modal-sub">群主默认是你，创建后可在群里发消息、发红包</div>
@@ -119,7 +120,7 @@ export default function MessagesHub() {
               </div>
             </form>
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

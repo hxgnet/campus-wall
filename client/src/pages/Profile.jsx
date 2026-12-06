@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext.jsx';
 import PostCard from '../components/PostCard.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
+import Portal from '../components/Portal.jsx';
 
 const PRIVATE_FIELDS = [
   { key: 'real_name', label: '真实姓名' },
@@ -440,7 +441,7 @@ export default function Profile() {
       {forwarding && <ForwardModal share={{ type: 'profile', id: profile.uid }} onClose={() => setForwarding(false)} />}
 
       {followModal && (
-        <div className="modal-overlay" onClick={() => setFollowModal(null)}>
+        <Portal><div className="modal-overlay" onClick={() => setFollowModal(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">{followModal === 'followers' ? '粉丝' : '关注'}</div>
             <div className="follow-list">
@@ -457,11 +458,11 @@ export default function Profile() {
               )}
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
 
       {showTransfer && (
-        <div className="modal-overlay" onClick={() => setShowTransfer(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowTransfer(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">🪙 鹏币转账</div>
             <div className="modal-sub">当前余额：{coins ?? 0} 鹏币</div>
@@ -484,11 +485,11 @@ export default function Profile() {
               </div>
             </form>
           </div>
-        </div>
+        </div></Portal>
       )}
 
       {showDeletion && (
-        <div className="modal-overlay" onClick={() => setShowDeletion(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowDeletion(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">申请注销账号</div>
             <div className="modal-sub">
@@ -510,7 +511,7 @@ export default function Profile() {
               </button>
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

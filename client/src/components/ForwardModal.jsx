@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import Portal from './Portal.jsx';
 
 // 将帖子 / 主页转发到私信或群聊
 export default function ForwardModal({ share, onClose, onDone, anchor }) {
@@ -56,7 +57,7 @@ export default function ForwardModal({ share, onClose, onDone, anchor }) {
   };
 
   return (
-    <div className={`modal-overlay ${anchor ? 'modal-anchored' : ''}`} onClick={onClose}>
+    <Portal><div className={`modal-overlay ${anchor ? 'modal-anchored' : ''}`} onClick={onClose}>
       <div
         className="modal-card forward-modal"
         style={anchor && pos ? { top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight, overflowY: 'auto' } : undefined}
@@ -98,6 +99,6 @@ export default function ForwardModal({ share, onClose, onDone, anchor }) {
 
         <button type="button" className="btn btn-secondary btn-block" onClick={onClose}>取消</button>
       </div>
-    </div>
+    </div></Portal>
   );
 }

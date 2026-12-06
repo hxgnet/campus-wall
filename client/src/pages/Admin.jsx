@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../api.js';
 import MediaView from '../components/MediaView.jsx';
+import Portal from '../components/Portal.jsx';
 
 export default function Admin() {
   const [loggedIn, setLoggedIn] = useState(api.isAdmin());
@@ -516,7 +517,7 @@ export default function Admin() {
     if (!userDetail) return;
     const oldUid = userDetail.user.uid;
     const newUid = String(userEdit.newUid || '').trim();
-    if (!/^[0-9]{16}$/.test(newUid)) { alert('新 UID 必须为 16 位数字'); return; }
+    if (!/^[A-Za-z0-9]{6,20}$/.test(newUid)) { alert('新 UID 需为 6-20 位字母或数字'); return; }
     if (newUid === oldUid) { alert('新 UID 与当前 UID 相同'); return; }
     const reason = prompt('请输入修改 UID 的理由');
     if (reason === null) return;
@@ -1261,7 +1262,7 @@ export default function Admin() {
       {modalImg && <div className="image-modal" onClick={() => setModalImg(null)}><img src={modalImg} alt="" /></div>}
 
       {detail && (
-        <div className="modal-overlay" onClick={() => setDetail(null)}>
+        <Portal><div className="modal-overlay" onClick={() => setDetail(null)}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>帖子详情 #{detail.post.id}</h3>
@@ -1367,15 +1368,15 @@ export default function Admin() {
               <button className="btn btn-secondary" onClick={() => setDetail(null)}>关闭</button>
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
 
       {analyticsLoading && (
-        <div className="modal-overlay"><div className="modal-box admin-detail-box"><div className="loading">加载访问数据...</div></div></div>
+        <Portal><div className="modal-overlay"><div className="modal-box admin-detail-box"><div className="loading">加载访问数据...</div></div></div></Portal>
       )}
 
       {analytics && (
-        <div className="modal-overlay" onClick={() => setAnalytics(null)}>
+        <Portal><div className="modal-overlay" onClick={() => setAnalytics(null)}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>帖子 #{analytics.post.id} 访问数据</h3>
@@ -1416,15 +1417,15 @@ export default function Admin() {
               </div>
             ))}
           </div>
-        </div>
+        </div></Portal>
       )}
 
       {userDetailLoading && (
-        <div className="modal-overlay"><div className="modal-box admin-detail-box"><div className="loading">加载中...</div></div></div>
+        <Portal><div className="modal-overlay"><div className="modal-box admin-detail-box"><div className="loading">加载中...</div></div></div></Portal>
       )}
 
       {userDetail && (
-        <div className="modal-overlay" onClick={() => setUserDetail(null)}>
+        <Portal><div className="modal-overlay" onClick={() => setUserDetail(null)}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>用户详情 · {userDetail.user.nickname} (@{userDetail.user.username})</h3>
@@ -1450,7 +1451,7 @@ export default function Admin() {
               <h4>超管操作 · UID / 用户名 / 自定义标签</h4>
               <div className="admin-detail-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 <div className="form-group" style={{ margin: '4px 0' }}>
-                  <label style={{ fontSize: 12, color: 'var(--text-light)' }}>16 位数字 UID</label>
+                  <label style={{ fontSize: 12, color: 'var(--text-light)' }}>6-20 位字母或数字 UID</label>
                   <input
                     className="form-input"
                     style={{ fontSize: 13, fontFamily: 'monospace' }}
@@ -1668,11 +1669,11 @@ export default function Admin() {
               <button className="btn btn-secondary" onClick={() => setUserDetail(null)}>关闭</button>
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
 
       {editingApp && (
-        <div className="modal-overlay" onClick={() => setEditingApp(null)}>
+        <Portal><div className="modal-overlay" onClick={() => setEditingApp(null)}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>处理申请 · {editingApp.nickname} (@{editingApp.username})</h3>
@@ -1757,11 +1758,11 @@ export default function Admin() {
               <button className="btn btn-secondary" onClick={() => setEditingApp(null)}>关闭</button>
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
 
       {msgTarget && (
-        <div className="modal-overlay" onClick={() => setMsgTarget(null)}>
+        <Portal><div className="modal-overlay" onClick={() => setMsgTarget(null)}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>私信查看 · {msgTarget.nickname} (@{msgTarget.username})</h3>
@@ -1810,7 +1811,7 @@ export default function Admin() {
               </div>
             )}
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

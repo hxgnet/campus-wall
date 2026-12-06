@@ -4,6 +4,7 @@ import { useAuth } from '../AuthContext.jsx';
 import BrandMark from '../components/BrandMark.jsx';
 import IdentityForm from '../components/IdentityForm.jsx';
 import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
+import Portal from '../components/Portal.jsx';
 
 const AGREEMENT_TEXT = `《鹏山校园墙用户协议》
 
@@ -238,7 +239,7 @@ export default function Login() {
       </div>
 
       {showAgreement && (
-        <div className="modal-overlay" onClick={() => setShowAgreement(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowAgreement(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
             <h3>📜 用户协议</h3>
             <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.7, maxHeight: 320, overflowY: 'auto', textAlign: 'left' }}>
@@ -248,7 +249,7 @@ export default function Login() {
               我已阅读并同意
             </button>
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

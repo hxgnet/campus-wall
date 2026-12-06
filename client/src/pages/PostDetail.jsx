@@ -7,6 +7,7 @@ import { useCachedQuery } from '../queryCache.js';
 import StickerPicker from '../components/StickerPicker.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 import RecordButton from '../components/RecordButton.jsx';
+import Portal from '../components/Portal.jsx';
 
 function Composer({ placeholder, onSubmit, autoFocus = false, compact = false }) {
   const [text, setText] = useState('');
@@ -359,7 +360,7 @@ export default function PostDetail() {
       {forwarding && <ForwardModal anchor={forwardAnchor} share={{ type: 'post', id: post.id }} onClose={() => setForwarding(false)} />}
 
       {showReport && (
-        <div className="modal-overlay" onClick={() => setShowReport(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowReport(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3>{reportCommentId ? '🚩 举报评论' : '🚩 举报帖子'}</h3>
             <div className="form-group">
@@ -370,7 +371,7 @@ export default function PostDetail() {
               <button className="btn btn-danger" style={{ flex: 1 }} onClick={submitReport}>提交举报</button>
             </div>
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

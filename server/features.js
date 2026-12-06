@@ -624,7 +624,7 @@ module.exports.register = function register(ctx) {
   router.put('/admin/users/:uid/uid', superAuth, async (req, res) => {
     const newUid = req.body && typeof req.body.newUid === 'string' ? req.body.newUid.trim() : '';
     const reason = String((req.body && req.body.reason) || '').trim();
-    if (!/^[0-9]{16}$/.test(newUid)) return res.status(400).json({ error: '新 UID 必须为 16 位数字' });
+    if (!/^[A-Za-z0-9]{6,20}$/.test(newUid)) return res.status(400).json({ error: '新 UID 需为 6-20 位字母或数字' });
     if (!reason) return res.status(400).json({ error: '请填写修改理由' });
     if (reason.length > 200) return res.status(400).json({ error: '修改理由最多 200 字' });
     if (newUid === req.params.uid) return res.status(400).json({ error: '新 UID 与当前 UID 相同' });

@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext.jsx';
 import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
+import Portal from '../components/Portal.jsx';
 
 export default function Messages() {
   const { uid } = useParams();
@@ -188,7 +189,7 @@ export default function Messages() {
       </div>
 
       {showReport && (
-        <div className="modal-overlay" onClick={() => setShowReport(false)}>
+        <Portal><div className="modal-overlay" onClick={() => setShowReport(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
             <h3>🚩 举报用户</h3>
             <p className="anon-hint">举报对象：{peer?.nickname || uid}</p>
@@ -207,7 +208,7 @@ export default function Messages() {
               </div>
             </form>
           </div>
-        </div>
+        </div></Portal>
       )}
     </div>
   );

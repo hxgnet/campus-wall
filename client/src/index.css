@@ -2979,3 +2979,13 @@ table {
 .tag-chip {
   flex-shrink: 0;
 }
+
+/* 页面入场动画结束后不再保留 transform，避免 fixed 元素相对页面定位 */
+.page { animation-fill-mode: backwards; }
+
+/* 弹窗图层：统一最高层，脱离页面滚动容器 */
+.modal-overlay { z-index: 1000; }
+.image-modal { z-index: 1100; }
+.live-player { z-index: 1200; }
+.camera-modal { z-index: 1300; }
+.toast { z-index: 9999; }
