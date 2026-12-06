@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, EMOJIS } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import CameraCapture from '../components/CameraCapture.jsx';
 
 function kindOf(mime) {
   if (/^image\//.test(mime)) return 'image';
@@ -19,6 +20,8 @@ export default function CreatePost() {
   const [tags, setTags] = useState([]);
   const [media, setMedia] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [showCamera, setShowCamera] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [mentionList, setMentionList] = useState([]);
   const [mentionPos, setMentionPos] = useState(null);
@@ -50,8 +53,7 @@ export default function CreatePost() {
 
   const handleFiles = (e) => {
     const files = Array.from(e.target.files);
-    const remaining = 9 - media.length;
-    files.slice(0, remaining).forEach((file) => {
+    files.forEach((file) => {
       const type = kindOf(file.type);
       if (!type) return;
       const reader = new FileReader();
@@ -59,6 +61,35 @@ export default function CreatePost() {
       reader.readAsDataURL(file);
     });
     e.target.value = '';
+  };
+
+  // 摄像头拍摄结果：立即上传，拿到服务端地址后加入媒体列表
+  const handleCapture = async ({ type, photoBlob, videoBlob }) => {
+    setUploading(true);
+    try {
+      const upload = async (blob, name, mime) => {
+        const res = await api.uploadMedia([new File([blob], name, { type: mime })]);
+        return res.files[0];
+      };
+      const stamp = Date.now();
+      if (type === 'image') {
+        const saved = await upload(photoBlob, `camera-${stamp}.jpg`, 'image/jpeg');
+        setMedia((prev) => [...prev, { type: 'image', url: saved.url, serverOnly: true }]);
+      } else if (type === 'video') {
+        const ext = (videoBlob.type || '').includes('mp4') ? 'mp4' : 'webm';
+        const saved = await upload(videoBlob, `camera-${stamp}.${ext}`, videoBlob.type || 'video/webm');
+        setMedia((prev) => [...prev, { type: 'video', url: saved.url, serverOnly: true }]);
+      } else {
+        const ext = (videoBlob.type || '').includes('mp4') ? 'mp4' : 'webm';
+        const photo = await upload(photoBlob, `live-${stamp}.jpg`, 'image/jpeg');
+        const clip = await upload(videoBlob, `live-${stamp}.${ext}`, videoBlob.type || 'video/webm');
+        setMedia((prev) => [...prev, { type: 'live', url: photo.url, video: clip.url, serverOnly: true }]);
+      }
+    } catch (err) {
+      alert(`上传失败：${err.message}`);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const addTag = () => {
@@ -125,7 +156,11 @@ export default function CreatePost() {
       fd.append('content', content);
       fd.append('anonymous', anonymous ? 'true' : 'false');
       fd.append('tags', JSON.stringify(tags));
-      media.forEach((m) => fd.append('media', m.file));
+      media.filter((m) => m.file).forEach((m) => fd.append('media', m.file));
+      const preUploaded = media.filter((m) => m.serverOnly).map((m) => (
+        m.type === 'live' ? { type: 'live', url: m.url, video: m.video } : { type: m.type, url: m.url }
+      ));
+      if (preUploaded.length) fd.append('mediaUrls', JSON.stringify(preUploaded));
       if (quote) fd.append('quotePostId', String(quote.id));
       const res = await api.createPost(fd);
       alert(res.message || '发布成功，等待审核');
@@ -200,23 +235,25 @@ export default function CreatePost() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">图片 / 视频（最多9个，可选）</label>
+            <label className="form-label">图片 / 视频（可选，数量不限）</label>
             <div className="image-preview">
               {media.map((m, i) => (
                 <div className="image-preview-item" key={i}>
-                  {m.type === 'image' && <img src={m.url} alt="" />}
+                  {m.type !== 'video' && <img src={m.url} alt="" />}
                   {m.type === 'video' && <video src={m.url} muted />}
+                  {m.type === 'live' && <span className="media-live-badge">实况</span>}
                   <button type="button" className="image-preview-remove" onClick={() => setMedia(media.filter((_, j) => j !== i))}>×</button>
                 </div>
               ))}
-              {media.length < 9 && (
-                <label className="upload-btn">
-                  <span style={{ fontSize: 24 }}>+</span><span>上传媒体</span>
-                  <input type="file" accept="image/*,video/*" multiple onChange={handleFiles} style={{ display: 'none' }} />
-                </label>
-              )}
+              <label className="upload-btn">
+                <span style={{ fontSize: 24 }}>+</span><span>上传媒体</span>
+                <input type="file" accept="image/*,video/*" multiple onChange={handleFiles} style={{ display: 'none' }} />
+              </label>
+              <button type="button" className="upload-btn" onClick={() => setShowCamera(true)} disabled={uploading}>
+                <span style={{ fontSize: 24 }}>📷</span><span>{uploading ? '上传中...' : '拍照 / 录像'}</span>
+              </button>
             </div>
-            <p className="anon-hint">支持图片与视频（单个文件最大 40MB）</p>
+            <p className="anon-hint">支持图片与视频（单个文件最大 40MB）；「实况」为 1 张照片 + 约 3 秒短视频的伪实况。</p>
           </div>
 
           <div className="form-group">
@@ -228,10 +265,13 @@ export default function CreatePost() {
             <p className="anon-hint">开启后其他同学只会看到「匿名同学」，看不到你的昵称、头像与主页入口；管理员仍可核查真实身份。</p>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={loading}>{loading ? '发布中...' : '发布帖子'}</button>
+          <button type="submit" className="btn btn-primary btn-block" disabled={loading || uploading}>{loading ? '发布中...' : uploading ? '媒体上传中...' : '发布帖子'}</button>
           <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>发布后需管理员审核通过才会显示</p>
         </form>
       </div>
+      {showCamera && (
+        <CameraCapture onClose={() => setShowCamera(false)} onCapture={handleCapture} />
+      )}
     </div>
   );
 }

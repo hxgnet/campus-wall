@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
 export default function MediaView({ media, images, small = false, stacked = false, onImageClick }) {
   const [previewIndex, setPreviewIndex] = useState(null);
+  const [liveItem, setLiveItem] = useState(null);
   const items = (media && media.length)
     ? media
     : (images || []).map((url) => ({ type: 'image', url }));
@@ -57,11 +58,13 @@ export default function MediaView({ media, images, small = false, stacked = fals
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (m.type === 'live' && m.video) { setLiveItem(m); return; }
         if (onImageClick) onImageClick(m, imageIndex);
         else setPreviewIndex(imageIndex);
       }}
     >
       <img src={m.url} alt={`帖子图片 ${imageIndex + 1}`} loading="lazy" />
+      {m.type === 'live' && <span className="media-live-badge">实况</span>}
       {(!stackedImages || imageIndex === 0) && (
         <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'image')}>⬇ 保存</button>
       )}
@@ -119,7 +122,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
           onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}
         >
           <div className="image-modal-stage" onClick={(e) => e.stopPropagation()}>
-            <img src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} />
+            <img key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} />
           </div>
           {canBrowse && (
             <>
@@ -130,6 +133,25 @@ export default function MediaView({ media, images, small = false, stacked = fals
           )}
           <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
           <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
+        </div>
+      )}
+      {liveItem && (
+        <div
+          className="live-player"
+          role="dialog"
+          aria-modal="true"
+          aria-label="实况播放"
+          onClick={(e) => { e.stopPropagation(); setLiveItem(null); }}
+        >
+          <video
+            src={liveItem.video}
+            autoPlay
+            controls
+            playsInline
+            onClick={(e) => e.stopPropagation()}
+            onEnded={() => setLiveItem(null)}
+          />
+          <button type="button" className="live-player-close" aria-label="关闭实况" onClick={(e) => { e.stopPropagation(); setLiveItem(null); }}>×</button>
         </div>
       )}
     </>

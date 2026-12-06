@@ -161,6 +161,13 @@ export function clearQueryCache() {
   try { window.dispatchEvent(new CustomEvent(SESSION_EVENT)); } catch { /* 非浏览器环境 */ }
 }
 
+// 预缓存：在空闲时提前拉取并写入缓存，页面再次进入时可直接命中
+export function prefetchQuery(key, fetcher, options = {}) {
+  const scope = currentScope();
+  if (!scope) return Promise.resolve(null);
+  return sharedFetch(scope, key, fetcher, options.persist !== false).catch(() => null);
+}
+
 export function useCachedQuery(key, fetcher, options = {}) {
   const { enabled = true, persist = true } = options;
   const [sessionVersion, setSessionVersion] = useState(0);

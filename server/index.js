@@ -109,10 +109,10 @@ const upload = multer({
   },
 });
 
-// 帖子 / 私信 / 评论 / 表情包：仅支持图片、视频（最多 9 个文件，单个 40MB）
+// 帖子 / 私信 / 评论 / 表情包：仅支持图片、视频（文件数量不设上限，单个 40MB）
 const mediaUpload = multer({
   storage,
-  limits: { fileSize: 40 * 1024 * 1024, files: 9 },
+  limits: { fileSize: 40 * 1024 * 1024, files: 100 },
   fileFilter: (req, file, cb) => {
     if (/^(image|video)\//.test(file.mimetype)) cb(null, true);
     else cb(new Error('平台已关闭语音发送，只允许上传图片或视频'));
@@ -131,8 +131,12 @@ function parseMedia(value) {
     const arr = typeof value === 'string' ? JSON.parse(value) : value;
     if (!Array.isArray(arr)) return [];
     return arr
-      .filter((m) => m && m.url && /^(image|video)$/.test(m.type || ''))
-      .map((m) => ({ type: m.type, url: String(m.url) }));
+      .filter((m) => m && m.url && /^(image|video|live)$/.test(m.type || ''))
+      .map((m) => {
+        if (m.type === 'live' && m.video) return { type: 'live', url: String(m.url), video: String(m.video) };
+        if (m.type === 'live') return { type: 'image', url: String(m.url) };
+        return { type: m.type, url: String(m.url) };
+      });
   } catch {
     return [];
   }
@@ -958,7 +962,7 @@ app.get('/api/posts/:id', async (req, res) => {
   res.json({ post, comments, liked, favorited, signedUp });
 });
 
-app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 9 }, { name: 'media', maxCount: 9 }]), async (req, res) => {
+app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100 }, { name: 'media', maxCount: 100 }]), async (req, res) => {
   const { content, tags, anonymous, quotePostId } = req.body;
   if (!content?.trim() && !(req.files && Object.values(req.files).flat().length) && !(req.body.mediaUrls || req.body.media)) {
     return res.status(400).json({ error: '内容和媒体不能都为空' });

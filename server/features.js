@@ -52,7 +52,7 @@ module.exports.register = function register(ctx) {
   });
 
   // ---------- 媒体上传（帖子 / 评论 / 私信 / 表情包通用） ----------
-  router.post('/upload/media', auth, mediaUpload.array('files', 9), async (req, res) => {
+  router.post('/upload/media', auth, mediaUpload.array('files', 100), async (req, res) => {
     const files = req.files || [];
     const media = [];
     try {

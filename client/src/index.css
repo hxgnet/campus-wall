@@ -2715,3 +2715,137 @@ body.reduce-motion *::after {
     transition-delay: 0ms !important;
   }
 }
+
+/* ================================================================
+   弹窗可读性：实色面板 + 背景强模糊，避免与底层内容混在一起
+   ================================================================ */
+.modal-overlay {
+  background: rgba(10, 30, 45, 0.5);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+}
+.modal-box,
+.modal-card {
+  background: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(225, 237, 246, 0.95) !important;
+  box-shadow: 0 30px 70px -24px rgba(10, 35, 55, 0.55) !important;
+}
+body.dark .modal-overlay { background: rgba(0, 0, 0, 0.62); }
+body.dark .modal-box,
+body.dark .modal-card {
+  background: #1a2632 !important;
+  border-color: #2a3947 !important;
+}
+
+/* 底部导航切换过渡 */
+.bottom-nav-item { position: relative; }
+.bottom-nav-item::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--primary);
+  opacity: 0;
+  transform: translateY(-6px) scale(0.4);
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.bottom-nav-item.active::before { opacity: 1; transform: translateY(0) scale(1); }
+.bottom-nav-item.active .bottom-nav-icon { animation: navIconIn 0.32s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes navIconIn {
+  0% { transform: translateY(4px) scale(0.86); opacity: 0.4; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* 图片切换动画 */
+.image-modal-stage img.image-swap { animation: imageSwap 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes imageSwap {
+  from { opacity: 0; transform: scale(0.96) translateX(14px); }
+  to { opacity: 1; transform: scale(1) translateX(0); }
+}
+.media-image-link img { animation: imageLoad 0.36s ease both; }
+@keyframes imageLoad { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: scale(1); } }
+.user-modal-group { animation: modalPop 0.3s cubic-bezier(0.18, 0.9, 0.28, 1.12) both; }
+
+/* 实况图标记 */
+.media-live-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(12, 22, 32, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+}
+.media-live-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #ffd166; }
+.media-image-link { position: relative; }
+.live-player {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 12, 18, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 24px;
+}
+.live-player video { max-width: 92vw; max-height: 84vh; border-radius: 18px; background: #000; }
+.live-player-close {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: 18px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* 摄像头弹窗 */
+.camera-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  background: #08131c;
+  color: #fff;
+}
+.camera-stage { position: relative; flex: 1; overflow: hidden; }
+.camera-stage video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+.camera-topbar { display: flex; justify-content: space-between; align-items: center; padding: max(14px, env(safe-area-inset-top)) 18px 12px; }
+.camera-topbar button { color: #fff; font-size: 15px; padding: 8px 10px; }
+.camera-hint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+.camera-controls { display: flex; align-items: center; justify-content: space-around; gap: 12px; padding: 16px 20px max(20px, env(safe-area-inset-bottom)); }
+.camera-mode { padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 13px; }
+.camera-mode.active { background: #fff; color: #10222f; font-weight: 700; }
+.camera-shutter {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #fff;
+  border: 5px solid rgba(255, 255, 255, 0.35);
+  background-clip: padding-box;
+  flex-shrink: 0;
+}
+.camera-shutter.recording { background: #ef4444; animation: recPulse 1s ease-in-out infinite; }
+@keyframes recPulse { 50% { opacity: 0.55; } }
+.camera-error { padding: 40px 24px; text-align: center; color: #ffd9d9; line-height: 1.7; }

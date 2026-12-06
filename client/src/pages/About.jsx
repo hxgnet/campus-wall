@@ -19,6 +19,20 @@ export default function About() {
         </a>
         <div className="about-download-tip">💡 无需频繁下载更新：大退（强制关闭）App 后重新打开，即可自动刷新到最新版本。</div>
 
+        <a
+          className="about-download"
+          href="https://psxyq.pages.dev"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span className="about-download-icon">🌐</span>
+          <span className="about-download-text">
+            <strong>网页版地址</strong>
+            <small>https://psxyq.pages.dev</small>
+          </span>
+          <span className="about-download-arrow">›</span>
+        </a>
+
         <div className="about-contact-card">
           <div className="about-contact-title">📮 问题反馈 · 联系我们</div>
           <a className="about-contact-row" href="mailto:hx_gnet@qq.com">

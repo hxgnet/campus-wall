@@ -9,6 +9,7 @@ import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 // 首屏必需页面保持同步加载，其余按需懒加载，显著减小首屏 JS、加快 APP 冷启动
 import Feed from './pages/Feed.jsx';
 import Login from './pages/Login.jsx';
+import { prefetchAppData } from './prefetch.js';
 const Search = lazy(() => import('./pages/Search.jsx'));
 const PostDetail = lazy(() => import('./pages/PostDetail.jsx'));
 const CreatePost = lazy(() => import('./pages/CreatePost.jsx'));
@@ -55,6 +56,8 @@ export default function App() {
     document.addEventListener('visibilitychange', onVisible);
     // 兜底：每 5 分钟检查一次
     const timer = setInterval(checkUpdate, 5 * 60 * 1000);
+    // 空闲时预缓存首页与常用页面，提升切换流畅度
+    prefetchAppData();
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       clearInterval(timer);

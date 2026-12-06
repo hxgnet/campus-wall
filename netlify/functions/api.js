@@ -54452,7 +54452,7 @@ var require_features = __commonJS({
         ).all();
         res.json(list);
       });
-      router.post("/upload/media", auth, mediaUpload.array("files", 9), async (req, res) => {
+      router.post("/upload/media", auth, mediaUpload.array("files", 100), async (req, res) => {
         const files = req.files || [];
         const media = [];
         try {
@@ -55340,7 +55340,7 @@ var require_server = __commonJS({
     });
     var mediaUpload = multer({
       storage,
-      limits: { fileSize: 40 * 1024 * 1024, files: 9 },
+      limits: { fileSize: 40 * 1024 * 1024, files: 100 },
       fileFilter: (req, file, cb) => {
         if (/^(image|video)\//.test(file.mimetype)) cb(null, true);
         else cb(new Error("\u5E73\u53F0\u5DF2\u5173\u95ED\u8BED\u97F3\u53D1\u9001\uFF0C\u53EA\u5141\u8BB8\u4E0A\u4F20\u56FE\u7247\u6216\u89C6\u9891"));
@@ -55356,7 +55356,11 @@ var require_server = __commonJS({
       try {
         const arr = typeof value === "string" ? JSON.parse(value) : value;
         if (!Array.isArray(arr)) return [];
-        return arr.filter((m) => m && m.url && /^(image|video)$/.test(m.type || "")).map((m) => ({ type: m.type, url: String(m.url) }));
+        return arr.filter((m) => m && m.url && /^(image|video|live)$/.test(m.type || "")).map((m) => {
+          if (m.type === "live" && m.video) return { type: "live", url: String(m.url), video: String(m.video) };
+          if (m.type === "live") return { type: "image", url: String(m.url) };
+          return { type: m.type, url: String(m.url) };
+        });
       } catch {
         return [];
       }
@@ -56132,7 +56136,7 @@ var require_server = __commonJS({
       const signedUp = user ? !!await db.prepare(`SELECT id FROM activity_signups WHERE post_id = ? AND user_id = ?`).get(req.params.id, user.dbId) : false;
       res.json({ post, comments, liked, favorited, signedUp });
     });
-    app2.post("/api/posts", auth, mediaUpload.fields([{ name: "images", maxCount: 9 }, { name: "media", maxCount: 9 }]), async (req, res) => {
+    app2.post("/api/posts", auth, mediaUpload.fields([{ name: "images", maxCount: 100 }, { name: "media", maxCount: 100 }]), async (req, res) => {
       const { content, tags, anonymous, quotePostId } = req.body;
       if (!content?.trim() && !(req.files && Object.values(req.files).flat().length) && !(req.body.mediaUrls || req.body.media)) {
         return res.status(400).json({ error: "\u5185\u5BB9\u548C\u5A92\u4F53\u4E0D\u80FD\u90FD\u4E3A\u7A7A" });
