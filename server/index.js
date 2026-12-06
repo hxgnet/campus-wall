@@ -139,17 +139,20 @@ function parseMedia(value) {
 }
 
 // ---------- Auth middleware ----------
-// JWT 中的 id 为对外 uid，这里统一解析出内部 dbId，避免内部自增 ID 外泄
+// JWT 中的 id 为签发时的对外 uid；历史表保证修改 UID 后旧会话仍指向同一内部账号。
 async function resolveUser(req) {
   const token = req.headers['authorization']?.replace('Bearer ', '');
   if (!token) return null;
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const row = await db.prepare(`SELECT id, uid, nickname, role, banned, banned_reason, email, supabase_uid FROM users WHERE uid = ?`).get(payload.id);
+    const row = await db.prepare(
+      `SELECT u.id, u.uid, u.username, u.nickname, u.role, u.banned, u.banned_reason, u.email, u.supabase_uid
+       FROM user_uid_history h JOIN users u ON u.id = h.user_id WHERE h.uid = ?`
+    ).get(payload.id);
     if (!row) return null;
     // must_reset 以数据库为准（旧邮箱用户 supabase_uid 为空即需迁移），避免依赖 token 里的过期标记
     const must_reset = needsPasswordReset(row);
-    return { ...payload, uid: row.uid, dbId: row.id, nickname: row.nickname, role: row.role, banned: !!row.banned, banned_reason: row.banned_reason, must_reset };
+    return { ...payload, uid: row.uid, username: row.username, dbId: row.id, nickname: row.nickname, role: row.role, banned: !!row.banned, banned_reason: row.banned_reason, must_reset };
   } catch {
     return null;
   }

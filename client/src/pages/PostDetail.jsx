@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api, EMOJIS } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import MediaView from '../components/MediaView.jsx';
+import { useCachedQuery } from '../queryCache.js';
 import StickerPicker from '../components/StickerPicker.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 
@@ -89,13 +90,13 @@ export default function PostDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [post, setPost] = useState(null);
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [modalImg, setModalImg] = useState(null);
-  const [liked, setLiked] = useState(false);
-  const [favorited, setFavorited] = useState(false);
-  const [signedUp, setSignedUp] = useState(false);
+  const detail = useCachedQuery(`post:${id}`, () => api.getPost(id));
+  const { data, loading, reload, updateData } = detail;
+  const post = data?.post || null;
+  const comments = data?.comments || [];
+  const liked = !!data?.liked;
+  const favorited = !!data?.favorited;
+  const signedUp = !!data?.signedUp;
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reportCommentId, setReportCommentId] = useState(null);
@@ -117,31 +118,18 @@ export default function PostDetail() {
     try {
       if (isAdminLogged) await api.adminDeleteComment(cid);
       else await api.deleteComment(cid);
-      setComments((prev) => prev.filter((c) => c.id !== cid && c.parent_id !== cid));
+      updateData((current) => ({
+        ...current,
+        comments: current.comments.filter((c) => c.id !== cid && c.parent_id !== cid),
+      }));
     } catch (e) { alert(e.message); }
   };
-
-  const load = async () => {
-    setLoading(true);
-    try {
-      const data = await api.getPost(id);
-      setPost(data.post);
-      setComments(data.comments);
-      setLiked(data.liked);
-      setFavorited(data.favorited);
-      setSignedUp(!!data.signedUp);
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { load(); }, [id]);
 
   const handleLike = async () => {
     if (!user) { alert('请先登录'); navigate('/login'); return; }
     try {
       const r = await api.likePost(id);
-      setLiked(r.liked);
-      setPost((p) => ({ ...p, likes: r.likes }));
+      updateData((current) => ({ ...current, liked: r.liked, post: { ...current.post, likes: r.likes } }));
     } catch (e) { alert(e.message); }
   };
 
@@ -149,7 +137,7 @@ export default function PostDetail() {
     if (!user) { alert('请先登录'); navigate('/login'); return; }
     try {
       const r = await api.favoritePost(id);
-      setFavorited(r.favorited);
+      updateData((current) => ({ ...current, favorited: r.favorited }));
     } catch (e) { alert(e.message); }
   };
 
@@ -157,27 +145,33 @@ export default function PostDetail() {
     if (!user) { alert('请先登录'); navigate('/login'); return; }
     try {
       const r = signedUp ? await api.cancelSignupActivity(id) : await api.signupActivity(id);
-      setSignedUp(r.signedUp);
-      setPost((p) => ({ ...p, signup_count: r.count }));
+      updateData((current) => ({
+        ...current,
+        signedUp: r.signedUp,
+        post: { ...current.post, signup_count: r.count },
+      }));
     } catch (e) { alert(e.message); }
   };
 
   const submitComment = async (text, media) => {
     await api.addComment(id, text, null, media);
-    load();
+    reload();
   };
 
   const submitReply = async (parentId, text, media) => {
     await api.addComment(id, text, parentId, media);
     setReplyTo(null);
-    load();
+    reload();
   };
 
   const likeComment = async (cid) => {
     if (!user) { alert('请先登录'); navigate('/login'); return; }
     try {
       const r = await api.likeComment(cid);
-      setComments((prev) => prev.map((c) => c.id === cid ? { ...c, likes: r.likes } : c));
+      updateData((current) => ({
+        ...current,
+        comments: current.comments.map((c) => c.id === cid ? { ...c, likes: r.likes } : c),
+      }));
     } catch (e) { alert(e.message); }
   };
 
@@ -237,7 +231,7 @@ export default function PostDetail() {
             <div>{post.tags.map((t, i) => <span key={i} className="tag-chip">#{t}</span>)}</div>
           )}
 
-          <MediaView media={post.media} images={post.images} />
+          <MediaView media={post.media} images={post.images} stacked />
 
           {post.activity_signup_required && (
             <div className="activity-signup-box">
@@ -358,8 +352,6 @@ export default function PostDetail() {
           )}
         </div>
       </div>
-
-      {modalImg && <div className="image-modal" onClick={() => setModalImg(null)}><img src={modalImg} alt="" /></div>}
 
       {forwarding && <ForwardModal share={{ type: 'post', id: post.id }} onClose={() => setForwarding(false)} />}
 

@@ -594,6 +594,94 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true, deleted: false });
   });
 
+  // ---------- 超级管理员：修改 16 位数字 UID ----------
+  // 这些列保存运行时文本 UID，必须和 users.uid 同事务更新；表名和列名只允许来自此常量。
+  const UID_REFERENCES = [
+    ['reports', 'reported_uid'],
+    ['blocks', 'blocker_uid'],
+    ['blocks', 'blocked_uid'],
+    ['notifications', 'from_user'],
+    ['friends', 'requester_uid'],
+    ['friends', 'addressee_uid'],
+    ['messages', 'from_uid'],
+    ['messages', 'to_uid'],
+    ['coin_logs', 'user_uid'],
+    ['coin_logs', 'peer_uid'],
+    ['coin_transfers', 'from_uid'],
+    ['coin_transfers', 'to_uid'],
+    ['chat_groups', 'owner_uid'],
+    ['chat_group_members', 'user_uid'],
+    ['group_messages', 'from_uid'],
+    ['red_packets', 'sender_uid'],
+    ['red_packet_claims', 'claimer_uid'],
+    ['post_views', 'viewer_uid'],
+  ];
+  const PROFILE_SHARE_REFERENCES = [
+    ['messages', 'share_id'],
+    ['group_messages', 'share_id'],
+  ];
+
+  router.put('/admin/users/:uid/uid', superAuth, async (req, res) => {
+    const newUid = req.body && typeof req.body.newUid === 'string' ? req.body.newUid.trim() : '';
+    const reason = String((req.body && req.body.reason) || '').trim();
+    if (!/^[0-9]{16}$/.test(newUid)) return res.status(400).json({ error: '新 UID 必须为 16 位数字' });
+    if (!reason) return res.status(400).json({ error: '请填写修改理由' });
+    if (reason.length > 200) return res.status(400).json({ error: '修改理由最多 200 字' });
+    if (newUid === req.params.uid) return res.status(400).json({ error: '新 UID 与当前 UID 相同' });
+
+    try {
+      const result = await db.transaction(async (tx) => {
+        const user = await tx.prepare(`SELECT id, uid FROM users WHERE uid = ? FOR UPDATE`).get(req.params.uid);
+        if (!user) {
+          const err = new Error('用户不存在');
+          err.status = 404;
+          throw err;
+        }
+        const reserved = await tx.prepare(`SELECT user_id FROM user_uid_history WHERE uid = ?`).get(newUid);
+        if (reserved) {
+          const err = new Error('该 UID 已被使用或已被历史账号占用');
+          err.status = 409;
+          throw err;
+        }
+        // 防止新 UID 与未关联现有账号的历史业务数据串联。
+        for (const [table, column] of UID_REFERENCES) {
+          const conflict = await tx.prepare(`SELECT 1 AS found FROM ${table} WHERE ${column} = ? LIMIT 1`).get(newUid);
+          if (conflict) {
+            const err = new Error('该 UID 已存在于业务记录中，不能分配');
+            err.status = 409;
+            throw err;
+          }
+        }
+
+        await tx.prepare(`INSERT INTO user_uid_history (uid, user_id) VALUES (?, ?) ON CONFLICT (uid) DO NOTHING`)
+          .run(user.uid, user.id);
+        await tx.prepare(`INSERT INTO user_uid_history (uid, user_id) VALUES (?, ?)`).run(newUid, user.id);
+        await tx.prepare(`UPDATE users SET uid = ? WHERE id = ?`).run(newUid, user.id);
+        for (const [table, column] of UID_REFERENCES) {
+          await tx.prepare(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`).run(newUid, user.uid);
+        }
+        for (const [table, column] of PROFILE_SHARE_REFERENCES) {
+          await tx.prepare(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ? AND share_type = 'profile'`)
+            .run(newUid, user.uid);
+        }
+
+        await tx.prepare(
+          `INSERT INTO notifications (user_id, type, from_user, post_id, content) VALUES (?, 'system', 'system', NULL, ?)`
+        ).run(user.id, `超级管理员已将你的 UID 从 ${user.uid} 修改为 ${newUid}，理由：${reason}`);
+        const adminName = req.adminUser ? (req.adminUser.nickname || req.adminUser.uid) : '超级管理员';
+        await tx.prepare(
+          `INSERT INTO admin_logs (admin_role, admin_name, action, target_type, target_id, reason, detail)
+           VALUES (?, ?, 'change_uid', 'user', ?, ?, ?)`
+        ).run(req.adminRole || 'super', adminName, newUid, reason, `${user.uid} → ${newUid}；内部用户 ID：${user.id}`);
+        return { oldUid: user.uid, uid: newUid };
+      });
+      res.json({ ok: true, ...result });
+    } catch (e) {
+      const status = e.status || (e.code === '23505' ? 409 : 500);
+      res.status(status).json({ error: status === 500 ? `修改 UID 失败：${e.message}` : e.message });
+    }
+  });
+
   // ---------- 超级管理员：修改用户名 ----------
   router.put('/admin/users/:uid/username', superAuth, async (req, res) => {
     const reason = String((req.body && req.body.reason) || '').trim();

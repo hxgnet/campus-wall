@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import PostCard from '../components/PostCard.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
+import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 const PRIVATE_FIELDS = [
   { key: 'real_name', label: '真实姓名' },
@@ -21,9 +22,8 @@ export default function Profile() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, updateUser, logout } = useAuth();
-  const [profile, setProfile] = useState(null);
-  const [posts, setPosts] = useState([]);
-  const [isMe, setIsMe] = useState(false);
+  const [ownPosts, setOwnPosts] = useState([]);
+  const isMe = !!user && user.uid === id;
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState('');
   const [bio, setBio] = useState('');
@@ -51,62 +51,79 @@ export default function Profile() {
   const [deletionRequests, setDeletionRequests] = useState([]);
   const [submitBusy, setSubmitBusy] = useState(false);
   const [followed, setFollowed] = useState(false);
-  const [followStats, setFollowStats] = useState({ followers: [], following: [] });
   const [followModal, setFollowModal] = useState(null);
 
   const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
 
+  const profileQuery = useCachedQuery(
+    `profile:${id}`,
+    () => api.getUser(id),
+    { persist: !isMe }
+  );
+  const followsQuery = useCachedQuery(`profile-follows:${id}`, () => api.getUserFollows(id));
+  const publicPostParams = { userId: id, pageSize: 50 };
+  const publicPostsQuery = useCachedQuery(
+    makeQueryKey('posts', publicPostParams),
+    () => api.getPosts(publicPostParams),
+    { enabled: !isMe }
+  );
+  const profile = profileQuery.data;
+  const setProfile = profileQuery.updateData;
+  const followStats = followsQuery.data || { followers: [], following: [] };
+  const posts = isMe ? ownPosts : (publicPostsQuery.data?.posts || []);
+
   useEffect(() => {
-    api.getUser(id).then((u) => {
-      setProfile(u);
-      setNickname(u.nickname);
-      setBio(u.bio || '');
-      setIsMe(user && user.uid === id);
-      setBlocked(!!u.blocked_by_me);
-      setFollowed(!!u.is_following);
+    const u = profile;
+    if (!u) return;
+    setNickname(u.nickname || '');
+    setBio(u.bio || '');
+    setBlocked(!!u.blocked_by_me);
+    setFollowed(!!u.is_following);
+  }, [profile, id]);
+
+  useEffect(() => {
+    if (!isMe) { setOwnPosts([]); return undefined; }
+    let active = true;
+    api.getMyPosts().then((list) => { if (active) setOwnPosts(list); }).catch(() => {});
+    return () => { active = false; };
+  }, [id, isMe]);
+
+  useEffect(() => {
+    if (!isMe) return;
+    api.me().then((me) => {
+      setExtra({
+        real_name: me.real_name || '',
+        class_name: me.class_name || '',
+        address: me.address || '',
+        email: me.email || '',
+        wechat: me.wechat || '',
+        qq: me.qq || '',
+        phone: me.phone || '',
+      });
+      setShowFields({
+        show_real_name: !!me.show_real_name,
+        show_class_name: !!me.show_class_name,
+        show_address: !!me.show_address,
+        show_email: !!me.show_email,
+        show_wechat: !!me.show_wechat,
+        show_qq: !!me.show_qq,
+        show_phone: !!me.show_phone,
+        show_uid: !!me.show_uid,
+      });
+      setGrade(me.grade != null ? String(me.grade) : '');
+      setDepartment(me.department || '');
+      setGradeSetByAdmin(!!me.grade_set_by_admin);
+      setCoins(me.coins);
     }).catch(() => {});
-    api.getUserFollows(id).then(setFollowStats).catch(() => {});
-    if (user && user.uid === id) {
-      api.getMyPosts().then(setPosts).catch(() => {});
-    } else {
-      api.getPosts({ userId: id, pageSize: 50 }).then((d) => setPosts(d.posts)).catch(() => {});
-    }
-    if (user && user.uid === id) {
-      api.me().then((me) => {
-        setExtra({
-          real_name: me.real_name || '',
-          class_name: me.class_name || '',
-          address: me.address || '',
-          email: me.email || '',
-          wechat: me.wechat || '',
-          qq: me.qq || '',
-          phone: me.phone || '',
-        });
-        setShowFields({
-          show_real_name: !!me.show_real_name,
-          show_class_name: !!me.show_class_name,
-          show_address: !!me.show_address,
-          show_email: !!me.show_email,
-          show_wechat: !!me.show_wechat,
-          show_qq: !!me.show_qq,
-          show_phone: !!me.show_phone,
-          show_uid: !!me.show_uid,
-        });
-        setGrade(me.grade != null ? String(me.grade) : '');
-        setDepartment(me.department || '');
-        setGradeSetByAdmin(!!me.grade_set_by_admin);
-        setCoins(me.coins);
-      }).catch(() => {});
-      loadRequests();
-    }
-  }, [id, user]);
+    loadRequests();
+  }, [id, isMe]);
 
   useEffect(() => {
     if (!user || user.uid === id) return;
     api.getFriends()
       .then((list) => setFriendStatus(list.some((f) => f.uid === id) ? 'friend' : 'none'))
       .catch(() => {});
-  }, [user, id]);
+  }, [user?.uid, id]);
 
   const saveProfile = async () => {
     try {
@@ -156,7 +173,7 @@ export default function Profile() {
       const r = await api.followUser(id);
       setFollowed(r.followed);
       const stats = await api.getUserFollows(id);
-      setFollowStats(stats);
+      followsQuery.updateData(stats);
       setProfile((p) => ({ ...p, follower_count: stats.followers.length, following_count: stats.following.length }));
     } catch (e) { alert(e.message); }
   };
@@ -208,7 +225,7 @@ export default function Profile() {
     finally { setSubmitBusy(false); }
   };
 
-  if (!profile) return <div className="page"><div className="container"><div className="loading">加载中...</div></div></div>;
+  if (!profile) return <div className="page"><div className="container"><div className={profileQuery.error ? 'empty' : 'loading'}>{profileQuery.error ? '资料加载失败，请稍后重试' : '加载中...'}</div></div></div>;
 
   return (
     <div className="page">

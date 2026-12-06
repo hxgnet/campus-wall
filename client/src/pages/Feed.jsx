@@ -2,60 +2,73 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { api, CATEGORIES } from '../api.js';
+import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
 
 export default function Feed() {
   const navigate = useNavigate();
   const [category, setCategory] = useState('all');
-  const [posts, setPosts] = useState([]);
-  const [activities, setActivities] = useState([]);
-  const [pinned, setPinned] = useState([]);
-  const [categories, setCategories] = useState(CATEGORIES);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
   const [sort, setSort] = useState('new');
   const [showQR, setShowQR] = useState(false);
+  const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
+  const [loadingMore, setLoadingMore] = useState(false);
   const homeUrl = (typeof window !== 'undefined' ? window.location.origin : 'https://psxyq.pages.dev') + '/';
 
-  const loadPosts = async (reset = false) => {
-    if (reset) { setPosts([]); setPage(1); setHasMore(true); }
-    setLoading(true);
+  const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1 };
+  const feedKey = makeQueryKey('posts', feedParams);
+  const feed = useCachedQuery(feedKey, () => api.getPosts(feedParams));
+  const pinnedQuery = useCachedQuery('posts:pinned', () => api.getPinnedPosts());
+  const categoriesQuery = useCachedQuery('categories', () => api.getCategories());
+  const activityParams = { category: '活动', page: 1, pageSize: 5, sort: 'new' };
+  const activitiesQuery = useCachedQuery(makeQueryKey('posts', activityParams), () => api.getPosts(activityParams));
+
+  const firstPosts = feed.data?.posts || [];
+  const extraPosts = pagination.key === feedKey ? pagination.posts : [];
+  const seen = new Set();
+  const posts = [...firstPosts, ...extraPosts].filter((post) => {
+    if (seen.has(post.id)) return false;
+    seen.add(post.id);
+    return true;
+  });
+  const pinned = pinnedQuery.data || [];
+  const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
+  const activities = activitiesQuery.data?.posts || [];
+  const loading = feed.loading;
+  const hasMore = feed.data ? posts.length < Number(feed.data.total || 0) : true;
+
+  const loadMore = async () => {
+    if (loadingMore) return;
+    const curPage = pagination.key === feedKey ? pagination.nextPage : 2;
+    setLoadingMore(true);
     try {
-      const curPage = reset ? 1 : page;
-      const data = await api.getPosts({ category, page: curPage, pageSize: 20, sort, excludePinned: 1 });
-      setPosts((prev) => (reset ? data.posts : [...prev, ...data.posts]));
-      setHasMore(data.total > (reset ? 0 : posts.length) + data.posts.length);
-      setPage((p) => (reset ? 2 : p + 1));
+      const data = await api.getPosts({ ...feedParams, page: curPage });
+      setPagination((prev) => {
+        const base = prev.key === feedKey ? prev : { posts: [], nextPage: 2 };
+        const ids = new Set([...firstPosts, ...base.posts].map((post) => post.id));
+        const unique = (data.posts || []).filter((post) => !ids.has(post.id));
+        return { key: feedKey, posts: [...base.posts, ...unique], nextPage: curPage + 1 };
+      });
     } catch (e) { console.error(e); }
-    finally { setLoading(false); }
+    finally { setLoadingMore(false); }
   };
 
-  useEffect(() => { loadPosts(true); /* eslint-disable-next-line */ }, [category, sort]);
-  useEffect(() => {
-    const loadPinned = () => api.getPinnedPosts().then(setPinned).catch(() => {});
-    loadPinned();
-    api.getCategories().then((list) => { if (Array.isArray(list) && list.length) setCategories(list); }).catch(() => {});
-    api.getPosts({ category: '活动', page: 1, pageSize: 5, sort: 'new' })
-      .then((d) => setActivities(d.posts || [])).catch(() => {});
-  }, []);
-
-  // 回到前台时自动刷新信息流，防止 App 在后台挂久了显示旧帖子
-  // 依赖 category/sort：否则切到某个板块后再回到前台，会刷新回「全部」
+  // 回到前台时后台刷新，缓存内容保持显示，不再清空信息流。
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === 'visible') { loadPosts(true); api.getPinnedPosts().then(setPinned).catch(() => {}); }
+      if (document.visibilityState === 'visible') { feed.reload(); pinnedQuery.reload(); }
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-    /* eslint-disable-next-line */
-  }, [category, sort]);
+  }, [feed.reload, pinnedQuery.reload]);
 
-  // 稳定引用，配合 PostCard 的 memo：点赞一个帖子时不会让整列卡片重渲染
   const onLikeChange = useCallback((id, likes) => {
-    setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, likes } : p)));
-  }, []);
+    feed.updateData((current) => ({
+      ...current,
+      posts: (current.posts || []).map((post) => post.id === id ? { ...post, likes } : post),
+    }));
+    setPagination((prev) => ({ ...prev, posts: prev.posts.map((post) => post.id === id ? { ...post, likes } : post) }));
+  }, [feed.updateData]);
 
   return (
     <div className="page">
@@ -121,9 +134,9 @@ export default function Feed() {
               <div className="empty"><div className="empty-icon">📭</div><div>还没有帖子，快来发第一条吧！</div></div>
             ) : posts.map((p) => <PostCard key={p.id} post={p} onLikeChange={onLikeChange} />)
           }
-          {loading && posts.length > 0 && <div className="loading">加载更多...</div>}
-          {!loading && hasMore && posts.length > 0 && (
-            <button className="btn btn-secondary btn-block" onClick={() => loadPosts()}>加载更多</button>
+          {loadingMore && posts.length > 0 && <div className="loading">加载更多...</div>}
+          {!loading && !loadingMore && hasMore && posts.length > 0 && (
+            <button className="btn btn-secondary btn-block" onClick={loadMore}>加载更多</button>
           )}
         </div>
       </div>

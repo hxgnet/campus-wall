@@ -61,8 +61,8 @@ export default function Admin() {
   // 帖子访问数据
   const [analytics, setAnalytics] = useState(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(false);
-  // 超管改名 / 标签
-  const [userEdit, setUserEdit] = useState({ uid: null, username: '', custom_tag: '', tag_color: '', reason: '' });
+  // 超管修改 UID / 用户名 / 标签
+  const [userEdit, setUserEdit] = useState({ uid: null, newUid: '', username: '', custom_tag: '', tag_color: '', reason: '' });
   // 超级通知
   const [notifyImage, setNotifyImage] = useState('');
   const [notifyBadge, setNotifyBadge] = useState('');
@@ -340,7 +340,8 @@ export default function Admin() {
       const d = await api.getUserDetail(uid);
       setUserDetail(d);
       setUserEdit({
-        uid,
+        uid: d.user.uid,
+        newUid: d.user.uid || '',
         username: d.user.username || '',
         custom_tag: d.user.custom_tag || '',
         tag_color: d.user.tag_color || '#ff3b30',
@@ -510,7 +511,25 @@ export default function Admin() {
     finally { setAnalyticsLoading(false); }
   };
 
-  // ---------- 超管改名 / 标签 ----------
+  // ---------- 超管 UID / 用户名 / 标签 ----------
+  const saveUid = async () => {
+    if (!userDetail) return;
+    const oldUid = userDetail.user.uid;
+    const newUid = String(userEdit.newUid || '').trim();
+    if (!/^[0-9]{16}$/.test(newUid)) { alert('新 UID 必须为 16 位数字'); return; }
+    if (newUid === oldUid) { alert('新 UID 与当前 UID 相同'); return; }
+    const reason = prompt('请输入修改 UID 的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    if (!confirm(`确定将 UID ${oldUid} 修改为 ${newUid}？旧 UID 将不能再次使用。`)) return;
+    try {
+      const r = await api.updateUid(oldUid, newUid, reason.trim());
+      await load();
+      await openUserDetail(r.uid);
+      alert('UID 已修改，相关数据已同步，用户已收到通知');
+    } catch (e) { alert(e.message); }
+  };
+
   const saveUsername = async () => {
     if (!userDetail) return;
     const reason = prompt('请输入修改用户名的理由');
@@ -1428,8 +1447,21 @@ export default function Admin() {
             </div>
 
             <div className="admin-detail-section">
-              <h4>超管操作 · 用户名 / 自定义标签</h4>
+              <h4>超管操作 · UID / 用户名 / 自定义标签</h4>
               <div className="admin-detail-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <div className="form-group" style={{ margin: '4px 0' }}>
+                  <label style={{ fontSize: 12, color: 'var(--text-light)' }}>16 位数字 UID</label>
+                  <input
+                    className="form-input"
+                    style={{ fontSize: 13, fontFamily: 'monospace' }}
+                    value={userEdit.newUid || ''}
+                    inputMode="numeric"
+                    maxLength={16}
+                    autoComplete="off"
+                    onChange={(e) => setUserEdit({ ...userEdit, newUid: e.target.value.replace(/\D/g, '').slice(0, 16) })}
+                  />
+                  <button className="btn btn-danger" style={{ marginTop: 6, padding: '4px 12px', fontSize: 12 }} onClick={saveUid}>保存 UID 并同步数据</button>
+                </div>
                 <div className="form-group" style={{ margin: '4px 0' }}>
                   <label style={{ fontSize: 12, color: 'var(--text-light)' }}>用户名</label>
                   <input className="form-input" style={{ fontSize: 13 }} value={userEdit.username} onChange={(e) => setUserEdit({ ...userEdit, username: e.target.value })} />

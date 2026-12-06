@@ -1,26 +1,24 @@
-import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import PostCard from '../components/PostCard.jsx';
+import { makeQueryKey, useCachedQuery } from '../queryCache.js';
+
+const PARAMS = { category: '活动', page: 1, pageSize: 50, sort: 'new' };
 
 export default function Activities() {
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const query = useCachedQuery(makeQueryKey('posts', PARAMS), () => api.getPosts(PARAMS));
+  const posts = query.data?.posts || [];
 
-  useEffect(() => {
-    api.getPosts({ category: '活动', page: 1, pageSize: 50, sort: 'new' })
-      .then((d) => setPosts(d.posts || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  const onLikeChange = (id, likes) => setPosts((prev) => prev.map((p) => p.id === id ? { ...p, likes } : p));
+  const onLikeChange = (id, likes) => query.updateData((current) => ({
+    ...current,
+    posts: (current.posts || []).map((post) => post.id === id ? { ...post, likes } : post),
+  }));
 
   return (
     <div className="page">
       <div className="container">
         <h1 className="page-title">🎉 近期活动</h1>
         <div className="feed-list">
-          {loading ? (
+          {query.loading ? (
             <div className="loading">加载中...</div>
           ) : posts.length === 0 ? (
             <div className="empty"><div className="empty-icon">📭</div><div>暂无活动</div></div>

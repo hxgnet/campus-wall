@@ -865,7 +865,35 @@ async function init() {
   );
   await pool.query('ALTER TABLE users ALTER COLUMN uid SET NOT NULL');
   await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS users_uid_unique ON users (uid)');
+  // UID 历史既用于兼容修改 UID 前签发的 JWT，也防止旧 UID 被重新分配。
+  // 保留已注销账号的 UID 记录，因此这里故意不设置 ON DELETE CASCADE。
+  await pool.query(`CREATE TABLE IF NOT EXISTS user_uid_history (
+    uid TEXT PRIMARY KEY,
+    user_id INTEGER,
+    created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_user_uid_history_user_id ON user_uid_history (user_id)');
+  await pool.query(`INSERT INTO user_uid_history (uid, user_id)
+    SELECT uid::text, id FROM users ON CONFLICT (uid) DO NOTHING`);
+  await pool.query(`CREATE OR REPLACE FUNCTION reserve_user_uid() RETURNS TRIGGER AS $$
+    BEGIN
+      INSERT INTO user_uid_history (uid, user_id) VALUES (NEW.uid::text, NEW.id);
+      RETURN NEW;
+    END;
+  $$ LANGUAGE plpgsql`);
+  await pool.query(`DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_trigger WHERE tgname = 'users_reserve_uid' AND tgrelid = 'users'::regclass
+      ) THEN
+        CREATE TRIGGER users_reserve_uid AFTER INSERT ON users
+        FOR EACH ROW EXECUTE FUNCTION reserve_user_uid();
+      END IF;
+    END;
+  $$`);
   await seed();
+  await pool.query(`INSERT INTO user_uid_history (uid, user_id)
+    SELECT uid::text, id FROM users ON CONFLICT (uid) DO NOTHING`);
   await seedExtras().catch((e) => console.error('[db] 扩展种子数据失败:', e.message));
   await reclaimAllCoinsOnce().catch((e) => console.error('[db] 回收金币失败:', e.message));
   const host = (() => {

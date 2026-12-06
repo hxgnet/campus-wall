@@ -1,11 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
-export default function MediaView({ media, images, small = false }) {
-  const [preview, setPreview] = useState(null);
+export default function MediaView({ media, images, small = false, stacked = false, onImageClick }) {
+  const [previewIndex, setPreviewIndex] = useState(null);
   const items = (media && media.length)
     ? media
     : (images || []).map((url) => ({ type: 'image', url }));
+  const imageItems = items.filter((m) => m.type !== 'video' && m.type !== 'audio');
+  const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio');
+  const stackedImages = stacked && !small;
+  const canBrowse = stackedImages && imageItems.length > 1;
+
+  useEffect(() => {
+    if (previewIndex !== null && previewIndex >= imageItems.length) setPreviewIndex(null);
+  }, [previewIndex, imageItems.length]);
+
+  useEffect(() => {
+    if (previewIndex === null) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setPreviewIndex(null);
+      if (!canBrowse) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const direction = e.key === 'ArrowLeft' ? -1 : 1;
+        setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewIndex, canBrowse, imageItems.length]);
+
   if (!items.length) return null;
 
   const saveMedia = (e, url, type) => {
@@ -21,46 +45,91 @@ export default function MediaView({ media, images, small = false }) {
     a.remove();
   };
 
+  const renderImage = (m, imageIndex) => (
+    <a
+      key={`${m.url}-${imageIndex}`}
+      href={m.url}
+      className="media-image-link"
+      style={stackedImages ? {
+        '--media-offset': Math.min(imageIndex, 4) * 6,
+        zIndex: imageItems.length - imageIndex,
+      } : undefined}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (onImageClick) onImageClick(m, imageIndex);
+        else setPreviewIndex(imageIndex);
+      }}
+    >
+      <img src={m.url} alt={`帖子图片 ${imageIndex + 1}`} loading="lazy" />
+      {(!stackedImages || imageIndex === 0) && (
+        <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'image')}>⬇ 保存</button>
+      )}
+    </a>
+  );
+
+  const renderOther = (m, i) => {
+    if (m.type === 'video') {
+      return (
+        <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
+          <video src={m.url} controls preload="metadata" className="media-video" />
+          <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video')}>⬇ 保存</button>
+        </div>
+      );
+    }
+    return (
+      <div key={`${m.url}-${i}`} className="media-audio" onClick={(e) => e.stopPropagation()}>
+        <span className="media-audio-icon">🎙️</span>
+        <audio src={m.url} controls preload="metadata" />
+      </div>
+    );
+  };
+
+  const stepImage = (e, direction) => {
+    e.stopPropagation();
+    setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
+  };
+  const currentImage = previewIndex === null ? null : imageItems[previewIndex];
+
   return (
     <>
-      <div className={`media-grid ${small ? 'media-small' : ''}`} onClick={(e) => e.stopPropagation()}>
-        {items.map((m, i) => {
-          if (m.type === 'video') {
-            return (
-              <div key={i} className="media-video-wrap">
-                <video src={m.url} controls preload="metadata" className="media-video" />
-                <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video')}>⬇ 保存</button>
+      <div className={`media-grid ${small ? 'media-small' : ''} ${stackedImages ? 'media-stacked' : ''}`}>
+        {stackedImages ? (
+          <>
+            {imageItems.length > 0 && (
+              <div className="media-stack" data-count={imageItems.length}>
+                {imageItems.map(renderImage)}
+                {imageItems.length > 1 && <span className="media-stack-count">{imageItems.length} 张</span>}
               </div>
-            );
-          }
-          if (m.type === 'audio') {
-            return (
-              <div key={i} className="media-audio">
-                <span className="media-audio-icon">🎙️</span>
-                <audio src={m.url} controls preload="metadata" />
-              </div>
-            );
-          }
-          return (
-            <a
-              key={i}
-              href={m.url}
-              className="media-image-link"
-              onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPreview(m.url); }}
-            >
-              <img src={m.url} alt="" loading="lazy" />
-              <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'image')}>⬇ 保存</button>
-            </a>
-          );
-        })}
+            )}
+            {otherItems.map(renderOther)}
+          </>
+        ) : items.map((m, i) => (
+          m.type === 'video' || m.type === 'audio'
+            ? renderOther(m, i)
+            : renderImage(m, imageItems.indexOf(m))
+        ))}
       </div>
-      {preview && (
+      {currentImage && (
         <div
           className="image-modal"
-          onClick={(e) => { e.stopPropagation(); setPreview(null); }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="图片预览"
+          onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}
         >
-          <img src={preview} alt="" onClick={(e) => e.stopPropagation()} />
-          <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, preview, 'image')}>⬇ 保存图片</button>
+          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()}>
+            <img src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} />
+          </div>
+          {canBrowse && (
+            <>
+              <button type="button" className="image-modal-nav image-modal-prev" aria-label="上一张图片" onClick={(e) => stepImage(e, -1)}>‹</button>
+              <button type="button" className="image-modal-nav image-modal-next" aria-label="下一张图片" onClick={(e) => stepImage(e, 1)}>›</button>
+              <span className="image-modal-counter">{previewIndex + 1} / {imageItems.length}</span>
+            </>
+          )}
+          <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
+          <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
         </div>
       )}
     </>

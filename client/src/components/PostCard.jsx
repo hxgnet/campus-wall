@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import MediaView from './MediaView.jsx';
@@ -10,6 +10,8 @@ function PostCard({ post, onLikeChange }) {
   const [liked, setLiked] = useState(false);
   const [forwarding, setForwarding] = useState(false);
   const isSuper = localStorage.getItem('admin_token') && sessionStorage.getItem('admin_role') === 'super';
+
+  useEffect(() => { setLikes(post.likes); }, [post.likes]);
 
   const handleLike = async (e) => {
     e.stopPropagation();
@@ -64,7 +66,12 @@ function PostCard({ post, onLikeChange }) {
         <div>{post.tags.map((t, i) => <span key={i} className="tag-chip">#{t}</span>)}</div>
       )}
 
-      <MediaView media={post.media} images={post.images} />
+      <MediaView
+        media={post.media}
+        images={post.images}
+        stacked
+        onImageClick={() => navigate(`/post/${post.id}`)}
+      />
 
       {post.activity_signup_required && (
         <div className="activity-signup-line">🎫 该活动需报名 · {post.signup_count || 0} 人已报名</div>

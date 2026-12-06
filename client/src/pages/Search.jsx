@@ -2,31 +2,28 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import PostCard from '../components/PostCard.jsx';
+import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 export default function Search() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [input, setInput] = useState(params.get('q') || '');
   const query = params.get('q') || '';
-  const [results, setResults] = useState([]);
   const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [hotPosts, setHotPosts] = useState([]);
+  const searchParams = { q: query, page: 1, pageSize: 20, sort: 'new' };
+  const postQuery = useCachedQuery(
+    makeQueryKey('posts', searchParams),
+    () => api.getPosts(searchParams),
+    { enabled: !!query }
+  );
+  const hotQuery = useCachedQuery('posts:hot', () => api.getHotPosts());
+  const results = postQuery.data?.posts || [];
+  const hotPosts = hotQuery.data || [];
 
   useEffect(() => {
-    if (!query) { setResults([]); setUsers([]); return; }
-    setLoading(true);
-    Promise.all([
-      api.getPosts({ q: query, page: 1, pageSize: 20, sort: 'new' }).then((d) => d.posts || []).catch(() => []),
-      api.searchUsers(query).then((u) => u || []).catch(() => []),
-    ])
-      .then(([postList, userList]) => { setResults(postList); setUsers(userList); })
-      .finally(() => setLoading(false));
+    if (!query) { setUsers([]); return; }
+    api.searchUsers(query).then((list) => setUsers(list || [])).catch(() => setUsers([]));
   }, [query]);
-
-  useEffect(() => {
-    api.getHotPosts().then(setHotPosts).catch(() => {});
-  }, []);
 
   const submit = (e) => {
     e.preventDefault();
@@ -72,7 +69,7 @@ export default function Search() {
               <span>搜索 "{query}" 的结果 · {results.length} 条帖子</span>
               <button className="reply-link" onClick={() => { setInput(''); setParams({}); }}>清除</button>
             </div>
-            {loading ? <div className="loading">搜索中...</div> :
+            {postQuery.loading ? <div className="loading">搜索中...</div> :
               results.length === 0 ? (
                 <div className="empty"><div className="empty-icon">🔍</div><div>没有找到相关帖子</div></div>
               ) : results.map((p) => <PostCard key={p.id} post={p} />)

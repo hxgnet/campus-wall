@@ -1,0 +1,252 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+const PREFIX = 'campus-wall:query:v1:';
+const SESSION_EVENT = 'campus-wall:query-session';
+const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+const MAX_ITEM_SIZE = 250 * 1024;
+const MAX_TOTAL_SIZE = 2 * 1024 * 1024;
+const MAX_ENTRIES = 60;
+const memory = new Map();
+const inflight = new Map();
+let generation = 0;
+
+export function makeQueryKey(resource, params = {}) {
+  const query = new URLSearchParams(
+    Object.entries(params)
+      .filter(([, value]) => value !== undefined && value !== null)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, value]) => [key, String(value)])
+  ).toString();
+  return query ? `${resource}:${query}` : resource;
+}
+
+function currentScope() {
+  try {
+    if (!localStorage.getItem('token')) return 'anonymous';
+    const user = JSON.parse(localStorage.getItem('user_info') || 'null');
+    return user && user.uid ? `user:${user.uid}` : null;
+  } catch {
+    return null;
+  }
+}
+
+function fullKey(scope, key) {
+  return `${PREFIX}${scope}:${key}`;
+}
+
+function matchesPrefix(full, prefix) {
+  return !prefix || full.includes(`:${prefix}`);
+}
+
+function validEntry(entry) {
+  return entry && entry.version === 1 && entry.expiresAt > Date.now()
+    && Object.prototype.hasOwnProperty.call(entry, 'data');
+}
+
+function removeStored(full) {
+  memory.delete(full);
+  try { localStorage.removeItem(full); } catch { /* 存储不可用时仍保留内存模式 */ }
+}
+
+function readEntry(scope, key) {
+  if (!scope) return null;
+  const full = fullKey(scope, key);
+  const cached = memory.get(full);
+  if (validEntry(cached)) return cached;
+  if (cached) memory.delete(full);
+  try {
+    const raw = localStorage.getItem(full);
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (!validEntry(entry)) {
+      localStorage.removeItem(full);
+      return null;
+    }
+    memory.set(full, entry);
+    return entry;
+  } catch {
+    try { localStorage.removeItem(full); } catch { /* ignore */ }
+    return null;
+  }
+}
+
+function storedEntries() {
+  const entries = [];
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key || !key.startsWith(PREFIX)) continue;
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const entry = JSON.parse(raw);
+        if (!validEntry(entry)) { localStorage.removeItem(key); continue; }
+        entries.push({ key, raw, entry });
+      } catch { localStorage.removeItem(key); }
+    }
+  } catch { /* 隐私模式等场景退化为内存缓存 */ }
+  return entries;
+}
+
+function pruneStorage() {
+  const entries = storedEntries().sort((a, b) => a.entry.updatedAt - b.entry.updatedAt);
+  let total = entries.reduce((sum, item) => sum + item.raw.length, 0);
+  while (entries.length > MAX_ENTRIES || total > MAX_TOTAL_SIZE) {
+    const oldest = entries.shift();
+    if (!oldest) break;
+    total -= oldest.raw.length;
+    try { localStorage.removeItem(oldest.key); } catch { /* ignore */ }
+    memory.delete(oldest.key);
+  }
+}
+
+function writeEntry(scope, key, data, persist = true) {
+  if (!scope) return;
+  const now = Date.now();
+  const entry = { version: 1, updatedAt: now, expiresAt: now + MAX_AGE, data };
+  const full = fullKey(scope, key);
+  memory.set(full, entry);
+  if (!persist) return;
+  try {
+    const raw = JSON.stringify(entry);
+    if (raw.length > MAX_ITEM_SIZE) return;
+    try {
+      localStorage.setItem(full, raw);
+    } catch (err) {
+      if (err && err.name !== 'QuotaExceededError') return;
+      pruneStorage();
+      try { localStorage.setItem(full, raw); } catch { return; }
+    }
+    pruneStorage();
+  } catch { /* 序列化或存储失败不影响页面渲染 */ }
+}
+
+function sharedFetch(scope, key, fetcher, persist) {
+  const full = scope ? fullKey(scope, key) : null;
+  if (full && inflight.has(full)) return inflight.get(full).promise;
+  const startGeneration = generation;
+  const promise = Promise.resolve()
+    .then(fetcher)
+    .then((data) => {
+      if (startGeneration === generation) writeEntry(scope, key, data, persist);
+      return data;
+    });
+  if (full) inflight.set(full, { promise, generation: startGeneration });
+  promise.finally(() => {
+    if (full && inflight.get(full)?.promise === promise) inflight.delete(full);
+  }).catch(() => {});
+  return promise;
+}
+
+export function invalidateQueries(prefix = '') {
+  generation += 1;
+  for (const key of memory.keys()) {
+    if (key.startsWith(PREFIX) && matchesPrefix(key, prefix)) memory.delete(key);
+  }
+  for (const key of inflight.keys()) {
+    if (matchesPrefix(key, prefix)) inflight.delete(key);
+  }
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(PREFIX) && matchesPrefix(key, prefix)) keys.push(key);
+    }
+    keys.forEach((key) => localStorage.removeItem(key));
+  } catch { /* ignore */ }
+}
+
+export function clearQueryCache() {
+  invalidateQueries();
+  try { window.dispatchEvent(new CustomEvent(SESSION_EVENT)); } catch { /* 非浏览器环境 */ }
+}
+
+export function useCachedQuery(key, fetcher, options = {}) {
+  const { enabled = true, persist = true } = options;
+  const [sessionVersion, setSessionVersion] = useState(0);
+  const [reloadVersion, setReloadVersion] = useState(0);
+  const [result, setResult] = useState(null);
+  const resultRef = useRef(null);
+  resultRef.current = result;
+  const fetcherRef = useRef(fetcher);
+  fetcherRef.current = fetcher;
+  const scope = currentScope();
+  const cached = useMemo(() => readEntry(scope, key), [scope, key, sessionVersion]);
+
+  useEffect(() => {
+    const onSession = () => setSessionVersion((value) => value + 1);
+    const onStorage = (event) => {
+      if (!event.key || event.key === 'token' || event.key === 'user_info' || event.key.startsWith(PREFIX)) onSession();
+    };
+    window.addEventListener(SESSION_EVENT, onSession);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(SESSION_EVENT, onSession);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!enabled) {
+      setResult({ key, scope, data: null, loading: false, validating: false, error: null });
+      return () => { active = false; };
+    }
+    const snapshot = readEntry(scope, key);
+    const previous = resultRef.current;
+    const previousData = previous && previous.key === key && previous.scope === scope ? previous.data : null;
+    const initialData = snapshot ? snapshot.data : previousData;
+    const startGeneration = generation;
+    setResult({
+      key,
+      scope,
+      data: initialData,
+      loading: initialData === null || initialData === undefined,
+      validating: true,
+      error: null,
+    });
+    sharedFetch(scope, key, fetcherRef.current, persist)
+      .then((data) => {
+        if (!active) return;
+        if (startGeneration !== generation) {
+          setResult((prev) => prev && prev.key === key ? { ...prev, loading: false, validating: false } : prev);
+          return;
+        }
+        setResult({ key, scope, data, loading: false, validating: false, error: null });
+      })
+      .catch((error) => {
+        if (!active) return;
+        if (error && (error.status === 404 || error.status === 410)) removeStored(fullKey(scope, key));
+        setResult((prev) => {
+          const current = prev && prev.key === key && prev.scope === scope ? prev : null;
+          const fallback = current && current.data !== null ? current.data : snapshot?.data ?? null;
+          if ((error.status === 404 || error.status === 410) && !fallback) removeStored(fullKey(scope, key));
+          return { key, scope, data: error.status === 404 || error.status === 410 ? null : fallback, loading: false, validating: false, error };
+        });
+      });
+    return () => { active = false; };
+  }, [key, scope, enabled, persist, reloadVersion, sessionVersion]);
+
+  const reload = useCallback(() => setReloadVersion((value) => value + 1), []);
+  const updateData = useCallback((updater) => {
+    setResult((prev) => {
+      const current = prev && prev.key === key && prev.scope === scope ? prev.data : readEntry(scope, key)?.data;
+      if (current === null || current === undefined) return prev;
+      const data = typeof updater === 'function' ? updater(current) : updater;
+      writeEntry(scope, key, data, persist);
+      return { key, scope, data, loading: false, validating: false, error: null };
+    });
+  }, [key, scope, persist]);
+
+  const matches = result && result.key === key && result.scope === scope;
+  const data = matches ? result.data : cached?.data ?? null;
+  const hasData = data !== null && data !== undefined;
+  return {
+    data,
+    loading: enabled && !hasData && (matches ? result.loading : true),
+    validating: enabled && (matches ? result.validating : false),
+    error: matches ? result.error : null,
+    reload,
+    updateData,
+  };
+}

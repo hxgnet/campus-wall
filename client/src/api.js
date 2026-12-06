@@ -1,3 +1,5 @@
+import { clearQueryCache, invalidateQueries } from './queryCache.js';
+
 const BASE = import.meta.env.VITE_API_BASE || '/api';
 const DEFAULT_TIMEOUT = 15000;
 
@@ -5,23 +7,43 @@ function getToken() {
   return localStorage.getItem('token');
 }
 
+function invalidateForMutation(url) {
+  const path = url.split('?')[0];
+  if (/\/admin\/users\/[^/]+\/uid$/.test(path)) { clearQueryCache(); return; }
+  if (path.startsWith('/posts') || path.startsWith('/comments/') || path.startsWith('/admin/posts')) {
+    invalidateQueries('posts');
+    invalidateQueries('post:');
+  }
+  if (path === '/auth/profile' || /\/admin\/users\/[^/]+\/(profile|username|tags)$/.test(path)) {
+    invalidateQueries('profile');
+    invalidateQueries('profile-follows:');
+    invalidateQueries('posts');
+    invalidateQueries('post:');
+  }
+  if (path.startsWith('/admin/categories')) {
+    invalidateQueries('categories');
+    invalidateQueries('posts');
+    invalidateQueries('post:');
+  }
+  if (/\/users\/[^/]+\/follow$/.test(path) || path.startsWith('/blocks/')) {
+    invalidateQueries('profile');
+    invalidateQueries('profile-follows:');
+  }
+}
+
 async function request(url, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   const token = getToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
-  // GET 请求加时间戳戳绕开任何缓存；所有请求统一 no-store
+  // 真实请求始终绕过 HTTP 缓存；公开内容由应用层 SWR 缓存负责即时展示。
   const method = (options.method || 'GET').toUpperCase();
-  let finalUrl = url;
-  if (method === 'GET') {
-    const sep = url.includes('?') ? '&' : '?';
-    finalUrl = `${url}${sep}_t=${Date.now()}`;
-  }
+  const { timeout = DEFAULT_TIMEOUT, ...fetchOptions } = options;
   // 超时控制：避免 Worker 冷启动 / 弱网时请求挂死导致界面卡死
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeout || DEFAULT_TIMEOUT);
+  const timer = setTimeout(() => controller.abort(), timeout);
   let res;
   try {
-    res = await fetch(BASE + finalUrl, { headers, cache: 'no-store', signal: controller.signal, ...options });
+    res = await fetch(BASE + url, { ...fetchOptions, headers, cache: 'no-store', signal: controller.signal });
   } catch (e) {
     clearTimeout(timer);
     const err = new Error(e.name === 'AbortError' ? '请求超时，请检查网络后重试' : '网络异常，请稍后重试');
@@ -35,11 +57,13 @@ async function request(url, options = {}) {
     if (res.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user_info');
+      clearQueryCache();
     }
     const err = new Error(data.error || '请求失败');
     err.status = res.status;
     throw err;
   }
+  if (method !== 'GET') invalidateForMutation(url);
   return data;
 }
 
@@ -106,6 +130,7 @@ export const api = {
     }).then(async (r) => {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || '发布失败');
+      invalidateForMutation('/posts');
       return d;
     }),
   deletePost: (id) => request(`/posts/${id}`, { method: 'DELETE' }),
@@ -176,7 +201,12 @@ export const api = {
       method: 'POST',
       body: fd,
       headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
-    }).then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.error); return d; });
+    }).then(async (r) => {
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      invalidateForMutation('/auth/profile');
+      return d;
+    });
   },
 
   // Stickers（自定义 GIF 表情包）
@@ -263,7 +293,12 @@ export const api = {
       method: 'DELETE',
       headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason }),
-    }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '删除失败'); return d; }),
+    }).then(async (r) => {
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || '删除失败');
+      invalidateForMutation(`/admin/posts/${id}`);
+      return d;
+    }),
   getAdminStats: () => request('/admin/stats', { headers: adminHeaders() }),
   getReports: (status = 'pending') =>
     request(`/admin/reports?status=${status}`, { headers: adminHeaders() }),
@@ -311,6 +346,8 @@ export const api = {
   updateDeletionRequest: (id, status, admin_note = '') =>
     request(`/admin/deletion-requests/${id}`, { method: 'PUT', body: JSON.stringify({ status, admin_note }), headers: adminHeaders() }),
   getPostAnalytics: (id) => request(`/admin/posts/${id}/analytics`, { headers: adminHeaders() }),
+  updateUid: (uid, newUid, reason = '') =>
+    request(`/admin/users/${uid}/uid`, { method: 'PUT', body: JSON.stringify({ newUid, reason }), headers: adminHeaders() }),
   updateUsername: (uid, username, reason = '') =>
     request(`/admin/users/${uid}/username`, { method: 'PUT', body: JSON.stringify({ username, reason }), headers: adminHeaders() }),
   updateUserTags: (uid, custom_tag, tag_color, reason = '') =>

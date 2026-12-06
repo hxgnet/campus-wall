@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { api } from './api.js';
+import { clearQueryCache } from './queryCache.js';
 
 const AuthContext = createContext(null);
 
@@ -27,8 +28,10 @@ export function AuthProvider({ children }) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const u = await api.me();
-        setUser(u);
+        const previous = readCachedUser();
         localStorage.setItem(USER_KEY, JSON.stringify(u));
+        if (previous?.uid !== u.uid) clearQueryCache();
+        setUser(u);
         return;
       } catch (err) {
         if (err && err.status === 401) {
@@ -62,6 +65,7 @@ export function AuthProvider({ children }) {
     const res = await api.login(email, password);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    clearQueryCache();
     setUser(res.user);
     return res.user;
   };
@@ -73,6 +77,7 @@ export function AuthProvider({ children }) {
     if (res && res.token) {
       localStorage.setItem(TOKEN_KEY, res.token);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+      clearQueryCache();
       setUser(res.user);
     }
     return res;
@@ -83,6 +88,7 @@ export function AuthProvider({ children }) {
     const res = await api.migratePassword(newPassword);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    clearQueryCache();
     setUser(res.user);
     return res.user;
   };
@@ -92,6 +98,7 @@ export function AuthProvider({ children }) {
     const res = await api.registerIdentity(payload);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+    clearQueryCache();
     setUser(res.user);
     return res.user;
   };
@@ -99,6 +106,7 @@ export function AuthProvider({ children }) {
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    clearQueryCache();
     setUser(null);
   };
 
@@ -106,12 +114,15 @@ export function AuthProvider({ children }) {
     await api.deleteAccount();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    clearQueryCache();
     setUser(null);
   };
 
   const updateUser = (u) => {
-    setUser(u);
+    const previous = readCachedUser();
     if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
+    if (previous?.uid !== u?.uid) clearQueryCache();
+    setUser(u);
   };
 
   return (
