@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // 调用系统摄像头：拍照、录像，以及“伪实况”（1 张照片 + 约 3 秒短视频）
 export default function CameraCapture({ onClose, onCapture }) {
@@ -12,6 +13,17 @@ export default function CameraCapture({ onClose, onCapture }) {
   const [mode, setMode] = useState('photo'); // photo | video | live
   const [recording, setRecording] = useState(false);
   const [liveLeft, setLiveLeft] = useState(0);
+
+  useEffect(() => {
+    // 全屏取景：隐藏顶部与底部导航，并锁定页面滚动
+    document.body.classList.add('camera-open');
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.classList.remove('camera-open');
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,7 +129,7 @@ export default function CameraCapture({ onClose, onCapture }) {
     else takeLive();
   };
 
-  return (
+  return createPortal(
     <div className="camera-modal" role="dialog" aria-modal="true" aria-label="拍摄">
       <div className="camera-topbar">
         <button type="button" onClick={onClose}>关闭</button>
@@ -149,6 +161,7 @@ export default function CameraCapture({ onClose, onCapture }) {
           </div>
         </>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -114,14 +114,15 @@ const mediaUpload = multer({
   storage,
   limits: { fileSize: 40 * 1024 * 1024, files: 100 },
   fileFilter: (req, file, cb) => {
-    if (/^(image|video)\//.test(file.mimetype)) cb(null, true);
-    else cb(new Error('平台已关闭语音发送，只允许上传图片或视频'));
+    if (/^(image|video|audio)\//.test(file.mimetype)) cb(null, true);
+    else cb(new Error('只允许上传图片、视频或语音文件'));
   },
 });
 
 function mediaKind(mimetype) {
   if (/^image\//.test(mimetype)) return 'image';
   if (/^video\//.test(mimetype)) return 'video';
+  if (/^audio\//.test(mimetype)) return 'audio';
   return 'file';
 }
 
@@ -131,7 +132,7 @@ function parseMedia(value) {
     const arr = typeof value === 'string' ? JSON.parse(value) : value;
     if (!Array.isArray(arr)) return [];
     return arr
-      .filter((m) => m && m.url && /^(image|video|live)$/.test(m.type || ''))
+      .filter((m) => m && m.url && /^(image|video|live|audio)$/.test(m.type || ''))
       .map((m) => {
         if (m.type === 'live' && m.video) return { type: 'live', url: String(m.url), video: String(m.video) };
         if (m.type === 'live') return { type: 'image', url: String(m.url) };

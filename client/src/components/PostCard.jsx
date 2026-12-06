@@ -9,6 +9,7 @@ function PostCard({ post, onLikeChange }) {
   const [likes, setLikes] = useState(post.likes);
   const [liked, setLiked] = useState(false);
   const [forwarding, setForwarding] = useState(false);
+  const [forwardAnchor, setForwardAnchor] = useState(null);
   const isSuper = localStorage.getItem('admin_token') && sessionStorage.getItem('admin_role') === 'super';
 
   useEffect(() => { setLikes(post.likes); }, [post.likes]);
@@ -84,7 +85,7 @@ function PostCard({ post, onLikeChange }) {
         <span className="post-action"><span>💬</span><span>评论</span></span>
         <span className="post-action"><span>👁️</span><span>{post.views || 0}</span></span>
         <button className="post-action" onClick={shareLink}><span>🔗</span></button>
-        <button className="post-action" onClick={(e) => { e.stopPropagation(); setForwarding(true); }}><span>📤</span><span>转发</span></button>
+        <button className="post-action" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setForwardAnchor({ top: r.top, bottom: r.bottom, left: r.left, width: r.width }); setForwarding(true); }}><span>📤</span><span>转发</span></button>
         <button className="post-action" onClick={(e) => { e.stopPropagation(); navigate(`/create?quote=${post.id}`); }}><span>✏️</span><span>引用</span></button>
         {isSuper && <button className="post-action" onClick={superDelete} style={{ color: 'var(--danger)' }}><span>🗑️</span><span>超管删除</span></button>}
         {!post.is_anonymous && post.user_id ? (
@@ -104,7 +105,7 @@ function PostCard({ post, onLikeChange }) {
       </div>
 
       {forwarding && (
-        <ForwardModal share={{ type: 'post', id: post.id }} onClose={() => setForwarding(false)} />
+        <ForwardModal anchor={forwardAnchor} share={{ type: 'post', id: post.id }} onClose={() => setForwarding(false)} />
       )}
     </div>
   );

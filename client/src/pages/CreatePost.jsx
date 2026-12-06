@@ -3,10 +3,12 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, EMOJIS } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import CameraCapture from '../components/CameraCapture.jsx';
+import RecordButton from '../components/RecordButton.jsx';
 
 function kindOf(mime) {
   if (/^image\//.test(mime)) return 'image';
   if (/^video\//.test(mime)) return 'video';
+  if (/^audio\//.test(mime)) return 'audio';
   return null;
 }
 
@@ -239,21 +241,33 @@ export default function CreatePost() {
             <div className="image-preview">
               {media.map((m, i) => (
                 <div className="image-preview-item" key={i}>
-                  {m.type !== 'video' && <img src={m.url} alt="" />}
+                  {(m.type === 'image' || m.type === 'live') && <img src={m.url} alt="" />}
                   {m.type === 'video' && <video src={m.url} muted />}
+                  {m.type === 'audio' && <span>🎙️ 语音</span>}
                   {m.type === 'live' && <span className="media-live-badge">实况</span>}
                   <button type="button" className="image-preview-remove" onClick={() => setMedia(media.filter((_, j) => j !== i))}>×</button>
                 </div>
               ))}
               <label className="upload-btn">
                 <span style={{ fontSize: 24 }}>+</span><span>上传媒体</span>
-                <input type="file" accept="image/*,video/*" multiple onChange={handleFiles} style={{ display: 'none' }} />
+                <input type="file" accept="image/*,video/*,audio/*" multiple onChange={handleFiles} style={{ display: 'none' }} />
               </label>
               <button type="button" className="upload-btn" onClick={() => setShowCamera(true)} disabled={uploading}>
                 <span style={{ fontSize: 24 }}>📷</span><span>{uploading ? '上传中...' : '拍照 / 录像'}</span>
               </button>
+              <RecordButton
+                disabled={uploading}
+                onRecorded={async (file) => {
+                  setUploading(true);
+                  try {
+                    const res = await api.uploadMedia([file]);
+                    setMedia((prev) => [...prev, { ...res.files[0], serverOnly: true }]);
+                  } catch (err) { alert(`语音上传失败：${err.message}`); }
+                  finally { setUploading(false); }
+                }}
+              />
             </div>
-            <p className="anon-hint">支持图片与视频（单个文件最大 40MB）；「实况」为 1 张照片 + 约 3 秒短视频的伪实况。</p>
+            <p className="anon-hint">支持图片、视频与语音（单个文件最大 40MB）；「实况」为 1 张照片 + 约 3 秒短视频的伪实况。</p>
           </div>
 
           <div className="form-group">

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { api, CATEGORIES } from '../api.js';
-import { makeQueryKey, useCachedQuery } from '../queryCache.js';
+import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
 
@@ -42,7 +42,11 @@ export default function Feed() {
     const curPage = pagination.key === feedKey ? pagination.nextPage : 2;
     setLoadingMore(true);
     try {
-      const data = await api.getPosts({ ...feedParams, page: curPage });
+      const data = await prefetchQuery(
+        makeQueryKey('posts', { ...feedParams, page: curPage }),
+        () => api.getPosts({ ...feedParams, page: curPage })
+      );
+      if (!data) return;
       setPagination((prev) => {
         const base = prev.key === feedKey ? prev : { posts: [], nextPage: 2 };
         const ids = new Set([...firstPosts, ...base.posts].map((post) => post.id));

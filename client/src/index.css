@@ -2717,27 +2717,56 @@ body.reduce-motion *::after {
 }
 
 /* ================================================================
-   弹窗可读性：实色面板 + 背景强模糊，避免与底层内容混在一起
+   弹窗：面板不用实色，靠底层强模糊保证可读性
    ================================================================ */
 .modal-overlay {
-  background: rgba(10, 30, 45, 0.5);
-  backdrop-filter: blur(16px) saturate(120%);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  background: rgba(10, 30, 45, 0.28);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+}
+@supports (backdrop-filter: blur(1px)) {
+  .modal-overlay { backdrop-filter: blur(26px) saturate(150%); }
+  .modal-box,
+  .modal-card { backdrop-filter: blur(34px) saturate(190%); }
 }
 .modal-box,
 .modal-card {
-  background: #ffffff !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 1px solid rgba(225, 237, 246, 0.95) !important;
-  box-shadow: 0 30px 70px -24px rgba(10, 35, 55, 0.55) !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  -webkit-backdrop-filter: blur(34px) saturate(190%) !important;
+  backdrop-filter: blur(34px) saturate(190%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 30px 70px -24px rgba(10, 35, 55, 0.5) !important;
 }
-body.dark .modal-overlay { background: rgba(0, 0, 0, 0.62); }
+body.dark .modal-overlay { background: rgba(0, 0, 0, 0.4); }
 body.dark .modal-box,
 body.dark .modal-card {
-  background: #1a2632 !important;
-  border-color: #2a3947 !important;
+  background: rgba(24, 36, 50, 0.8) !important;
+  border-color: rgba(90, 116, 140, 0.5) !important;
 }
+
+/* 锚定在点击处的浮层 */
+.modal-overlay.modal-anchored {
+  align-items: flex-start;
+  justify-content: flex-start;
+  background: transparent;
+  backdrop-filter: blur(10px) saturate(130%);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+}
+.modal-overlay.modal-anchored .modal-card {
+  position: fixed;
+  margin: 0;
+  width: min(330px, calc(100vw - 24px));
+  border-radius: 18px;
+  animation: popoverIn 0.2s cubic-bezier(0.18, 0.9, 0.28, 1.15) both;
+}
+@keyframes popoverIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 拍摄时隐藏导航，全屏取景 */
+body.camera-open .header,
+body.camera-open .bottom-nav { display: none !important; }
 
 /* 底部导航切换过渡 */
 .bottom-nav-item { position: relative; }

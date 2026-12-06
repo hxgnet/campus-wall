@@ -6,6 +6,7 @@ import MediaView from '../components/MediaView.jsx';
 import { useCachedQuery } from '../queryCache.js';
 import StickerPicker from '../components/StickerPicker.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
+import RecordButton from '../components/RecordButton.jsx';
 
 function Composer({ placeholder, onSubmit, autoFocus = false, compact = false }) {
   const [text, setText] = useState('');
@@ -18,8 +19,8 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
     if (!files || files.length === 0) return;
     setBusy(true);
     try {
-      const up = await api.uploadMedia(Array.from(files).slice(0, 9 - media.length));
-      setMedia((prev) => [...prev, ...(up.files || [])].slice(0, 9));
+      const up = await api.uploadMedia(Array.from(files));
+      setMedia((prev) => [...prev, ...(up.files || [])]);
     } catch (e) { alert(e.message); }
     finally { setBusy(false); }
   };
@@ -61,10 +62,11 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
         />
         <button type="button" className="media-btn" onClick={() => setShowEmoji(!showEmoji)} title="表情">😊</button>
         <button type="button" className="media-btn" onClick={() => setShowSticker(!showSticker)} title="表情包">🧩</button>
-        <label className="media-btn" title="图片/视频">
+        <label className="media-btn" title="图片/视频/语音">
           🖼️
-          <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
+          <input type="file" accept="image/*,video/*,audio/*" multiple hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
         </label>
+        <RecordButton onRecorded={(file) => uploadFiles([file])} disabled={busy} />
         <button className="btn btn-primary" type="submit" disabled={busy || (!text.trim() && media.length === 0)}>
           {busy ? '...' : '发送'}
         </button>
@@ -79,7 +81,7 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
       {showSticker && (
         <StickerPicker
           onClose={() => setShowSticker(false)}
-          onPick={(url) => { setMedia((prev) => [...prev, { type: 'image', url }].slice(0, 9)); setShowSticker(false); }}
+          onPick={(url) => { setMedia((prev) => [...prev, { type: 'image', url }]); setShowSticker(false); }}
         />
       )}
     </div>
@@ -102,6 +104,7 @@ export default function PostDetail() {
   const [reportCommentId, setReportCommentId] = useState(null);
   const [replyTo, setReplyTo] = useState(null);
   const [forwarding, setForwarding] = useState(false);
+  const [forwardAnchor, setForwardAnchor] = useState(null);
   const isSuper = localStorage.getItem('admin_token') && sessionStorage.getItem('admin_role') === 'super';
   const isAdminLogged = !!localStorage.getItem('admin_token') && ['admin', 'super'].includes(sessionStorage.getItem('admin_role'));
 
@@ -252,7 +255,7 @@ export default function PostDetail() {
             <button className={`post-action ${liked ? 'liked' : ''}`} onClick={handleLike}><span>{liked ? '❤️' : '🤍'}</span><span>{post.likes}</span></button>
             <button className={`post-action ${favorited ? 'liked' : ''}`} onClick={handleFavorite}><span>{favorited ? '⭐' : '☆'}</span><span>{favorited ? '已收藏' : '收藏'}</span></button>
             <span className="post-action"><span>👁️</span><span>{post.views}</span></span>
-            <button className="post-action" onClick={() => setForwarding(true)}><span>📤</span><span>转发</span></button>
+            <button className="post-action" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setForwardAnchor({ top: r.top, bottom: r.bottom, left: r.left, width: r.width }); setForwarding(true); }}><span>📤</span><span>转发</span></button>
             <button className="post-action" onClick={() => navigate(`/create?quote=${post.id}`)}><span>✏️</span><span>引用发帖</span></button>
             <button className="post-action" onClick={() => { setReportCommentId(null); setShowReport(true); }}><span>🚩</span><span>举报</span></button>
             {isSuper && <button className="post-action" onClick={superDelete} style={{ color: 'var(--danger)' }}><span>🗑️</span><span>超管删除</span></button>}
@@ -353,7 +356,7 @@ export default function PostDetail() {
         </div>
       </div>
 
-      {forwarding && <ForwardModal share={{ type: 'post', id: post.id }} onClose={() => setForwarding(false)} />}
+      {forwarding && <ForwardModal anchor={forwardAnchor} share={{ type: 'post', id: post.id }} onClose={() => setForwarding(false)} />}
 
       {showReport && (
         <div className="modal-overlay" onClick={() => setShowReport(false)}>

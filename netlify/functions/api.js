@@ -55342,13 +55342,14 @@ var require_server = __commonJS({
       storage,
       limits: { fileSize: 40 * 1024 * 1024, files: 100 },
       fileFilter: (req, file, cb) => {
-        if (/^(image|video)\//.test(file.mimetype)) cb(null, true);
-        else cb(new Error("\u5E73\u53F0\u5DF2\u5173\u95ED\u8BED\u97F3\u53D1\u9001\uFF0C\u53EA\u5141\u8BB8\u4E0A\u4F20\u56FE\u7247\u6216\u89C6\u9891"));
+        if (/^(image|video|audio)\//.test(file.mimetype)) cb(null, true);
+        else cb(new Error("\u53EA\u5141\u8BB8\u4E0A\u4F20\u56FE\u7247\u3001\u89C6\u9891\u6216\u8BED\u97F3\u6587\u4EF6"));
       }
     });
     function mediaKind(mimetype) {
       if (/^image\//.test(mimetype)) return "image";
       if (/^video\//.test(mimetype)) return "video";
+      if (/^audio\//.test(mimetype)) return "audio";
       return "file";
     }
     function parseMedia(value) {
@@ -55356,7 +55357,7 @@ var require_server = __commonJS({
       try {
         const arr = typeof value === "string" ? JSON.parse(value) : value;
         if (!Array.isArray(arr)) return [];
-        return arr.filter((m) => m && m.url && /^(image|video|live)$/.test(m.type || "")).map((m) => {
+        return arr.filter((m) => m && m.url && /^(image|video|live|audio)$/.test(m.type || "")).map((m) => {
           if (m.type === "live" && m.video) return { type: "live", url: String(m.url), video: String(m.video) };
           if (m.type === "live") return { type: "image", url: String(m.url) };
           return { type: m.type, url: String(m.url) };

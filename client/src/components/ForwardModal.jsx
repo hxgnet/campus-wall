@@ -2,12 +2,27 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 
 // 将帖子 / 主页转发到私信或群聊
-export default function ForwardModal({ share, onClose, onDone }) {
+export default function ForwardModal({ share, onClose, onDone, anchor }) {
   const [groups, setGroups] = useState([]);
   const [conversations, setConversations] = useState([]);
   const [uid, setUid] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [pos, setPos] = useState(null);
+
+  // 有触发按钮位置时，浮层贴着点击处弹出，而不是固定在屏幕中间
+  useEffect(() => {
+    if (!anchor) return;
+    const width = Math.min(330, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(anchor.left + anchor.width / 2 - width / 2, window.innerWidth - width - 12));
+    const spaceBelow = window.innerHeight - anchor.bottom - 16;
+    const spaceAbove = anchor.top - 16;
+    const useBelow = spaceBelow >= 240 || spaceBelow >= spaceAbove;
+    const top = useBelow
+      ? anchor.bottom + 8
+      : Math.max(12, anchor.top - Math.min(420, spaceAbove) - 8);
+    setPos({ top, left, width, maxHeight: Math.min(420, window.innerHeight - top - 12) });
+  }, [anchor]);
 
   useEffect(() => {
     api.getGroups().then(setGroups).catch(() => {});
@@ -41,8 +56,12 @@ export default function ForwardModal({ share, onClose, onDone }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-card forward-modal" onClick={(e) => e.stopPropagation()}>
+    <div className={`modal-overlay ${anchor ? 'modal-anchored' : ''}`} onClick={onClose}>
+      <div
+        className="modal-card forward-modal"
+        style={anchor && pos ? { top: pos.top, left: pos.left, width: pos.width, maxHeight: pos.maxHeight, overflowY: 'auto' } : undefined}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-title">转发{share?.type === 'profile' ? '主页' : '帖子'}</div>
         <div className="modal-sub">选择一个群聊或私信发送</div>
         {error && <div className="form-error">{error}</div>}
