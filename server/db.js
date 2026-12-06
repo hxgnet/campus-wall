@@ -990,6 +990,26 @@ async function runSchemaSetup() {
     SELECT uid::text, id FROM users ON CONFLICT (uid) DO NOTHING`);
   await seedExtras().catch((e) => console.error('[db] 扩展种子数据失败:', e.message));
   await reclaimAllCoinsOnce().catch((e) => console.error('[db] 回收金币失败:', e.message));
+  // 清理已注销 / 已删除账号残留的群成员记录，避免继续占用群人数
+  await pool.query(`DELETE FROM chat_group_members m
+    WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.uid = m.user_uid)`);
+  // 群主已被删除的群：群主转交给最早加入的成员
+  await pool.query(`UPDATE chat_groups g SET owner_uid = sub.user_uid
+    FROM (
+      SELECT DISTINCT ON (m.group_id) m.group_id, m.user_uid
+      FROM chat_group_members m
+      JOIN users u ON u.uid = m.user_uid
+      ORDER BY m.group_id, m.id ASC
+    ) sub
+    WHERE g.id = sub.group_id AND g.is_all = FALSE
+      AND NOT EXISTS (SELECT 1 FROM users u WHERE u.uid = g.owner_uid)`);
+  await pool.query(`UPDATE chat_group_members m SET role = 'owner'
+    FROM chat_groups g
+    WHERE m.group_id = g.id AND m.user_uid = g.owner_uid AND m.role <> 'owner'`);
+  // 没有群主且没有其他成员的群直接删除
+  await pool.query(`DELETE FROM chat_groups g
+    WHERE g.is_all = FALSE
+      AND NOT EXISTS (SELECT 1 FROM users u WHERE u.uid = g.owner_uid)`);
   const host = (() => {
     try { return new URL(DATABASE_URL).host; } catch { return ''; }
   })();
@@ -997,7 +1017,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {

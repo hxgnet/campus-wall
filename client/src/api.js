@@ -282,6 +282,11 @@ export const api = {
   getGroup: (id) => request(`/groups/${id}`),
   joinGroup: (id) => request(`/groups/${id}/join`, { method: 'POST' }),
   leaveGroup: (id) => request(`/groups/${id}/leave`, { method: 'POST' }),
+  inviteGroupMembers: (id, memberUids) =>
+    request(`/groups/${id}/invite`, { method: 'POST', body: JSON.stringify({ memberUids }) }),
+  kickGroupMember: (id, uid) =>
+    request(`/groups/${id}/members/${encodeURIComponent(uid)}`, { method: 'DELETE' }),
+  dissolveGroup: (id) => request(`/groups/${id}`, { method: 'DELETE' }),
   getGroupMessages: (id) => request(`/groups/${id}/messages`),
   sendGroupMessage: (id, content, media = [], share = null, quoteId = null) =>
     request(`/groups/${id}/messages`, {

@@ -28,6 +28,10 @@ export default function GroupChat() {
   const [showAgreement, setShowAgreement] = useState(false);
   const [coins, setCoins] = useState(null);
   const [error, setError] = useState('');
+  const [showMembers, setShowMembers] = useState(false);
+  const [inviteInput, setInviteInput] = useState('');
+  const [memberBusy, setMemberBusy] = useState(false);
+  const [memberError, setMemberError] = useState('');
   const bottomRef = useRef(null);
 
   // 群资料与历史消息走本地缓存：进入时先秒开上次内容，再后台静默刷新
@@ -45,6 +49,7 @@ export default function GroupChat() {
   const members = groupQuery.data?.members || [];
   const messages = messagesQuery.data || [];
   const loading = authLoading || groupQuery.loading || messagesQuery.loading;
+  const isOwner = !!group && !group.is_all && group.owner_uid === user?.uid;
 
   const loadMessages = async () => {
     const list = await api.getGroupMessages(id);
@@ -160,9 +165,46 @@ export default function GroupChat() {
   };
 
   const leave = async () => {
-    if (!confirm('确定退出该群聊吗？')) return;
+    const tip = isOwner
+      ? '确定退出该群聊吗？群主将自动转交给最早加入的成员；若无其他成员，群聊会直接解散。'
+      : '确定退出该群聊吗？';
+    if (!confirm(tip)) return;
     try {
       await api.leaveGroup(id);
+      navigate('/messages');
+    } catch (e) { alert(e.message); }
+  };
+
+  const invite = async (e) => {
+    e.preventDefault();
+    const uids = inviteInput.split(/[\s,，;；]+/).map((s) => s.trim()).filter(Boolean);
+    if (uids.length === 0) { setMemberError('请输入要邀请的用户 UID'); return; }
+    setMemberBusy(true);
+    setMemberError('');
+    try {
+      const r = await api.inviteGroupMembers(id, uids);
+      setInviteInput('');
+      await groupQuery.reload();
+      alert(`已邀请 ${r.added.length} 位成员加入群聊`);
+    } catch (err) { setMemberError(err.message); }
+    finally { setMemberBusy(false); }
+  };
+
+  const kick = async (uid) => {
+    if (!confirm('确定将该成员移出群聊吗？')) return;
+    setMemberBusy(true);
+    setMemberError('');
+    try {
+      await api.kickGroupMember(id, uid);
+      await groupQuery.reload();
+    } catch (err) { setMemberError(err.message); }
+    finally { setMemberBusy(false); }
+  };
+
+  const dissolve = async () => {
+    if (!confirm('确定解散该群聊吗？解散后群聊和聊天记录将被删除，且不可恢复。')) return;
+    try {
+      await api.dissolveGroup(id);
       navigate('/messages');
     } catch (e) { alert(e.message); }
   };
@@ -183,7 +225,16 @@ export default function GroupChat() {
             <div className="post-time">{members.length} 位成员 · 群聊</div>
           </div>
           {group?.is_all ? <span className="anon-badge">全体成员</span> : (
-            <button className="reply-link" style={{ color: 'var(--danger)' }} onClick={leave}>退出群聊</button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button className="reply-link" onClick={() => { setMemberError(''); setShowMembers(true); }}>
+                成员
+              </button>
+              {isOwner ? (
+                <button className="reply-link" style={{ color: 'var(--danger)' }} onClick={dissolve}>解散</button>
+              ) : (
+                <button className="reply-link" style={{ color: 'var(--danger)' }} onClick={leave}>退出</button>
+              )}
+            </div>
           )}
         </div>
 
@@ -348,6 +399,63 @@ export default function GroupChat() {
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>塞进红包</button>
               </div>
             </form>
+          </div>
+        </div></Portal>
+      )}
+
+      {showMembers && (
+        <Portal><div className="modal-overlay" onClick={() => setShowMembers(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">👥 群成员（{members.length}）</div>
+            {memberError && <div className="form-error">{memberError}</div>}
+            {isOwner && (
+              <form onSubmit={invite} style={{ marginBottom: 8 }}>
+                <div className="form-group">
+                  <label className="form-label">邀请新成员（多个 UID 用空格或逗号分隔）</label>
+                  <input
+                    className="form-input"
+                    value={inviteInput}
+                    onChange={(e) => setInviteInput(e.target.value)}
+                    placeholder="输入用户 UID"
+                  />
+                </div>
+                <button className="btn btn-primary" type="submit" disabled={memberBusy} style={{ width: '100%' }}>
+                  {memberBusy ? '处理中...' : '邀请加入'}
+                </button>
+              </form>
+            )}
+            <div style={{ maxHeight: 280, overflowY: 'auto', margin: '8px 0' }}>
+              {members.map((m) => (
+                <div key={m.uid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                  <span className="post-avatar chat-avatar">
+                    {m.avatar ? <img src={m.avatar} alt="" /> : (m.nickname || m.uid || '?')[0]}
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600 }}>{m.nickname || m.uid}</div>
+                    <div className="post-time">{m.uid}{m.role === 'owner' ? ' · 群主' : ''}</div>
+                  </div>
+                  {isOwner && m.role !== 'owner' && (
+                    <button
+                      type="button"
+                      className="reply-link"
+                      style={{ color: 'var(--danger)' }}
+                      disabled={memberBusy}
+                      onClick={() => kick(m.uid)}
+                    >
+                      移出
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {isOwner ? (
+                <button type="button" className="btn btn-secondary" style={{ flex: 1, color: 'var(--danger)' }} onClick={dissolve}>解散群聊</button>
+              ) : (
+                <button type="button" className="btn btn-secondary" style={{ flex: 1, color: 'var(--danger)' }} onClick={leave}>退出群聊</button>
+              )}
+              <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowMembers(false)}>关闭</button>
+            </div>
           </div>
         </div></Portal>
       )}

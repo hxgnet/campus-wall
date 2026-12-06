@@ -1869,7 +1869,26 @@ app.delete('/api/admin/users/:id', superAuth, async (req, res) => {
     const u = await db.prepare(`SELECT id, uid, username FROM users WHERE uid = ?`).get(req.params.id);
     if (!u) return res.status(404).json({ error: '用户不存在' });
     await logAdminAction(req, 'delete_user', 'user', u.uid, reason, `@${u.username}`);
-    await db.prepare(`DELETE FROM users WHERE uid = ?`).run(req.params.id);
+    await db.transaction(async (tx) => {
+      // 删除账号时同步清理群成员身份，群主则转交或解散，避免占用群人数
+      const ownedGroups = await tx.prepare(
+        `SELECT id FROM chat_groups WHERE owner_uid = ? AND is_all = FALSE`
+      ).all(u.uid);
+      for (const g of ownedGroups) {
+        const heir = await tx.prepare(
+          `SELECT user_uid FROM chat_group_members WHERE group_id = ? AND user_uid <> ? ORDER BY id ASC LIMIT 1`
+        ).get(g.id, u.uid);
+        if (heir) {
+          await tx.prepare(`UPDATE chat_groups SET owner_uid = ? WHERE id = ?`).run(heir.user_uid, g.id);
+          await tx.prepare(`UPDATE chat_group_members SET role = 'owner' WHERE group_id = ? AND user_uid = ?`).run(g.id, heir.user_uid);
+        } else {
+          await tx.prepare(`DELETE FROM chat_groups WHERE id = ?`).run(g.id);
+        }
+      }
+      await tx.prepare(`DELETE FROM chat_group_members WHERE user_uid = ?`).run(u.uid);
+      await tx.prepare(`DELETE FROM group_messages WHERE from_uid = ?`).run(u.uid);
+      await tx.prepare(`DELETE FROM users WHERE id = ?`).run(u.id);
+    });
     res.json({ ok: true });
   } catch (e) {
     res.status(500).json({ error: e.message });

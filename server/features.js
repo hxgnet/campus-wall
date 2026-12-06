@@ -708,7 +708,9 @@ module.exports.register = function register(ctx) {
     await ensureAllGroupMember(req.user.uid);
     const list = await db.prepare(
       `SELECT g.id, g.name, g.avatar, g.is_all, g.owner_uid, g.created_at,
-              (SELECT COUNT(*) FROM chat_group_members cm2 WHERE cm2.group_id = g.id) AS member_count,
+              (SELECT COUNT(*) FROM chat_group_members cm2
+                 JOIN users u2 ON u2.uid = cm2.user_uid
+                 WHERE cm2.group_id = g.id) AS member_count,
               (SELECT gm.content FROM group_messages gm WHERE gm.group_id = g.id ORDER BY gm.id DESC LIMIT 1) AS last_content,
               (SELECT gm.share_type FROM group_messages gm WHERE gm.group_id = g.id ORDER BY gm.id DESC LIMIT 1) AS last_share_type,
               (SELECT gm.media FROM group_messages gm WHERE gm.group_id = g.id ORDER BY gm.id DESC LIMIT 1) AS last_media,
@@ -773,10 +775,86 @@ module.exports.register = function register(ctx) {
   });
 
   router.post('/groups/:id/leave', auth, async (req, res) => {
-    const group = await db.prepare(`SELECT id, is_all FROM chat_groups WHERE id = ?`).get(req.params.id);
+    const group = await db.prepare(`SELECT id, is_all, owner_uid FROM chat_groups WHERE id = ?`).get(req.params.id);
     if (!group) return res.status(404).json({ error: '群聊不存在' });
     if (group.is_all) return res.status(400).json({ error: '不能退出全体成员群聊' });
+    if (group.owner_uid === req.user.uid) {
+      // 群主退出：把群主转给最早加入的成员；没有其他成员则直接解散
+      const heir = await db.prepare(
+        `SELECT user_uid FROM chat_group_members WHERE group_id = ? AND user_uid <> ? ORDER BY id ASC LIMIT 1`
+      ).get(req.params.id, req.user.uid);
+      if (heir) {
+        await db.transaction(async (tx) => {
+          await tx.prepare(`UPDATE chat_groups SET owner_uid = ? WHERE id = ?`).run(heir.user_uid, req.params.id);
+          await tx.prepare(`UPDATE chat_group_members SET role = 'owner' WHERE group_id = ? AND user_uid = ?`).run(req.params.id, heir.user_uid);
+          await tx.prepare(`DELETE FROM chat_group_members WHERE group_id = ? AND user_uid = ?`).run(req.params.id, req.user.uid);
+        });
+        return res.json({ ok: true, transferredTo: heir.user_uid });
+      }
+      await db.prepare(`DELETE FROM chat_groups WHERE id = ?`).run(req.params.id);
+      return res.json({ ok: true, dissolved: true });
+    }
     await db.prepare(`DELETE FROM chat_group_members WHERE group_id = ? AND user_uid = ?`).run(req.params.id, req.user.uid);
+    res.json({ ok: true });
+  });
+
+  router.post('/groups/:id/invite', auth, async (req, res) => {
+    const group = await db.prepare(`SELECT id, name, is_all, owner_uid FROM chat_groups WHERE id = ?`).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    if (group.is_all) return res.status(400).json({ error: '全体成员群聊无需邀请' });
+    if (group.owner_uid !== req.user.uid) return res.status(403).json({ error: '只有群主可以邀请成员' });
+    const uids = Array.isArray(req.body.memberUids)
+      ? [...new Set(req.body.memberUids.filter((u) => typeof u === 'string' && u.trim() && u.trim() !== req.user.uid).map((u) => u.trim()))].slice(0, 50)
+      : [];
+    if (uids.length === 0) return res.status(400).json({ error: '请输入要邀请的用户 UID' });
+
+    const added = [];
+    for (const uid of uids) {
+      const target = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(uid);
+      if (!target) continue;
+      const r = await db.prepare(
+        `INSERT INTO chat_group_members (group_id, user_uid, role) VALUES (?, ?, 'member') ON CONFLICT DO NOTHING`
+      ).run(req.params.id, uid);
+      if (r.changes > 0) {
+        added.push(uid);
+        await notify(target.id, 'system', 'system', null, `你已被邀请加入群聊「${group.name}」`);
+      }
+    }
+    if (added.length === 0) return res.status(400).json({ error: '没有可邀请的新成员（用户不存在或已在群内）' });
+    res.json({ ok: true, added });
+  });
+
+  router.delete('/groups/:id/members/:uid', auth, async (req, res) => {
+    const group = await db.prepare(`SELECT id, name, is_all, owner_uid FROM chat_groups WHERE id = ?`).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    if (group.is_all) return res.status(400).json({ error: '全体成员群聊不能移出成员' });
+    if (group.owner_uid !== req.user.uid) return res.status(403).json({ error: '只有群主可以移出成员' });
+    const targetUid = String(req.params.uid || '');
+    if (!targetUid) return res.status(400).json({ error: '成员不存在' });
+    if (targetUid === group.owner_uid) return res.status(400).json({ error: '不能移出群主' });
+    const target = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(targetUid);
+    const member = await db.prepare(
+      `SELECT id FROM chat_group_members WHERE group_id = ? AND user_uid = ?`
+    ).get(req.params.id, targetUid);
+    if (!member) return res.status(404).json({ error: '该用户不在群聊中' });
+    await db.prepare(`DELETE FROM chat_group_members WHERE group_id = ? AND user_uid = ?`).run(req.params.id, targetUid);
+    if (target) await notify(target.id, 'system', 'system', null, `你已被群主移出群聊「${group.name}」`);
+    res.json({ ok: true });
+  });
+
+  router.delete('/groups/:id', auth, async (req, res) => {
+    const group = await db.prepare(`SELECT id, name, is_all, owner_uid FROM chat_groups WHERE id = ?`).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    if (group.is_all) return res.status(400).json({ error: '全体成员群聊不能解散' });
+    if (group.owner_uid !== req.user.uid) return res.status(403).json({ error: '只有群主可以解散群聊' });
+    const others = await db.prepare(
+      `SELECT u.id FROM chat_group_members m JOIN users u ON u.uid = m.user_uid
+       WHERE m.group_id = ? AND m.user_uid <> ?`
+    ).all(req.params.id, req.user.uid);
+    await db.prepare(`DELETE FROM chat_groups WHERE id = ?`).run(req.params.id);
+    for (const m of others) {
+      await notify(m.id, 'system', 'system', null, `群聊「${group.name}」已被群主解散`);
+    }
     res.json({ ok: true });
   });
 
@@ -1058,6 +1136,21 @@ module.exports.register = function register(ctx) {
       await tx.prepare(`DELETE FROM friends WHERE requester_uid = ? OR addressee_uid = ?`).run(uid, uid);
       await tx.prepare(`DELETE FROM messages WHERE from_uid = ? OR to_uid = ?`).run(uid, uid);
       await tx.prepare(`DELETE FROM group_messages WHERE from_uid = ?`).run(uid);
+      // 群主注销：优先把群主转给最早加入的成员，无其他成员则解散群聊
+      const ownedGroups = await tx.prepare(
+        `SELECT id FROM chat_groups WHERE owner_uid = ? AND is_all = FALSE`
+      ).all(uid);
+      for (const g of ownedGroups) {
+        const heir = await tx.prepare(
+          `SELECT user_uid FROM chat_group_members WHERE group_id = ? AND user_uid <> ? ORDER BY id ASC LIMIT 1`
+        ).get(g.id, uid);
+        if (heir) {
+          await tx.prepare(`UPDATE chat_groups SET owner_uid = ? WHERE id = ?`).run(heir.user_uid, g.id);
+          await tx.prepare(`UPDATE chat_group_members SET role = 'owner' WHERE group_id = ? AND user_uid = ?`).run(g.id, heir.user_uid);
+        } else {
+          await tx.prepare(`DELETE FROM chat_groups WHERE id = ?`).run(g.id);
+        }
+      }
       await tx.prepare(`DELETE FROM chat_group_members WHERE user_uid = ?`).run(uid);
       await tx.prepare(`DELETE FROM coin_transfers WHERE from_uid = ? OR to_uid = ?`).run(uid, uid);
       await tx.prepare(`DELETE FROM reports WHERE user_id = ?`).run(userId);
