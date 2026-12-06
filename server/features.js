@@ -8,7 +8,7 @@ module.exports.register = function register(ctx) {
   const {
     app, db, auth, adminAuth, superAuth, mediaUpload, upload,
     fileStorage, uploadsDir, notify, NOW_TEXT, logAdminAction, parseMedia, mediaKind,
-    encryptPassword, decryptPassword,
+    encryptPassword, decryptPassword, sbAuth,
   } = ctx;
 
   const router = express.Router();
@@ -1061,18 +1061,33 @@ module.exports.register = function register(ctx) {
     }
     const note = String(req.body.admin_note || '').slice(0, 500);
     const request = await db.prepare(
-      `SELECT d.*, u.uid, u.id AS user_id FROM deletion_requests d JOIN users u ON u.id = d.user_id WHERE d.id = ?`
+      `SELECT d.*, u.uid, u.id AS user_id, u.supabase_uid, u.email
+       FROM deletion_requests d JOIN users u ON u.id = d.user_id WHERE d.id = ?`
     ).get(req.params.id);
     if (!request) return res.status(404).json({ error: '注销申请不存在' });
+
+    if (status === 'approved') {
+      // 先同步删除 Supabase Auth 账号，失败则不删除本地账号，避免产生可登录的孤儿账号
+      if (sbAuth && typeof sbAuth.adminDeleteUser === 'function' && sbAuth.isEnabled()) {
+        try {
+          await sbAuth.adminDeleteUser({ id: request.supabase_uid, email: request.email });
+        } catch (e) {
+          console.error('[deletion] Supabase 用户删除失败:', e.message);
+          return res.status(502).json({ error: `Supabase 账号删除失败，请稍后重试：${e.message}` });
+        }
+      }
+      await db.prepare(
+        `UPDATE deletion_requests SET status = ?, admin_note = ? WHERE id = ?`
+      ).run(status, note, req.params.id);
+      await deleteUserAccount(request.user_id, request.uid);
+      await logAdminAction(req, 'approve_account_deletion', 'user', request.uid, note,
+        '已删除本地账号、关联数据及 Supabase 账号');
+      return res.json({ ok: true, deleted: true });
+    }
+
     await db.prepare(
       `UPDATE deletion_requests SET status = ?, admin_note = ? WHERE id = ?`
     ).run(status, note, req.params.id);
-
-    if (status === 'approved') {
-      await deleteUserAccount(request.user_id, request.uid);
-      await logAdminAction(req, 'approve_account_deletion', 'user', request.uid, note, '已删除账号及关联数据');
-      return res.json({ ok: true, deleted: true });
-    }
     if (status === 'rejected') {
       await notify(request.user_id, 'system', 'system', null,
         `你的注销申请未通过${note ? `，理由：${note}` : ''}`);

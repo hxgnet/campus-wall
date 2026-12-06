@@ -96,4 +96,26 @@ async function signupConfirmed(email, password) {
   return { ok: true, user: { id: user.id, email: user.email }, confirmed: true };
 }
 
-module.exports = { isEnabled, signIn, signup, signupConfirmed, adminUpsertUser };
+// 删除 Supabase Auth 用户：优先按 supabase_uid，缺失时按邮箱查找后删除。
+// 找不到（404）视为已删除，保证注销流程可重复执行。
+async function adminDeleteUser({ id, email } = {}) {
+  let targetId = id || null;
+  if (!targetId && email) {
+    try {
+      const list = await goTrue('GET', `/admin/users?email=${encodeURIComponent(email)}`);
+      const existing = (list && list.users && list.users[0]) || null;
+      if (existing) targetId = existing.id;
+    } catch (e) {
+      if (e.status !== 404) throw e;
+    }
+  }
+  if (!targetId) return { ok: true, deleted: false };
+  try {
+    await goTrue('DELETE', `/admin/users/${targetId}`);
+  } catch (e) {
+    if (e.status !== 404) throw e;
+  }
+  return { ok: true, deleted: true };
+}
+
+module.exports = { isEnabled, signIn, signup, signupConfirmed, adminUpsertUser, adminDeleteUser };

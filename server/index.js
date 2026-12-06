@@ -2074,7 +2074,7 @@ try {
   require('./features').register({
     app, db, auth, adminAuth, superAuth, mediaUpload, upload,
     fileStorage, uploadsDir, notify, NOW_TEXT, logAdminAction, getCurrentUser, parseMedia, mediaKind,
-    encryptPassword, decryptPassword,
+    encryptPassword, decryptPassword, sbAuth,
   });
 } catch (e) {
   console.error('[features] 路由加载失败:', e.message, e.stack);
