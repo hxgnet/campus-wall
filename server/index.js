@@ -150,7 +150,7 @@ function parseMedia(value) {
     const arr = typeof value === 'string' ? JSON.parse(value) : value;
     if (!Array.isArray(arr)) return [];
     return arr
-      .filter((m) => m && m.url && /^(image|video|live|audio|file)$/.test(m.type || ''))
+      .filter((m) => m && m.url && /^(image|video|live|audio|file|sticker)$/.test(m.type || ''))
       .map((m) => {
         if (m.type === 'live' && m.video) return { type: 'live', url: String(m.url), video: String(m.video) };
         if (m.type === 'live') return { type: 'image', url: String(m.url) };
@@ -1348,11 +1348,15 @@ app.get('/api/messages/:uid', auth, async (req, res) => {
   if (!peer) return res.status(404).json({ error: '用户不存在' });
   await db.prepare(`UPDATE messages SET read = TRUE WHERE from_uid = ? AND to_uid = ? AND read = FALSE`).run(peerUid, req.user.uid);
   const list = await db.prepare(
-    `SELECT id, from_uid, to_uid, content, media, share_type, share_id, read, created_at FROM messages
-     WHERE (from_uid = ? AND to_uid = ?) OR (from_uid = ? AND to_uid = ?)
-     ORDER BY id ASC`
+    `SELECT m.id, m.from_uid, m.to_uid, m.content, m.media, m.share_type, m.share_id, m.read,
+            m.recalled, m.quote_id, m.created_at,
+            q.content AS quote_content, q.from_uid AS quote_from_uid, q.recalled AS quote_recalled,
+            (SELECT nickname FROM users qu WHERE qu.uid = q.from_uid) AS quote_from_nickname
+     FROM messages m LEFT JOIN messages q ON q.id = m.quote_id
+     WHERE (m.from_uid = ? AND m.to_uid = ?) OR (m.from_uid = ? AND m.to_uid = ?)
+     ORDER BY m.id ASC`
   ).all(req.user.uid, peerUid, peerUid, req.user.uid);
-  list.forEach((m) => { m.media = parseMedia(m.media); });
+  list.forEach((m) => { m.media = m.recalled ? [] : parseMedia(m.media); });
   res.json(list);
 });
 
@@ -1364,7 +1368,7 @@ app.post('/api/messages/read/:uid', auth, async (req, res) => {
 });
 
 app.post('/api/messages', auth, async (req, res) => {
-  const { to, content, shareType, shareId } = req.body;
+  const { to, content, shareType, shareId, quoteId } = req.body;
   const media = parseMedia(req.body.media);
   const share = shareType && shareId ? { type: String(shareType), id: String(shareId) } : null;
   if (!to) return res.status(400).json({ error: '请选择接收者' });
@@ -1379,13 +1383,33 @@ app.post('/api/messages', auth, async (req, res) => {
     `SELECT id FROM blocks WHERE (blocker_uid = ? AND blocked_uid = ?) OR (blocker_uid = ? AND blocked_uid = ?)`
   ).get(req.user.uid, to, to, req.user.uid);
   if (blocked) return res.status(403).json({ error: '由于拉黑关系，无法发送私信' });
+  // 引用回复：只能引用当前会话内的消息
+  let quote = null;
+  if (quoteId) {
+    quote = await db.prepare(
+      `SELECT id FROM messages WHERE id = ? AND ((from_uid = ? AND to_uid = ?) OR (from_uid = ? AND to_uid = ?))`
+    ).get(Number(quoteId), req.user.uid, to, to, req.user.uid);
+    if (!quote) return res.status(400).json({ error: '引用的消息不存在' });
+  }
   const text = String(content || '').trim();
   const result = await db.prepare(
-    `INSERT INTO messages (from_uid, to_uid, content, media, share_type, share_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
-  ).run(req.user.uid, to, text, JSON.stringify(media), share ? share.type : null, share ? share.id : null);
-  const notifyText = text || (share ? (share.type === 'post' ? '分享了一个帖子' : '分享了主页') : '[图片/视频/语音]');
+    `INSERT INTO messages (from_uid, to_uid, content, media, share_type, share_id, quote_id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
+  ).run(req.user.uid, to, text, JSON.stringify(media), share ? share.type : null, share ? share.id : null, quote ? quote.id : null);
+  const stickerOnly = media.length > 0 && media.every((m) => m.type === 'sticker');
+  const notifyText = text || (share ? (share.type === 'post' ? '分享了一个帖子' : '分享了主页') : stickerOnly ? '[表情包]' : '[图片/视频/语音]');
   await notify(peer.id, 'message', req.user.uid, share && share.type === 'post' ? Number(share.id) : null, notifyText.slice(0, 60));
   res.json({ id: result.lastInsertRowid });
+});
+
+// 撤回自己发送的私信（保留占位提示）
+app.delete('/api/messages/:id', auth, async (req, res) => {
+  const msg = await db.prepare(`SELECT id, from_uid FROM messages WHERE id = ?`).get(req.params.id);
+  if (!msg) return res.status(404).json({ error: '消息不存在' });
+  if (msg.from_uid !== req.user.uid) return res.status(403).json({ error: '只能撤回自己发送的消息' });
+  await db.prepare(
+    `UPDATE messages SET recalled = TRUE, content = '', media = NULL, share_type = NULL, share_id = NULL WHERE id = ?`
+  ).run(msg.id);
+  res.json({ ok: true });
 });
 
 // ---------- Admin ----------

@@ -7,8 +7,9 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const items = (media && media.length)
     ? media
     : (images || []).map((url) => ({ type: 'image', url }));
-  const imageItems = items.filter((m) => m.type !== 'video' && m.type !== 'audio' && m.type !== 'file');
+  const imageItems = items.filter((m) => !['video', 'audio', 'file', 'sticker'].includes(m.type));
   const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
+  const stickerItems = items.filter((m) => m.type === 'sticker');
   const stackedImages = stacked && !small;
   const canBrowse = stackedImages && imageItems.length > 1;
 
@@ -114,6 +115,19 @@ export default function MediaView({ media, images, small = false, stacked = fals
   return (
     <>
       <div className={`media-grid ${small ? 'media-small' : ''} ${stackedImages ? 'media-stacked' : ''}`}>
+        {stickerItems.length > 0 && (
+          <div className="media-stickers">
+            {stickerItems.map((m, i) => (
+              <img
+                key={`${m.url}-s${i}`}
+                src={m.url}
+                alt="表情包"
+                className={`media-sticker ${small ? 'small' : ''}`}
+                onClick={(e) => e.stopPropagation()}
+              />
+            ))}
+          </div>
+        )}
         {stackedImages ? (
           <>
             {imageItems.length > 0 && (
@@ -124,7 +138,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
             )}
             {otherItems.map(renderOther)}
           </>
-        ) : items.map((m, i) => (
+        ) : items.filter((m) => m.type !== 'sticker').map((m, i) => (
           (m.type === 'video' || m.type === 'audio' || m.type === 'file')
             ? renderOther(m, i)
             : renderImage(m, imageItems.indexOf(m))

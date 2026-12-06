@@ -712,11 +712,17 @@ module.exports.register = function register(ctx) {
       `UPDATE chat_group_members SET last_read_at = ${NOW_TEXT} WHERE group_id = ? AND user_uid = ?`
     ).run(req.params.id, req.user.uid);
     const list = await db.prepare(
-      `SELECT gm.id, gm.group_id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id, gm.created_at,
-              u.nickname, u.avatar, u.custom_tag, u.tag_color
-       FROM group_messages gm LEFT JOIN users u ON u.uid = gm.from_uid
+      `SELECT gm.id, gm.group_id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id,
+              gm.recalled, gm.quote_id, gm.created_at,
+              u.nickname, u.avatar, u.custom_tag, u.tag_color,
+              q.content AS quote_content, q.from_uid AS quote_from_uid, q.recalled AS quote_recalled,
+              (SELECT nickname FROM users qu WHERE qu.uid = q.from_uid) AS quote_from_nickname
+       FROM group_messages gm
+       LEFT JOIN users u ON u.uid = gm.from_uid
+       LEFT JOIN group_messages q ON q.id = gm.quote_id
        WHERE gm.group_id = ? ORDER BY gm.id ASC LIMIT 500`
     ).all(req.params.id);
+    list.forEach((m) => { if (m.recalled) m.media = []; });
     await attachShares(list, req.user.uid);
     res.json(list);
   });
@@ -732,11 +738,32 @@ module.exports.register = function register(ctx) {
       return res.status(400).json({ error: '消息内容不能为空' });
     }
     if (content.length > 2000) return res.status(400).json({ error: '消息不能超过 2000 字' });
+    // 引用回复：只能引用同一群内的消息
+    let quote = null;
+    if (req.body.quoteId) {
+      quote = await db.prepare(
+        `SELECT id FROM group_messages WHERE id = ? AND group_id = ?`
+      ).get(Number(req.body.quoteId), req.params.id);
+      if (!quote) return res.status(400).json({ error: '引用的消息不存在' });
+    }
     const r = await db.prepare(
-      `INSERT INTO group_messages (group_id, from_uid, content, media, share_type, share_id)
-       VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
-    ).run(req.params.id, req.user.uid, content, JSON.stringify(media), shareType, shareId);
+      `INSERT INTO group_messages (group_id, from_uid, content, media, share_type, share_id, quote_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    ).run(req.params.id, req.user.uid, content, JSON.stringify(media), shareType, shareId, quote ? quote.id : null);
     res.json({ id: r.lastInsertRowid });
+  });
+
+  // 撤回自己发送的群消息（保留占位提示）
+  router.delete('/groups/:id/messages/:msgId', auth, async (req, res) => {
+    const msg = await db.prepare(
+      `SELECT id, from_uid, group_id FROM group_messages WHERE id = ? AND group_id = ?`
+    ).get(req.params.msgId, req.params.id);
+    if (!msg) return res.status(404).json({ error: '消息不存在' });
+    if (msg.from_uid !== req.user.uid) return res.status(403).json({ error: '只能撤回自己发送的消息' });
+    await db.prepare(
+      `UPDATE group_messages SET recalled = TRUE, content = '', media = NULL, share_type = NULL, share_id = NULL WHERE id = ?`
+    ).run(msg.id);
+    res.json({ ok: true });
   });
 
   // ---------- 群红包 ----------

@@ -95,7 +95,7 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
       {showSticker && (
         <StickerPicker
           onClose={() => setShowSticker(false)}
-          onPick={(url) => { setMedia((prev) => [...prev, { type: 'image', url }]); setShowSticker(false); }}
+          onPick={(url) => { setMedia((prev) => [...prev, { type: 'sticker', url }]); setShowSticker(false); }}
         />
       )}
     </div>

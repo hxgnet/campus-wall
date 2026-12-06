@@ -179,15 +179,17 @@ export const api = {
   // Messages
   getConversations: () => request('/messages/conversations'),
   getConversation: (uid) => request(`/messages/${uid}`),
-  sendMessage: (to, content, media = [], share = null) =>
+  sendMessage: (to, content, media = [], share = null, quoteId = null) =>
     request('/messages', {
       method: 'POST',
       body: JSON.stringify({
         to, content, media,
         shareType: share ? share.type : null,
         shareId: share ? share.id : null,
+        quoteId,
       }),
     }),
+  recallMessage: (id) => request(`/messages/${id}`, { method: 'DELETE' }),
   markMessageRead: (uid) => request(`/messages/read/${uid}`, { method: 'POST' }),
 
   // Upload（图片 / 视频 / 语音 / GIF）
@@ -264,15 +266,18 @@ export const api = {
   joinGroup: (id) => request(`/groups/${id}/join`, { method: 'POST' }),
   leaveGroup: (id) => request(`/groups/${id}/leave`, { method: 'POST' }),
   getGroupMessages: (id) => request(`/groups/${id}/messages`),
-  sendGroupMessage: (id, content, media = [], share = null) =>
+  sendGroupMessage: (id, content, media = [], share = null, quoteId = null) =>
     request(`/groups/${id}/messages`, {
       method: 'POST',
       body: JSON.stringify({
         content, media,
         shareType: share ? share.type : null,
         shareId: share ? share.id : null,
+        quoteId,
       }),
     }),
+  recallGroupMessage: (groupId, msgId) =>
+    request(`/groups/${groupId}/messages/${msgId}`, { method: 'DELETE' }),
   markGroupRead: (id) => request(`/groups/${id}/read`, { method: 'POST' }),
   createRedPacket: (groupId, total, count, note = '', payPassword = '') =>
     request(`/groups/${groupId}/redpacket`, {

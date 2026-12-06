@@ -23,6 +23,8 @@ export default function GroupChat() {
   const [packetCount, setPacketCount] = useState('');
   const [packetNote, setPacketNote] = useState('恭喜发财，大吉大利');
   const [packetPwd, setPacketPwd] = useState('');
+  const [actionMsg, setActionMsg] = useState(null);
+  const [quoteMsg, setQuoteMsg] = useState(null);
   const [coins, setCoins] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -76,13 +78,25 @@ export default function GroupChat() {
     e?.preventDefault();
     if (!input.trim() && pending.length === 0) return;
     try {
-      await api.sendGroupMessage(id, input.trim(), pending);
+      await api.sendGroupMessage(id, input.trim(), pending, null, quoteMsg ? quoteMsg.id : null);
       setInput('');
       setPending([]);
+      setQuoteMsg(null);
       setShowSticker(false);
       await loadMessages();
     } catch (err) { alert(err.message); }
   };
+
+  const recall = async () => {
+    if (!actionMsg) return;
+    try {
+      await api.recallGroupMessage(id, actionMsg.id);
+      setActionMsg(null);
+      await loadMessages();
+    } catch (e) { alert(e.message); }
+  };
+
+  const quoteText = (m) => (m.quote_recalled ? '消息已撤回' : (m.quote_content || '[图片/表情]'));
 
   // 语音：第二次点击结束录音后直接上传并发送
   const sendVoice = async (file) => {
@@ -171,10 +185,24 @@ export default function GroupChat() {
                 )}
                 <div className="chat-bubble-wrap">
                   {!mine && <div className="chat-sender">{m.custom_tag && <span className="user-custom-tag" style={{ color: m.tag_color || 'var(--primary)' }}>{m.custom_tag}</span>} {m.nickname || m.from_uid}</div>}
-                  <div className="chat-bubble">
-                    {m.content && m.share_type !== 'redpacket' && <div>{m.content}</div>}
-                    {m.media && m.media.length > 0 && <MediaView media={m.media} small />}
-                    {m.share?.type === 'post' && (
+                  <div
+                    className="chat-bubble"
+                    onDoubleClick={() => { if (!m.recalled) setActionMsg(m); }}
+                    onContextMenu={(e) => { e.preventDefault(); if (!m.recalled) setActionMsg(m); }}
+                  >
+                    {m.recalled ? (
+                      <div className="recalled-text">{mine ? '你' : (m.nickname || '成员')}撤回了一条消息</div>
+                    ) : (
+                      <>
+                        {m.quote_id && (
+                          <div className="chat-quote-block">
+                            <strong>@{m.quote_from_nickname || m.quote_from_uid}</strong>
+                            <span>{quoteText(m)}</span>
+                          </div>
+                        )}
+                        {m.content && m.share_type !== 'redpacket' && <div>{m.content}</div>}
+                        {m.media && m.media.length > 0 && <MediaView media={m.media} small />}
+                        {m.share?.type === 'post' && (
                       <button type="button" className="share-card" onClick={() => navigate(`/post/${m.share.id}`)}>
                         <span className="share-card-icon">📎</span>
                         <span>{m.share.post?.content?.slice(0, 40) || '分享的帖子'}</span>
@@ -206,6 +234,8 @@ export default function GroupChat() {
                         )}
                       </div>
                     )}
+                      </>
+                    )}
                   </div>
                   <div className="chat-time">{m.created_at}</div>
                 </div>
@@ -222,10 +252,18 @@ export default function GroupChat() {
                 {m.type === 'image' && <img src={m.url} alt="" />}
                 {m.type === 'video' && <video src={m.url} muted />}
                 {m.type === 'audio' && <span>🎙️ 语音</span>}
+                {m.type === 'sticker' && <img src={m.url} alt="表情包" className="pending-sticker" />}
                 {m.type === 'file' && <span>📎 {m.name || '文件'}</span>}
                 <button type="button" onClick={() => setPending(pending.filter((_, j) => j !== i))}>×</button>
               </div>
             ))}
+          </div>
+        )}
+
+        {quoteMsg && (
+          <div className="chat-quote-bar">
+            <span>引用 {quoteMsg.from_uid === user.uid ? '我' : (quoteMsg.nickname || quoteMsg.from_uid)}：{quoteMsg.content || '[多媒体]'}</span>
+            <button type="button" onClick={() => setQuoteMsg(null)}>×</button>
           </div>
         )}
 
@@ -250,7 +288,7 @@ export default function GroupChat() {
         {showSticker && (
           <StickerPicker
             onClose={() => setShowSticker(false)}
-            onPick={(url) => { setPending((prev) => [...prev, { type: 'image', url }]); setShowSticker(false); }}
+            onPick={(url) => { setPending((prev) => [...prev, { type: 'sticker', url }]); setShowSticker(false); }}
           />
         )}
       </div>
@@ -285,6 +323,18 @@ export default function GroupChat() {
             </form>
           </div>
         </div></Portal>
+      )}
+
+      {actionMsg && (
+        <Portal>
+          <div className="modal-overlay" onClick={() => setActionMsg(null)}>
+            <div className="action-sheet" onClick={(e) => e.stopPropagation()}>
+              {actionMsg.from_uid === user.uid && <button type="button" onClick={recall}>撤回</button>}
+              <button type="button" onClick={() => { setQuoteMsg(actionMsg); setActionMsg(null); }}>引用</button>
+              <button type="button" className="cancel" onClick={() => setActionMsg(null)}>取消</button>
+            </div>
+          </div>
+        </Portal>
       )}
     </div>
   );

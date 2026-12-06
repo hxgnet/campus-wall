@@ -21,6 +21,8 @@ export default function Messages() {
   const [blocked, setBlocked] = useState(false);
   const [showReport, setShowReport] = useState(false);
   const [reason, setReason] = useState('');
+  const [actionMsg, setActionMsg] = useState(null);
+  const [quoteMsg, setQuoteMsg] = useState(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -57,12 +59,27 @@ export default function Messages() {
     e.preventDefault();
     if (!input.trim() && pending.length === 0) return;
     try {
-      await api.sendMessage(uid, input.trim(), pending);
+      await api.sendMessage(uid, input.trim(), pending, null, quoteMsg ? quoteMsg.id : null);
       setInput('');
       setPending([]);
+      setQuoteMsg(null);
       setShowSticker(false);
       setMessages(await api.getConversation(uid));
     } catch (err) { alert(err.message); }
+  };
+
+  const recall = async () => {
+    if (!actionMsg) return;
+    try {
+      await api.recallMessage(actionMsg.id);
+      setActionMsg(null);
+      setMessages(await api.getConversation(uid));
+    } catch (e) { alert(e.message); }
+  };
+
+  const quoteText = (m) => {
+    if (m.quote_recalled) return '消息已撤回';
+    return m.quote_content || '[图片/表情]';
   };
 
   // 语音：第二次点击结束录音后直接上传并发送
@@ -145,10 +162,26 @@ export default function Messages() {
             messages.length === 0 ? <div className="search-hint">还没有消息，说点什么吧～</div> :
             messages.map((m) => (
               <div key={m.id} className={`chat-row ${m.from_uid === user.uid ? 'mine' : ''}`}>
-                <div className="chat-bubble">
-                  {m.content && <div>{m.content}</div>}
-                  {m.media && m.media.length > 0 && <MediaView media={m.media} small />}
-                  {renderShare(m)}
+                <div
+                  className="chat-bubble"
+                  onDoubleClick={() => { if (!m.recalled) setActionMsg(m); }}
+                  onContextMenu={(e) => { e.preventDefault(); if (!m.recalled) setActionMsg(m); }}
+                >
+                  {m.recalled ? (
+                    <div className="recalled-text">{m.from_uid === user.uid ? '你' : '对方'}撤回了一条消息</div>
+                  ) : (
+                    <>
+                      {m.quote_id && (
+                        <div className="chat-quote-block">
+                          <strong>@{m.quote_from_nickname || m.quote_from_uid}</strong>
+                          <span>{quoteText(m)}</span>
+                        </div>
+                      )}
+                      {m.content && <div>{m.content}</div>}
+                      {m.media && m.media.length > 0 && <MediaView media={m.media} small />}
+                      {renderShare(m)}
+                    </>
+                  )}
                 </div>
                 <div className="chat-time">
                   {m.created_at}
@@ -167,10 +200,18 @@ export default function Messages() {
                 {m.type === 'image' && <img src={m.url} alt="" />}
                 {m.type === 'video' && <video src={m.url} muted />}
                 {m.type === 'audio' && <span>🎙️ 语音</span>}
+                {m.type === 'sticker' && <img src={m.url} alt="表情包" className="pending-sticker" />}
                 {m.type === 'file' && <span>📎 {m.name || '文件'}</span>}
                 <button type="button" onClick={() => setPending(pending.filter((_, j) => j !== i))}>×</button>
               </div>
             ))}
+          </div>
+        )}
+
+        {quoteMsg && (
+          <div className="chat-quote-bar">
+            <span>引用 {quoteMsg.from_uid === user.uid ? '我' : (peer?.nickname || quoteMsg.from_uid)}：{quoteMsg.content || '[多媒体]'}</span>
+            <button type="button" onClick={() => setQuoteMsg(null)}>×</button>
           </div>
         )}
 
@@ -202,10 +243,22 @@ export default function Messages() {
         {showSticker && (
           <StickerPicker
             onClose={() => setShowSticker(false)}
-            onPick={(url) => { setPending((prev) => [...prev, { type: 'image', url }]); setShowSticker(false); }}
+            onPick={(url) => { setPending((prev) => [...prev, { type: 'sticker', url }]); setShowSticker(false); }}
           />
         )}
       </div>
+
+      {actionMsg && (
+        <Portal>
+          <div className="modal-overlay" onClick={() => setActionMsg(null)}>
+            <div className="action-sheet" onClick={(e) => e.stopPropagation()}>
+              {actionMsg.from_uid === user.uid && <button type="button" onClick={recall}>撤回</button>}
+              <button type="button" onClick={() => { setQuoteMsg(actionMsg); setActionMsg(null); }}>引用</button>
+              <button type="button" className="cancel" onClick={() => setActionMsg(null)}>取消</button>
+            </div>
+          </div>
+        </Portal>
+      )}
 
       {showReport && (
         <Portal><div className="modal-overlay" onClick={() => setShowReport(false)}>

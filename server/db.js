@@ -615,6 +615,11 @@ const MIGRATIONS = `
   ALTER TABLE messages ADD COLUMN IF NOT EXISTS media TEXT;
   ALTER TABLE messages ADD COLUMN IF NOT EXISTS share_type TEXT;
   ALTER TABLE messages ADD COLUMN IF NOT EXISTS share_id TEXT;
+  -- 消息撤回与引用回复
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS recalled BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE messages ADD COLUMN IF NOT EXISTS quote_id INTEGER;
+  ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS recalled BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE group_messages ADD COLUMN IF NOT EXISTS quote_id INTEGER;
 
   -- 通知增强：图片、大标签
   ALTER TABLE notifications ADD COLUMN IF NOT EXISTS image TEXT;
@@ -962,7 +967,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {

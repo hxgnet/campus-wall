@@ -132,16 +132,6 @@ export default function StickerPicker({ onPick, onClose }) {
     }
   };
 
-  const saveItem = async (code) => {
-    try {
-      const ok = await saveByCode(code);
-      if (ok) {
-        alert('已保存到我的表情包');
-        await openPack(packDetail.pack.id);
-      }
-    } catch (e) { alert(e.message); }
-  };
-
   const toggleSelect = (id) => {
     setSelectedIds((prev) => (
       prev.includes(id) ? prev.filter((x) => x !== id) : (prev.length >= 12 ? prev : [...prev, id])
@@ -269,11 +259,6 @@ export default function StickerPicker({ onPick, onClose }) {
                     <div key={it.id} className="sticker-item">
                       <img src={it.url} alt="" onClick={() => onPick(it.url)} />
                       <span className="sticker-code">{fmtCode(it.id)}</span>
-                      {!it.saved ? (
-                        <button type="button" className="sticker-save" onClick={() => saveItem(it.id)}>保存</button>
-                      ) : (
-                        <span className="sticker-saved">✓</span>
-                      )}
                     </div>
                   ))}
                 </div>
