@@ -27,6 +27,24 @@ export default function CameraCapture({ onClose, onCapture }) {
   }, []);
 
   useEffect(() => {
+    // 拍摄 / 选文件期间标记忙，避免 App 版本检测把页面刷新掉导致文件丢失
+    window.__appBusy = (window.__appBusy || 0) + 1;
+    return () => { window.__appBusy = Math.max(0, (window.__appBusy || 1) - 1); };
+  }, []);
+
+  const pickSystemFile = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.size) {
+      alert('系统相机没有返回有效文件（0 字节）。请先用手机相机拍好，再点「从相册选择」上传。');
+      return;
+    }
+    onCapture({ type: 'file', file });
+    onClose();
+  };
+
+  useEffect(() => {
     let cancelled = false;
     setError('');
     setReady(false);
@@ -174,22 +192,21 @@ export default function CameraCapture({ onClose, onCapture }) {
           <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 18 }}>
             <button type="button" className="btn btn-primary" onClick={() => setAttempt((a) => a + 1)}>重新授权</button>
             <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
-              使用系统相机
-              <input
-                type="file"
-                accept="image/*,video/*"
-                capture="environment"
-                hidden
-                onChange={(e) => {
-                  const file = e.target.files && e.target.files[0];
-                  e.target.value = '';
-                  if (!file) return;
-                  onCapture({ type: 'file', file });
-                  onClose();
-                }}
-              />
+              系统相机拍照
+              <input type="file" accept="image/*" capture="environment" hidden onChange={pickSystemFile} />
+            </label>
+            <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+              系统相机录像
+              <input type="file" accept="video/*" capture="camcorder" hidden onChange={pickSystemFile} />
+            </label>
+            <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+              从相册选择
+              <input type="file" accept="image/*,video/*" hidden onChange={pickSystemFile} />
             </label>
             <button type="button" className="btn-text" style={{ color: '#fff' }} onClick={onClose}>取消</button>
+          </div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 12, lineHeight: 1.7 }}>
+            若「系统相机」拍完没有返回文件（App 未实现拍照回调），请先用手机自带相机拍好，再点「从相册选择」上传。
           </div>
         </div>
       ) : (

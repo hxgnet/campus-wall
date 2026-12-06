@@ -138,6 +138,7 @@ export default function CreatePost() {
       if (file) {
         const normalized = await normalizeMediaFile(file);
         const res = await api.uploadMedia([normalized]);
+        if (!res.files || !res.files.length) throw new Error('服务器没有收到文件，请重试');
         setMedia((prev) => [...prev, { ...res.files[0], serverOnly: true }]);
       } else if (type === 'image') {
         const saved = await upload(photoBlob, `camera-${stamp}.jpg`, 'image/jpeg');

@@ -40,10 +40,21 @@ export default function App() {
       const m = html.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
       const remote = m ? m[1] : null;
       const current = window.__APP_VERSION__;
-      if (remote && current && remote !== current) {
-        // 有新版本，直接重载（不弹确认，避免用户在 App 里漏掉）
-        window.location.reload();
-      }
+      if (!remote || !current || remote === current) return;
+      // 拍照 / 录像 / 录音 / 选文件或正在输入时绝不清空页面：
+      // 否则从系统相机返回的瞬间触发刷新，会把刚拍好的文件直接丢掉。
+      if (window.__appBusy) return;
+      const p = window.location.pathname;
+      if (p === '/create' || p === '/login' || p === '/apply' || p.startsWith('/messages') || p.startsWith('/groups')) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+      // 两分钟内最多自动刷新一次，避免版本号异常时反复刷新
+      try {
+        const last = Number(sessionStorage.getItem('__last_auto_reload__') || 0);
+        if (Date.now() - last < 120000) return;
+        sessionStorage.setItem('__last_auto_reload__', String(Date.now()));
+      } catch { /* sessionStorage 不可用时忽略 */ }
+      window.location.reload();
     } catch { /* 忽略网络异常 */ }
   };
 

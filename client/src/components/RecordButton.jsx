@@ -41,6 +41,13 @@ export default function RecordButton({ onRecorded, disabled }) {
     if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
   }, []);
 
+  useEffect(() => {
+    if (!recording) return undefined;
+    // 录音期间标记忙，避免页面被版本检测刷新而导致录音丢失
+    window.__appBusy = (window.__appBusy || 0) + 1;
+    return () => { window.__appBusy = Math.max(0, (window.__appBusy || 1) - 1); };
+  }, [recording]);
+
   const start = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setShowPerm(true);
@@ -126,7 +133,7 @@ export default function RecordButton({ onRecorded, disabled }) {
               <div className="modal-title">需要麦克风权限</div>
               <p style={{ fontSize: 13, color: 'var(--text-light)', lineHeight: 1.7, margin: '10px 0 14px' }}>
                 还没有获得录音权限。请点击「重新授权」并在弹窗中选择允许；<br />
-                如果一直没有弹出授权提示，请到手机设置 → 应用 → 本应用 → 权限中开启麦克风。
+                如果一直没有弹出授权提示，说明 App（WebIntoApp 打包的安装包）没有开启麦克风权限：请到手机设置 → 应用 → 本应用 → 权限中开启麦克风，并在打包平台的应用设置里勾选摄像头 / 麦克风权限后重新生成安装包。
               </p>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-primary" onClick={() => { setShowPerm(false); start(); }}>重新授权</button>
