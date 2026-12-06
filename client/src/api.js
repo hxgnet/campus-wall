@@ -277,6 +277,7 @@ export const api = {
 
   // Groups（群聊）
   getGroups: () => request('/groups'),
+  searchGroups: (q) => request(`/groups/search?q=${encodeURIComponent(q)}`),
   createGroup: (name, memberUids = []) =>
     request('/groups', { method: 'POST', body: JSON.stringify({ name, memberUids }) }),
   getGroup: (id) => request(`/groups/${id}`),

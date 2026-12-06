@@ -751,6 +751,25 @@ module.exports.register = function register(ctx) {
     res.json({ id: groupId });
   });
 
+  // 搜索群聊（按群名称），用于搜索页发现更多群
+  router.get('/groups/search', auth, async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    if (!q) return res.json([]);
+    const list = await db.prepare(
+      `SELECT g.id, g.name, g.avatar, g.owner_uid, g.created_at,
+              (SELECT COUNT(*) FROM chat_group_members cm2
+                 JOIN users u2 ON u2.uid = cm2.user_uid
+                 WHERE cm2.group_id = g.id) AS member_count,
+              EXISTS(SELECT 1 FROM chat_group_members m
+                     WHERE m.group_id = g.id AND m.user_uid = ?) AS is_member
+       FROM chat_groups g
+       WHERE g.is_all = FALSE AND g.name ILIKE ?
+       ORDER BY (g.name ILIKE ?) DESC, member_count DESC, g.id DESC
+       LIMIT 30`
+    ).all(req.user.uid, `%${q}%`, `${q}%`);
+    res.json(list);
+  });
+
   router.get('/groups/:id', auth, async (req, res) => {
     const group = await db.prepare(
       `SELECT id, name, avatar, is_all, owner_uid, created_at FROM chat_groups WHERE id = ?`
