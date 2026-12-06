@@ -3211,3 +3211,89 @@ table {
 }
 .action-sheet button:active { background: var(--bg); }
 .action-sheet button.cancel { color: var(--text-light); font-weight: 600; }
+
+/* ---------- 钱包充值 / 赞赏码 ---------- */
+.wallet-recharge {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+}
+.wallet-recharge-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.recharge-ratio {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.wallet-recharge-body {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.reward-qr-btn {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+.reward-qr-btn img {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.reward-qr-btn span { font-size: 11px; color: var(--text-light); }
+.wallet-recharge-tips { font-size: 13px; line-height: 1.65; color: var(--text); }
+.wallet-recharge-tips p { margin: 0 0 6px; }
+.uid-copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+}
+.uid-copy-row button {
+  flex-shrink: 0;
+  border: 1px solid var(--primary);
+  background: transparent;
+  color: var(--primary);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.qr-modal { text-align: center; }
+.qr-modal-img {
+  width: min(72vw, 300px);
+  height: auto;
+  margin: 8px auto;
+  display: block;
+  border-radius: 12px;
+}
+.qr-modal-tip { margin: 8px 0 14px; font-size: 14px; }
+@media (max-width: 420px) {
+  .wallet-recharge-body { flex-direction: column; align-items: center; }
+  .wallet-recharge-tips { width: 100%; }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
 
 const TYPE_LABEL = {
@@ -13,7 +14,10 @@ const TYPE_LABEL = {
 
 export default function Wallet() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const uid = user?.uid || '';
   const [data, setData] = useState({ coins: 0, logs: [], sent: [], received: [] });
+  const [showReward, setShowReward] = useState(false);
   // 支付密码
   const [paySet, setPaySet] = useState(null);
   const [showPay, setShowPay] = useState(false);
@@ -25,6 +29,16 @@ export default function Wallet() {
   useEffect(() => {
     api.getPayPasswordStatus().then((r) => setPaySet(!!r.set)).catch(() => setPaySet(false));
   }, []);
+
+  const copyUid = async () => {
+    if (!uid) return;
+    try {
+      await navigator.clipboard.writeText(uid);
+      alert('UID 已复制，赞赏时请粘贴到留言中');
+    } catch {
+      window.prompt('请复制你的 UID，赞赏时填写到留言中', uid);
+    }
+  };
 
   const submitPay = async (e) => {
     e.preventDefault();
@@ -79,7 +93,33 @@ export default function Wallet() {
         <div className="wallet-hero">
           <div className="wallet-label">我的鹏币</div>
           <div className="wallet-amount">🪙 {data.coins ?? 0}</div>
-          <div className="wallet-sub">鹏币由超级管理员发放，可用于群聊红包、同学转账与购买表情包</div>
+          <div className="wallet-sub">鹏币可用于群聊红包、同学转账与购买表情包，可通过下方赞赏码充值</div>
+        </div>
+
+        <div className="wallet-recharge">
+          <div className="wallet-recharge-head">
+            <div>
+              <strong>充值鹏币</strong>
+              <div className="wallet-pay-status">扫码赞赏后由管理员核对发放</div>
+            </div>
+            <span className="recharge-ratio">1 元 = 100 鹏币</span>
+          </div>
+          <div className="wallet-recharge-body">
+            <button type="button" className="reward-qr-btn" onClick={() => setShowReward(true)}>
+              <img src="/reward-qr.png" alt="鹏币充值赞赏码" />
+              <span>点击放大</span>
+            </button>
+            <div className="wallet-recharge-tips">
+              <p>1. 使用微信 / 支付宝扫码，赞赏对应金额。</p>
+              <p>2. <strong>赞赏留言必须填写你的 UID</strong>，否则无法发放鹏币。</p>
+              <div className="uid-copy-row">
+                <span>我的 UID：<b>{uid || '未登录'}</b></span>
+                <button type="button" onClick={copyUid} disabled={!uid}>复制</button>
+              </div>
+              <p>3. 兑换比例 <strong>100 鹏币 = 1 元</strong>，例如赞赏 5 元发放 500 鹏币。</p>
+              <p>4. 管理员核对留言与金额后发放，可在下方资金记录查看。</p>
+            </div>
+          </div>
         </div>
 
         <div className="wallet-pay-card">
@@ -120,6 +160,23 @@ export default function Wallet() {
 
         <button className="btn btn-secondary" style={{ marginTop: 16 }} onClick={() => navigate(-1)}>返回</button>
       </div>
+
+      {showReward && (
+        <Portal>
+          <div className="modal-overlay" onClick={() => setShowReward(false)}>
+            <div className="modal-card qr-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-title">充值鹏币</div>
+              <div className="modal-sub">1 元 = 100 鹏币 · 赞赏留言请填写 UID</div>
+              <img src="/reward-qr.png" alt="鹏币充值赞赏码" className="qr-modal-img" />
+              <div className="qr-modal-tip">我的 UID：<b>{uid || '未登录'}</b></div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={copyUid} disabled={!uid}>复制 UID</button>
+                <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setShowReward(false)}>关闭</button>
+              </div>
+            </div>
+          </div>
+        </Portal>
+      )}
 
       {showPay && (
         <Portal><div className="modal-overlay" onClick={() => setShowPay(false)}>
