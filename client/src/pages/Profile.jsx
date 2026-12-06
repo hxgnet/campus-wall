@@ -6,6 +6,7 @@ import PostCard from '../components/PostCard.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 import Portal from '../components/Portal.jsx';
+import AgreementModal from '../components/AgreementModal.jsx';
 
 const PRIVATE_FIELDS = [
   { key: 'real_name', label: '真实姓名' },
@@ -42,6 +43,7 @@ export default function Profile() {
   const [gradeSetByAdmin, setGradeSetByAdmin] = useState(false);
   const [coins, setCoins] = useState(null);
   const [showTransfer, setShowTransfer] = useState(false);
+  const [showAgreement, setShowAgreement] = useState(false);
   const [transferTo, setTransferTo] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
   const [transferNote, setTransferNote] = useState('');
@@ -486,6 +488,10 @@ export default function Profile() {
                 <label className="form-label">支付密码</label>
                 <input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6 位数字，可在钱包设置" />
               </div>
+              <p className="legal-notice" style={{ textAlign: 'left' }}>
+                鹏币不可提现，转错账号或产生纠纷由双方协商解决。确认转账即同意
+                <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
+              </p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)}>取消</button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>确认转账</button>
@@ -520,6 +526,8 @@ export default function Profile() {
           </div>
         </div></Portal>
       )}
+
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
   );
 }

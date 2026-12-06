@@ -6,6 +6,7 @@ import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
+import AgreementModal from '../components/AgreementModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 export default function Messages() {
@@ -21,6 +22,7 @@ export default function Messages() {
   const [reason, setReason] = useState('');
   const [actionMsg, setActionMsg] = useState(null);
   const [quoteMsg, setQuoteMsg] = useState(null);
+  const [showAgreement, setShowAgreement] = useState(false);
   const bottomRef = useRef(null);
 
   // 私信内容本地缓存：再次进入直接显示上次消息，后台静默补拉
@@ -263,6 +265,10 @@ export default function Messages() {
             {uploading ? '上传中...' : '发送'}
           </button>
         </form>
+        <p className="chat-legal">
+          聊天请遵守社区公约，禁止骚扰、诈骗、侵权或泄露隐私 ·
+          <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>用户协议</button>
+        </p>
 
         {showSticker && (
           <StickerPicker
@@ -271,6 +277,8 @@ export default function Messages() {
           />
         )}
       </div>
+
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
 
       {actionMsg && (
         <Portal>

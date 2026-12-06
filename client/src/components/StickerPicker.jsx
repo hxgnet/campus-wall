@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Portal from './Portal.jsx';
+import AgreementModal from './AgreementModal.jsx';
 
 const priceText = (p) => (Number(p) > 0 ? `${p} 鹏币` : '免费');
 const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
@@ -25,6 +26,8 @@ export default function StickerPicker({ onPick, onClose }) {
   const [packPrice, setPackPrice] = useState('0');
   const [selectedIds, setSelectedIds] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  const [rightsAgreed, setRightsAgreed] = useState(false);
+  const [showAgreement, setShowAgreement] = useState(false);
 
   const loadMine = async () => {
     const [own, packs] = await Promise.all([api.getStickers(), api.getMyStickerPacks()]);
@@ -143,6 +146,7 @@ export default function StickerPicker({ onPick, onClose }) {
     setPackName('');
     setPackPrice('0');
     setSelectedIds([]);
+    setRightsAgreed(false);
   };
 
   const submitPack = async (e) => {
@@ -151,6 +155,7 @@ export default function StickerPicker({ onPick, onClose }) {
     const price = Number(packPrice);
     if (!name) { alert('请填写表情包名称'); return; }
     if (selectedIds.length === 0) { alert('请从「我的表情包」中选择要投稿的表情'); return; }
+    if (!rightsAgreed) { alert('请先确认你拥有这些表情的版权或授权，并同意《用户协议与免责声明》'); return; }
     if (!Number.isInteger(price) || price < 0 || price > 10000) { alert('价格需为 0-10000 的整数'); return; }
     setSubmitting(true);
     try {
@@ -332,9 +337,16 @@ export default function StickerPicker({ onPick, onClose }) {
                   )}
                 </div>
                 <p className="anon-hint">投稿后需管理员审核，通过后才会出现在表情包库；被其他用户保存可获得所设价格的鹏币。</p>
+                <label className="anon-toggle" style={{ alignItems: 'flex-start', marginTop: 8 }}>
+                  <input type="checkbox" checked={rightsAgreed} onChange={(e) => setRightsAgreed(e.target.checked)} style={{ marginTop: 3 }} />
+                  <span style={{ fontSize: 12, lineHeight: 1.6 }}>
+                    我确认拥有这些表情的版权或合法授权，内容不侵权、不违规，并已阅读同意
+                    <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
+                  </span>
+                </label>
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
                   <button type="button" className="btn btn-secondary" onClick={closeUpload} disabled={submitting}>取消</button>
-                  <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  <button type="submit" className="btn btn-primary" disabled={submitting || !rightsAgreed}>
                     {submitting ? '提交中...' : '提交审核'}
                   </button>
                 </div>
@@ -343,6 +355,7 @@ export default function StickerPicker({ onPick, onClose }) {
           </div>
         </Portal>
       )}
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
   );
 }

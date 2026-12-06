@@ -4,6 +4,7 @@ import { api, EMOJIS } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import CameraCapture from '../components/CameraCapture.jsx';
 import RecordButton from '../components/RecordButton.jsx';
+import AgreementModal from '../components/AgreementModal.jsx';
 
 function kindOf(mime) {
   if (/^image\//.test(mime)) return 'image';
@@ -84,6 +85,7 @@ export default function CreatePost() {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const [showAgreement, setShowAgreement] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [mentionList, setMentionList] = useState([]);
   const [mentionPos, setMentionPos] = useState(null);
@@ -348,11 +350,17 @@ export default function CreatePost() {
 
           <button type="submit" className="btn btn-primary btn-block" disabled={loading || uploading}>{loading ? '发布中...' : uploading ? '媒体上传中...' : '发布帖子'}</button>
           <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>发布后需管理员审核通过才会显示</p>
+          <p className="legal-notice">
+            发布即表示你已阅读并同意
+            <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
+            ，请勿发布违法、侵权、骚扰或泄露他人隐私的内容。
+          </p>
         </form>
       </div>
       {showCamera && (
         <CameraCapture onClose={() => setShowCamera(false)} onCapture={handleCapture} />
       )}
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
   );
 }

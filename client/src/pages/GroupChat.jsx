@@ -6,6 +6,7 @@ import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
+import AgreementModal from '../components/AgreementModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 export default function GroupChat() {
@@ -23,6 +24,7 @@ export default function GroupChat() {
   const [packetPwd, setPacketPwd] = useState('');
   const [actionMsg, setActionMsg] = useState(null);
   const [quoteMsg, setQuoteMsg] = useState(null);
+  const [showAgreement, setShowAgreement] = useState(false);
   const [coins, setCoins] = useState(null);
   const [error, setError] = useState('');
   const bottomRef = useRef(null);
@@ -296,6 +298,10 @@ export default function GroupChat() {
             {uploading ? '上传中...' : '发送'}
           </button>
         </form>
+        <p className="chat-legal">
+          聊天请遵守社区公约，禁止骚扰、诈骗、侵权或泄露隐私 ·
+          <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>用户协议</button>
+        </p>
 
         {showSticker && (
           <StickerPicker
@@ -328,6 +334,10 @@ export default function GroupChat() {
                 <label className="form-label">支付密码</label>
                 <input className="form-input" type="password" inputMode="numeric" maxLength={6} value={packetPwd} onChange={(e) => setPacketPwd(e.target.value.replace(/\D/g, ''))} placeholder="6 位数字，可在钱包设置" />
               </div>
+              <p className="legal-notice" style={{ textAlign: 'left' }}>
+                鹏币不可提现；红包发出后由群成员抢取，纠纷由双方协商。发送即同意
+                <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
+              </p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowPacket(false)}>取消</button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>塞进红包</button>
@@ -336,6 +346,8 @@ export default function GroupChat() {
           </div>
         </div></Portal>
       )}
+
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
 
       {actionMsg && (
         <Portal>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
+import AgreementModal from '../components/AgreementModal.jsx';
 
 const TYPE_LABEL = {
   admin_grant: '超管发放',
@@ -18,6 +19,7 @@ export default function Wallet() {
   const uid = user?.uid || '';
   const [data, setData] = useState({ coins: 0, logs: [], sent: [], received: [] });
   const [showReward, setShowReward] = useState(false);
+  const [showAgreement, setShowAgreement] = useState(false);
   // 支付密码
   const [paySet, setPaySet] = useState(null);
   const [showPay, setShowPay] = useState(false);
@@ -118,6 +120,11 @@ export default function Wallet() {
               </div>
               <p>3. 兑换比例 <strong>100 鹏币 = 1 元</strong>，例如赞赏 5 元发放 500 鹏币。</p>
               <p>4. 鹏币将在 <strong>4 个工作日内</strong>发放，可在下方资金记录查看。</p>
+              <p className="legal-notice" style={{ textAlign: 'left' }}>
+                赞赏前请阅读
+                <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
+                ，赞赏行为视为同意相关条款；鹏币不可提现。
+              </p>
               <div className="recharge-help">
                 <span>忘记填写 UID？</span>
                 <button type="button" onClick={() => navigate('/about')}>去校园介绍找客服</button>
@@ -165,6 +172,8 @@ export default function Wallet() {
 
         <button className="btn btn-secondary" style={{ marginTop: 16 }} onClick={() => navigate(-1)}>返回</button>
       </div>
+
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
 
       {showReward && (
         <Portal>

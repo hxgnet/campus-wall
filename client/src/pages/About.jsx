@@ -1,4 +1,8 @@
+import { useState } from 'react';
+import AgreementModal from '../components/AgreementModal.jsx';
+
 export default function About() {
+  const [showAgreement, setShowAgreement] = useState(false);
   return (
     <div className="page">
       <div className="container">
@@ -101,6 +105,12 @@ export default function About() {
               <li>遇到问题可发送邮件至 hx_gnet@qq.com，或通过下方在线客服反馈。</li>
             </ul>
           </div>
+
+          <div className="about-section">
+            <h3>用户协议与免责声明</h3>
+            <p>注册、发帖、私信、转账、红包、充值及表情包投稿等操作均需遵守平台规则。用户之间的交易、转账与线下见面请自行判断风险，平台不提供担保。</p>
+            <button type="button" className="btn btn-secondary" style={{ marginTop: 8 }} onClick={() => setShowAgreement(true)}>查看完整协议</button>
+          </div>
         </div>
 
         <div className="about-contact-card">
@@ -146,6 +156,7 @@ export default function About() {
           <div className="footer-copy">弘扬大鹏精神：志趣高远 · 精神豪迈 · 追求自由 · 超越自我</div>
         </div>
       </div>
+      <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
   );
 }
