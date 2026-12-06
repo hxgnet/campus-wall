@@ -79,11 +79,28 @@ export default function StickerPicker({ onPick, onClose }) {
   };
 
   const pickFiles = (e) => {
-    const files = Array.from(e.target.files || []).slice(0, 12);
+    const incoming = Array.from(e.target.files || []);
     e.target.value = '';
-    previewsRef.current.forEach((u) => URL.revokeObjectURL(u));
-    previewsRef.current = files.map((f) => URL.createObjectURL(f));
-    setPackFiles(files);
+    if (!incoming.length) return;
+    // 追加而不是覆盖：部分 WebView 一次只能选一张，需要多次选择累积
+    const merged = [...packFiles];
+    const previews = [...previewsRef.current];
+    for (const f of incoming) {
+      if (merged.length >= 12) break;
+      const dup = merged.some((m) => m.name === f.name && m.size === f.size && m.lastModified === f.lastModified);
+      if (dup) continue;
+      merged.push(f);
+      previews.push(URL.createObjectURL(f));
+    }
+    previewsRef.current = previews;
+    setPackFiles(merged);
+  };
+
+  const removeFile = (index) => {
+    const url = previewsRef.current[index];
+    if (url) URL.revokeObjectURL(url);
+    previewsRef.current = previewsRef.current.filter((_, i) => i !== index);
+    setPackFiles(packFiles.filter((_, i) => i !== index));
   };
 
   const closeUpload = () => {
@@ -268,14 +285,15 @@ export default function StickerPicker({ onPick, onClose }) {
                 <div className="form-group">
                   <label className="form-label">表情包图片（最多 12 张，建议 GIF）</label>
                   <label className="btn btn-secondary btn-block" style={{ cursor: 'pointer' }}>
-                    选择图片（已选 {packFiles.length} 张）
-                    <input type="file" accept="image/gif,image/*" multiple hidden onChange={pickFiles} />
+                    {packFiles.length >= 12 ? '已达到 12 张上限' : `添加图片（已选 ${packFiles.length}/12，可多次选择）`}
+                    <input type="file" accept="image/gif,image/*" multiple hidden onChange={pickFiles} disabled={packFiles.length >= 12} />
                   </label>
                   {packFiles.length > 0 && (
                     <div className="sticker-grid" style={{ marginTop: 8 }}>
                       {packFiles.map((f, i) => (
-                        <div key={i} className="sticker-item">
+                        <div key={`${f.name}-${f.size}-${i}`} className="sticker-item">
                           <img src={previewsRef.current[i]} alt="" />
+                          <button type="button" className="sticker-del" onClick={() => removeFile(i)}>×</button>
                         </div>
                       ))}
                     </div>
