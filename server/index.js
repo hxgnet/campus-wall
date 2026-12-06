@@ -548,68 +548,48 @@ app.post('/api/auth/migrate-password', auth, async (req, res) => {
   res.json({ token, user: { uid: row.uid, username: row.username, nickname: row.nickname, role: row.role, email: row.email || '', must_reset_password: false } });
 });
 
-// 定位登录：不需要邮箱和身份证，首次授权定位时自动建号，之后凭设备令牌直接进入。
-// 必须提供有效经纬度；定位被拒绝或获取失败一律不允许登录/注册。
-app.post('/api/auth/location-login', async (req, res) => {
-  const { device_token, latitude, longitude, nickname } = req.body || {};
+// 定位注册：定位仅用于注册，不提供定位登录。
+// 必须授权并成功获取定位，且必须设置用户名和密码；注册后只能用用户名登录。
+app.post('/api/auth/location-register', async (req, res) => {
+  const { username, password, nickname, latitude, longitude } = req.body || {};
+  const finalUsername = String(username || '').trim();
+  if (finalUsername.length < 3 || finalUsername.length > 20) {
+    return res.status(400).json({ error: '用户名需3-20位' });
+  }
+  if (!password || String(password).length < 6) {
+    return res.status(400).json({ error: '密码至少6位' });
+  }
   const lat = latitude == null || latitude === '' ? NaN : Number(latitude);
   const lng = longitude == null || longitude === '' ? NaN : Number(longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    return res.status(400).json({ error: '定位登录必须授权并成功获取定位' });
+    return res.status(400).json({ error: '定位注册必须授权并成功获取定位' });
+  }
+  if (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername)) {
+    return res.status(400).json({ error: '用户名已被注册' });
   }
 
-  const tokenPlain = String(device_token || '').trim();
-  if (tokenPlain) {
-    const existing = await db.prepare(
-      `SELECT * FROM users WHERE location_token_hash = ? AND is_location_account = TRUE`
-    ).get(sha256Hex(tokenPlain));
-    if (existing) {
-      if (existing.banned) {
-        return res.status(403).json({ error: existing.banned_reason ? `账号已被封禁：${existing.banned_reason}` : '账号已被封禁' });
-      }
-      await db.prepare(`UPDATE users SET latitude = ?, longitude = ? WHERE id = ?`).run(lat, lng, existing.id);
-      const token = signAppToken(existing);
-      return res.json({
-        token,
-        device_token: tokenPlain,
-        user: {
-          uid: existing.uid, username: existing.username, nickname: existing.nickname,
-          role: existing.role, email: '', is_location_account: true,
-        },
-      });
-    }
-  }
-
-  // 首次定位登录：创建无邮箱、无实名的定位账号
-  const newDeviceToken = crypto.randomBytes(24).toString('hex');
-  let finalUsername = '';
-  do {
-    finalUsername = `dw${crypto.randomInt(100000, 999999)}`;
-  } while (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername));
-  const finalNickname = String(nickname || '').trim().slice(0, 20) || `同学${crypto.randomInt(1000, 9999)}`;
+  const finalNickname = String(nickname || '').trim().slice(0, 20) || finalUsername;
   const uid = genUid();
-  const passwordHash = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
+  const passwordHash = await bcrypt.hash(String(password), 10);
   await db.prepare(
-    `INSERT INTO users (username, password_hash, nickname, uid, email, latitude, longitude,
-       is_location_account, location_token_hash, agreed_at)
-     VALUES (?, ?, ?, ?, '', ?, ?, TRUE, ?, ${NOW_TEXT})`
-  ).run(finalUsername, passwordHash, finalNickname, uid, lat, lng, sha256Hex(newDeviceToken));
+    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, latitude, longitude,
+       is_location_account, agreed_at)
+     VALUES (?, ?, ?, ?, ?, '', ?, ?, TRUE, ${NOW_TEXT})`
+  ).run(finalUsername, passwordHash, encryptPassword(String(password)), finalNickname, uid, lat, lng);
   try {
     await db.prepare(
       `INSERT INTO chat_group_members (group_id, user_uid, role)
        SELECT id, ?, 'member' FROM chat_groups WHERE is_all = TRUE ON CONFLICT DO NOTHING`
     ).run(uid);
   } catch (e) {
-    console.error('[location-login] 加入全体群聊失败:', e.message);
+    console.error('[location-register] 加入全体群聊失败:', e.message);
   }
-  const row = await db.prepare(`SELECT * FROM users WHERE uid = ?`).get(uid);
-  const token = signAppToken(row);
+  const token = signAppToken({ uid, username: finalUsername, nickname: finalNickname, role: 'user' });
   res.json({
     token,
-    device_token: newDeviceToken,
     user: {
-      uid: row.uid, username: row.username, nickname: row.nickname,
-      role: row.role, email: '', is_location_account: true,
+      uid, username: finalUsername, nickname: finalNickname,
+      role: 'user', email: '', is_location_account: true,
     },
   });
 });

@@ -6,7 +6,6 @@ const AuthContext = createContext(null);
 
 const TOKEN_KEY = 'token';
 const USER_KEY = 'user_info';
-const DEVICE_KEY = 'location_device_token';
 
 // 从本地缓存恢复用户：APP 重启后先立即渲染缓存，不依赖网络，避免「每次进都要重新登录」的观感
 function readCachedUser() {
@@ -104,11 +103,9 @@ export function AuthProvider({ children }) {
     return res.user;
   };
 
-  // 定位登录：不依赖邮箱和身份证；设备令牌用于下次免注册直接进入
-  const locationLogin = async ({ latitude, longitude, nickname }) => {
-    const deviceToken = localStorage.getItem(DEVICE_KEY) || '';
-    const res = await api.locationLogin({ deviceToken, latitude, longitude, nickname });
-    if (res.device_token) localStorage.setItem(DEVICE_KEY, res.device_token);
+  // 定位注册：定位仅用于注册，账号使用用户名+密码，之后只能用用户名登录
+  const registerLocation = async (payload) => {
+    const res = await api.registerLocation(payload);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
     clearQueryCache();
@@ -139,7 +136,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, registerIdentity, locationLogin, migratePassword, logout, deleteAccount, updateUser, refreshUser, loading }}>
+    <AuthContext.Provider value={{ user, login, register, registerIdentity, registerLocation, migratePassword, logout, deleteAccount, updateUser, refreshUser, loading }}>
       {children}
     </AuthContext.Provider>
   );

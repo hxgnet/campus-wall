@@ -16,7 +16,7 @@ const AGREEMENT_TEXT = `《鹏山校园墙用户协议》
 
 export default function Login() {
   const [mode, setMode] = useState('login');
-  const [regMode, setRegMode] = useState('email'); // 注册子模式：邮箱注册 / 实名注册
+  const [regMode, setRegMode] = useState('email'); // 注册子模式：邮箱 / 实名 / 定位
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -24,8 +24,7 @@ export default function Login() {
   const [agreement, setAgreement] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [locating, setLocating] = useState(false);
-  const { login, register, registerIdentity, locationLogin: signInByLocation } = useAuth();
+  const { login, register, registerIdentity, registerLocation } = useAuth();
   const navigate = useNavigate();
 
   const getGeo = () => new Promise((resolve, reject) => {
@@ -37,21 +36,29 @@ export default function Login() {
     );
   });
 
-  // 定位登录/注册：必须先授权并成功获取定位，无需邮箱和身份证
-  const handleLocationLogin = async () => {
-    setLocating(true);
+  // 定位注册：必须先授权定位，且必须设置用户名和密码；注册后只能用用户名登录
+  const submitLocation = async (e) => {
+    e.preventDefault();
+    if (!agreement) { alert('请先阅读并同意《用户协议》'); return; }
+    const u = username.trim();
+    if (u.length < 3 || u.length > 20) { alert('用户名需 3-20 位'); return; }
+    if (password.length < 6) { alert('密码至少 6 位'); return; }
+    setLoading(true);
     try {
       const geo = await getGeo();
-      await signInByLocation({ ...geo, nickname: nickname.trim() });
+      await registerLocation({
+        username: u, password, nickname: nickname.trim(),
+        latitude: geo.latitude, longitude: geo.longitude,
+      });
       navigate('/');
     } catch (err) {
       if (err && (err.code === 1 || err.code === 2 || err.code === 3)) {
-        alert('定位登录必须授权并获取定位：请在系统设置中允许本应用获取位置后重试');
+        alert('定位注册必须授权并获取定位：请在系统设置中允许本应用获取位置后重试');
       } else {
-        alert(err.message || '定位登录失败，请稍后重试');
+        alert(err.message || '定位注册失败，请稍后重试');
       }
     } finally {
-      setLocating(false);
+      setLoading(false);
     }
   };
 
@@ -135,11 +142,37 @@ export default function Login() {
           </div>
           {mode === 'register' && (
             <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
-              <button className={`cat-tab ${regMode === 'email' ? 'active' : ''}`} onClick={() => setRegMode('email')}>📧 邮箱注册</button>
-              <button className={`cat-tab ${regMode === 'identity' ? 'active' : ''}`} onClick={() => setRegMode('identity')}>🪪 实名注册</button>
+              <button className={`cat-tab ${regMode === 'email' ? 'active' : ''}`} onClick={() => setRegMode('email')}>📧 邮箱</button>
+              <button className={`cat-tab ${regMode === 'identity' ? 'active' : ''}`} onClick={() => setRegMode('identity')}>🪪 实名</button>
+              <button className={`cat-tab ${regMode === 'location' ? 'active' : ''}`} onClick={() => setRegMode('location')}>📍 定位</button>
             </div>
           )}
-          {mode === 'register' && regMode === 'identity' ? (
+          {mode === 'register' && regMode === 'location' ? (
+            <form onSubmit={submitLocation}>
+              <div className="form-group">
+                <input className="form-input" placeholder="用户名（3-20 位，将作为登录账号）" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+              </div>
+              <div className="form-group">
+                <input className="form-input" placeholder="昵称（选填）" value={nickname} onChange={(e) => setNickname(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <input className="form-input" type="password" placeholder="密码（至少 6 位）" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+              </div>
+              <label className="anon-toggle" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
+                <input type="checkbox" checked={agreement} onChange={(e) => setAgreement(e.target.checked)} style={{ marginTop: 3 }} />
+                <span style={{ fontSize: 13, lineHeight: 1.5 }}>
+                  我已阅读并同意
+                  <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议》</button>
+                </span>
+              </label>
+              <button className="btn btn-primary btn-block" disabled={loading}>
+                {loading ? '正在获取定位...' : '📍 授权定位并注册'}
+              </button>
+              <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12, lineHeight: 1.6 }}>
+                定位仅用于注册，必须授权并成功获取；注册后请使用用户名和密码登录。
+              </p>
+            </form>
+          ) : mode === 'register' && regMode === 'identity' ? (
             <>
               <div className="form-group">
                 <input className="form-input" placeholder="用户名（3-20 位，将作为登录账号）" value={username} onChange={(e) => setUsername(e.target.value)} />
@@ -194,17 +227,7 @@ export default function Login() {
               </button>
             </form>
           )}
-          {mode === 'login' && (
-            <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px dashed var(--border)' }}>
-              <div style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginBottom: 10, lineHeight: 1.6 }}>
-                没有账号？授权定位即可直接进入，无需邮箱和身份证
-              </div>
-              <button type="button" className="btn btn-secondary btn-block" onClick={handleLocationLogin} disabled={locating}>
-                {locating ? '正在获取定位...' : '📍 定位登录 / 定位注册'}
-              </button>
-            </div>
-          )}
-          {!(mode === 'register' && regMode === 'identity') && (
+          {!(mode === 'register' && (regMode === 'identity' || regMode === 'location')) && (
             <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>
               {mode === 'register'
                 ? '邮箱将作为登录账号，用户名可不填'

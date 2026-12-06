@@ -81,11 +81,11 @@ export const api = {
     }),
   login: (email, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  // 定位登录：无需邮箱/身份证，必须先成功获取定位；首次调用会自动创建设备账号
-  locationLogin: ({ deviceToken, latitude, longitude, nickname }) =>
-    request('/auth/location-login', {
+  // 定位注册：仅注册使用，必须授权定位；必须设置用户名和密码，之后只能用用户名登录
+  registerLocation: ({ username, password, nickname, latitude, longitude }) =>
+    request('/auth/location-register', {
       method: 'POST',
-      body: JSON.stringify({ device_token: deviceToken, latitude, longitude, nickname }),
+      body: JSON.stringify({ username, password, nickname, latitude, longitude }),
     }),
   // 身份证实名注册（无邮箱用户）：交叉校验通过后建号，只能用用户名登录
   registerIdentity: (payload) =>

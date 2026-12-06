@@ -2612,3 +2612,106 @@ body.dark .bottom-nav {
 body.dark .site-footer { background: rgba(20, 29, 38, 0.6); border-top-color: rgba(255, 255, 255, 0.08); }
 body.dark .feed-toolbar { background: rgba(14, 22, 33, 0.62); }
 body.dark .modal-overlay { background: rgba(0, 0, 0, 0.5); }
+
+/* ================================================================
+   过渡动画：页面、卡片、弹窗、聊天与交互反馈
+   ================================================================ */
+.logo-mark img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.page { animation: pageRise 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes pageRise {
+  from { opacity: 0; transform: translateY(12px) scale(0.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.hero-card { animation: pageRise 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+
+.feed-list .post-card { animation: cardRise 0.46s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.feed-list .post-card:nth-child(2) { animation-delay: 0.035s; }
+.feed-list .post-card:nth-child(3) { animation-delay: 0.07s; }
+.feed-list .post-card:nth-child(4) { animation-delay: 0.105s; }
+.feed-list .post-card:nth-child(5) { animation-delay: 0.14s; }
+.feed-list .post-card:nth-child(n + 6) { animation-delay: 0.175s; }
+@keyframes cardRise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-overlay { animation: overlayFade 0.22s ease both; }
+@keyframes overlayFade { from { opacity: 0; } to { opacity: 1; } }
+.modal-card, .modal-box { animation: modalPop 0.34s cubic-bezier(0.18, 0.9, 0.28, 1.12) both; }
+.image-modal { animation: overlayFade 0.18s ease both; }
+.image-modal-stage img { animation: modalPop 0.3s cubic-bezier(0.18, 0.9, 0.28, 1.08) both; }
+.image-modal-nav, .image-modal-close { transition: transform 0.16s, background 0.16s; }
+.image-modal-nav:hover, .image-modal-close:hover { transform: scale(1.08); }
+.image-modal-prev:hover, .image-modal-next:hover { transform: translateY(-50%) scale(1.08); }
+@keyframes modalPop {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.chat-bubble { animation: bubbleIn 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes bubbleIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.toast { animation: toastIn 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 16px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.btn { transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease; }
+.btn:active:not(:disabled) { transform: scale(0.965); }
+.cat-tab, .sort-tab { transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+.cat-tab:active, .sort-tab:active { transform: scale(0.96); }
+.cat-tab.active, .sort-tab.active { animation: tabPop 0.22s ease; }
+@keyframes tabPop { 0% { transform: scale(0.94); } 100% { transform: scale(1); } }
+
+.bottom-nav-item, .bottom-nav-icon { transition: color 0.18s ease, transform 0.18s ease; }
+.bottom-nav-item:active .bottom-nav-icon { transform: scale(0.9); }
+.bottom-nav-primary .bottom-nav-icon { transition: transform 0.2s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.2s; }
+.bottom-nav-primary:hover .bottom-nav-icon { transform: translateY(-2px) scale(1.04); }
+.bottom-nav-primary.active .bottom-nav-icon { animation: fabPop 0.3s cubic-bezier(0.22, 0.61, 0.36, 1); }
+@keyframes fabPop { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+.post-action, .back-btn, .link-btn, .theme-toggle { transition: color 0.18s ease, background 0.18s ease, transform 0.16s ease; }
+.post-action:active { transform: scale(0.94); }
+.media-image-link img { transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), filter 0.25s; }
+.post-card:hover .media-image-link img { filter: brightness(1.03); }
+.avatar, .post-avatar { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.post-author:hover .post-avatar { transform: scale(1.06); }
+
+.search-bar, .form-input, .form-textarea, .form-select, .theme-toggle { transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, transform 0.15s; }
+.form-input:focus, .form-textarea:focus, .form-select:focus { transform: translateY(-1px); }
+
+.activity-card, .hub-item, .wallet-row { transition: transform 0.18s ease, background 0.2s ease, box-shadow 0.2s ease; }
+.activity-card:active { transform: scale(0.985); }
+
+/* 用户可关闭全部过渡动画 */
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+  }
+}

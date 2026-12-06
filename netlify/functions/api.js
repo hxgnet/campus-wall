@@ -55738,69 +55738,47 @@ var require_server = __commonJS({
       const token = signAppToken(row);
       res.json({ token, user: { uid: row.uid, username: row.username, nickname: row.nickname, role: row.role, email: row.email || "", must_reset_password: false } });
     });
-    app2.post("/api/auth/location-login", async (req, res) => {
-      const { device_token, latitude, longitude, nickname } = req.body || {};
+    app2.post("/api/auth/location-register", async (req, res) => {
+      const { username, password, nickname, latitude, longitude } = req.body || {};
+      const finalUsername = String(username || "").trim();
+      if (finalUsername.length < 3 || finalUsername.length > 20) {
+        return res.status(400).json({ error: "\u7528\u6237\u540D\u97003-20\u4F4D" });
+      }
+      if (!password || String(password).length < 6) {
+        return res.status(400).json({ error: "\u5BC6\u7801\u81F3\u5C116\u4F4D" });
+      }
       const lat = latitude == null || latitude === "" ? NaN : Number(latitude);
       const lng = longitude == null || longitude === "" ? NaN : Number(longitude);
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-        return res.status(400).json({ error: "\u5B9A\u4F4D\u767B\u5F55\u5FC5\u987B\u6388\u6743\u5E76\u6210\u529F\u83B7\u53D6\u5B9A\u4F4D" });
+        return res.status(400).json({ error: "\u5B9A\u4F4D\u6CE8\u518C\u5FC5\u987B\u6388\u6743\u5E76\u6210\u529F\u83B7\u53D6\u5B9A\u4F4D" });
       }
-      const tokenPlain = String(device_token || "").trim();
-      if (tokenPlain) {
-        const existing = await db.prepare(
-          `SELECT * FROM users WHERE location_token_hash = ? AND is_location_account = TRUE`
-        ).get(sha256Hex(tokenPlain));
-        if (existing) {
-          if (existing.banned) {
-            return res.status(403).json({ error: existing.banned_reason ? `\u8D26\u53F7\u5DF2\u88AB\u5C01\u7981\uFF1A${existing.banned_reason}` : "\u8D26\u53F7\u5DF2\u88AB\u5C01\u7981" });
-          }
-          await db.prepare(`UPDATE users SET latitude = ?, longitude = ? WHERE id = ?`).run(lat, lng, existing.id);
-          const token2 = signAppToken(existing);
-          return res.json({
-            token: token2,
-            device_token: tokenPlain,
-            user: {
-              uid: existing.uid,
-              username: existing.username,
-              nickname: existing.nickname,
-              role: existing.role,
-              email: "",
-              is_location_account: true
-            }
-          });
-        }
+      if (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername)) {
+        return res.status(400).json({ error: "\u7528\u6237\u540D\u5DF2\u88AB\u6CE8\u518C" });
       }
-      const newDeviceToken = crypto2.randomBytes(24).toString("hex");
-      let finalUsername = "";
-      do {
-        finalUsername = `dw${crypto2.randomInt(1e5, 999999)}`;
-      } while (await db.prepare(`SELECT id FROM users WHERE username = ?`).get(finalUsername));
-      const finalNickname = String(nickname || "").trim().slice(0, 20) || `\u540C\u5B66${crypto2.randomInt(1e3, 9999)}`;
+      const finalNickname = String(nickname || "").trim().slice(0, 20) || finalUsername;
       const uid = genUid();
-      const passwordHash = await bcrypt.hash(crypto2.randomBytes(16).toString("hex"), 10);
+      const passwordHash = await bcrypt.hash(String(password), 10);
       await db.prepare(
-        `INSERT INTO users (username, password_hash, nickname, uid, email, latitude, longitude,
-       is_location_account, location_token_hash, agreed_at)
-     VALUES (?, ?, ?, ?, '', ?, ?, TRUE, ?, ${NOW_TEXT})`
-      ).run(finalUsername, passwordHash, finalNickname, uid, lat, lng, sha256Hex(newDeviceToken));
+        `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, latitude, longitude,
+       is_location_account, agreed_at)
+     VALUES (?, ?, ?, ?, ?, '', ?, ?, TRUE, ${NOW_TEXT})`
+      ).run(finalUsername, passwordHash, encryptPassword(String(password)), finalNickname, uid, lat, lng);
       try {
         await db.prepare(
           `INSERT INTO chat_group_members (group_id, user_uid, role)
        SELECT id, ?, 'member' FROM chat_groups WHERE is_all = TRUE ON CONFLICT DO NOTHING`
         ).run(uid);
       } catch (e) {
-        console.error("[location-login] \u52A0\u5165\u5168\u4F53\u7FA4\u804A\u5931\u8D25:", e.message);
+        console.error("[location-register] \u52A0\u5165\u5168\u4F53\u7FA4\u804A\u5931\u8D25:", e.message);
       }
-      const row = await db.prepare(`SELECT * FROM users WHERE uid = ?`).get(uid);
-      const token = signAppToken(row);
+      const token = signAppToken({ uid, username: finalUsername, nickname: finalNickname, role: "user" });
       res.json({
         token,
-        device_token: newDeviceToken,
         user: {
-          uid: row.uid,
-          username: row.username,
-          nickname: row.nickname,
-          role: row.role,
+          uid,
+          username: finalUsername,
+          nickname: finalNickname,
+          role: "user",
           email: "",
           is_location_account: true
         }
