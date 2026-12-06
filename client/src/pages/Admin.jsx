@@ -85,6 +85,13 @@ export default function Admin() {
   const [groupDetailLoading, setGroupDetailLoading] = useState(false);
   const [groupSaving, setGroupSaving] = useState(false);
   const [groupEdit, setGroupEdit] = useState({ name: '', uid: '', avatar: '', joinApproval: false, ownerUid: '' });
+  const [groupAvatarBusy, setGroupAvatarBusy] = useState(false);
+  const [userAvatarBusy, setUserAvatarBusy] = useState(false);
+  // 超管私信查看
+  const [chatUidA, setChatUidA] = useState('');
+  const [chatUidB, setChatUidB] = useState('');
+  const [chatLog, setChatLog] = useState(null);
+  const [chatLogLoading, setChatLogLoading] = useState(false);
 
   const load = async () => {
     if (tab === 'posts') {
@@ -376,6 +383,7 @@ export default function Admin() {
         department: d.user.department || '',
         grade: d.user.grade != null ? String(d.user.grade) : '',
         nickname: d.user.nickname || '',
+        avatar: d.user.avatar || '',
         real_name: d.user.real_name || '',
         class_name: d.user.class_name || '',
         address: d.user.address || '',
@@ -467,6 +475,42 @@ export default function Admin() {
       setAdminGroups(await api.adminGetGroups(groupSearch));
     } catch (e) { alert(e.message); }
     finally { setGroupSaving(false); }
+  };
+
+  const uploadGroupAvatar = async (file) => {
+    if (!file) return;
+    setGroupAvatarBusy(true);
+    try {
+      const up = await api.uploadMedia([file]);
+      const item = up.files?.[0];
+      if (!item) throw new Error('上传失败');
+      setGroupEdit((prev) => ({ ...prev, avatar: item.url }));
+    } catch (e) { alert(e.message); }
+    finally { setGroupAvatarBusy(false); }
+  };
+
+  const uploadUserAvatar = async (file) => {
+    if (!file) return;
+    setUserAvatarBusy(true);
+    try {
+      const up = await api.uploadMedia([file]);
+      const item = up.files?.[0];
+      if (!item) throw new Error('上传失败');
+      setUserEdit((prev) => ({ ...prev, avatar: item.url }));
+    } catch (e) { alert(e.message); }
+    finally { setUserAvatarBusy(false); }
+  };
+
+  const loadChatLog = async (e) => {
+    e?.preventDefault();
+    const a = chatUidA.trim();
+    const b = chatUidB.trim();
+    if (!a || !b) { alert('请输入两个用户 UID'); return; }
+    setChatLogLoading(true);
+    setChatLog(null);
+    try { setChatLog(await api.adminMessages(a, b)); }
+    catch (err) { alert(err.message); }
+    finally { setChatLogLoading(false); }
   };
 
   const markAlertsRead = async () => {
@@ -637,6 +681,7 @@ export default function Admin() {
     try {
       await api.adminUpdateUserProfile(userDetail.user.uid, {
         nickname: userEdit.nickname,
+        avatar: userEdit.avatar || '',
         real_name: userEdit.real_name,
         class_name: userEdit.class_name,
         address: userEdit.address,
@@ -820,6 +865,7 @@ export default function Admin() {
               { k: 'deletion', l: '🗑️ 注销审批' },
               { k: 'users', l: '👥 用户管理' },
               { k: 'groups', l: '💬 群聊管理' },
+              { k: 'chatlogs', l: '🔎 私信查看' },
               { k: 'identity', l: '🪪 实名信息' },
               { k: 'coins', l: '🪙 鹏币管理' },
               { k: 'withdrawals', l: '💸 提现审核' },
@@ -1169,6 +1215,54 @@ export default function Admin() {
                 {l.detail && <div style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 4 }}>{l.detail}</div>}
               </div>
             ))}
+          </>
+        )}
+
+        {tab === 'chatlogs' && isSuper && (
+          <>
+            <form onSubmit={loadChatLog} style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+              <input
+                className="form-input"
+                style={{ flex: 1, minWidth: 130 }}
+                placeholder="用户 A 的 UID"
+                value={chatUidA}
+                onChange={(e) => setChatUidA(e.target.value)}
+              />
+              <input
+                className="form-input"
+                style={{ flex: 1, minWidth: 130 }}
+                placeholder="用户 B 的 UID"
+                value={chatUidB}
+                onChange={(e) => setChatUidB(e.target.value)}
+              />
+              <button className="btn btn-primary" type="submit" disabled={chatLogLoading}>
+                {chatLogLoading ? '查询中...' : '查看聊天记录'}
+              </button>
+            </form>
+            {chatLog === null ? (
+              <p className="muted">输入两个用户的 UID，即可查看双方完整私信记录（含撤回前的原始内容）。</p>
+            ) : chatLog.length === 0 ? (
+              <div className="empty"><div className="empty-icon">💬</div><div>两人之间暂无聊天记录</div></div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {chatLog.map((m) => {
+                  const text = m.recalled
+                    ? (m.original_content || (m.original_media ? '[图片/视频/语音/文件]' : '[消息]'))
+                    : (m.content || (m.media ? '[图片/视频/语音/文件]' : '[消息]'));
+                  return (
+                    <div key={m.id} style={{ background: 'var(--bg)', padding: '7px 9px', borderRadius: 8, fontSize: 13 }}>
+                      <div style={{ fontSize: 11, color: 'var(--text-light)' }}>
+                        {m.from_uid} → {m.to_uid} · {m.created_at}
+                        {m.recalled ? ` · 已撤回${m.recalled_at ? `（${m.recalled_at}）` : ''}` : ''}
+                      </div>
+                      <div style={m.recalled ? { color: 'var(--danger)' } : undefined}>
+                        {m.recalled ? `撤回前：${text}` : text}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </>
         )}
 
@@ -1781,6 +1875,24 @@ export default function Admin() {
 
             <div className="admin-detail-section">
               <h4>超管编辑个人资料（保存后通知用户）</h4>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0 10px' }}>
+                <span className="avatar" style={{ width: 56, height: 56, fontSize: 20 }}>
+                  {userEdit.avatar ? <img src={userEdit.avatar} alt="" /> : (userEdit.nickname || '?').slice(0, 1)}
+                </span>
+                <label className="btn btn-secondary" style={{ cursor: 'pointer', padding: '7px 12px', fontSize: 12 }}>
+                  {userAvatarBusy ? '上传中...' : '上传用户头像'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    disabled={userAvatarBusy}
+                    onChange={(e) => { uploadUserAvatar(e.target.files[0]); e.target.value = ''; }}
+                  />
+                </label>
+                {userEdit.avatar && (
+                  <button type="button" className="reply-link" onClick={() => setUserEdit({ ...userEdit, avatar: '' })}>移除</button>
+                )}
+              </div>
               <div className="admin-detail-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 {[
                   ['nickname', '昵称'],
@@ -2029,8 +2141,25 @@ export default function Admin() {
                 <input className="form-input" value={groupEdit.uid} onChange={(e) => setGroupEdit({ ...groupEdit, uid: e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 20) })} />
               </div>
               <div className="form-group">
-                <label className="form-label">群头像地址（/uploads/... 或 https://...）</label>
-                <input className="form-input" value={groupEdit.avatar} onChange={(e) => setGroupEdit({ ...groupEdit, avatar: e.target.value })} placeholder="留空则不使用头像" />
+                <label className="form-label">群头像</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span className="avatar" style={{ width: 48, height: 48, fontSize: 18 }}>
+                    {groupEdit.avatar ? <img src={groupEdit.avatar} alt="" /> : '👥'}
+                  </span>
+                  <label className="btn btn-secondary" style={{ cursor: 'pointer', padding: '7px 12px', fontSize: 12 }}>
+                    {groupAvatarBusy ? '上传中...' : '上传群头像'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      disabled={groupAvatarBusy}
+                      onChange={(e) => { uploadGroupAvatar(e.target.files[0]); e.target.value = ''; }}
+                    />
+                  </label>
+                  {groupEdit.avatar && (
+                    <button type="button" className="reply-link" onClick={() => setGroupEdit({ ...groupEdit, avatar: '' })}>移除</button>
+                  )}
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label">群主 UID</label>

@@ -1982,6 +1982,15 @@ app.put('/api/admin/users/:uid/profile', superAuth, async (req, res) => {
       params.push(req.body[f] === null ? '' : String(req.body[f]));
     }
   }
+  // 用户头像（仅接受上传地址或 http(s) 链接）
+  if (req.body.avatar !== undefined) {
+    const av = String(req.body.avatar || '').trim();
+    if (av && !av.startsWith('/uploads/') && !/^https?:\/\//.test(av)) {
+      return res.status(400).json({ error: '头像地址无效' });
+    }
+    sets.push('avatar = ?');
+    params.push(av || null);
+  }
   // 学部由管理员确认
   if (req.body.department !== undefined) {
     const dep = ['primary', 'middle'].includes(req.body.department) ? req.body.department : null;
