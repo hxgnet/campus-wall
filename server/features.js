@@ -727,6 +727,10 @@ module.exports.register = function register(ctx) {
   router.post('/groups', auth, async (req, res) => {
     const name = String(req.body.name || '').trim();
     if (name.length < 1 || name.length > 30) return res.status(400).json({ error: '群名称需 1-30 个字符' });
+    const avatar = String(req.body.avatar || '').trim();
+    if (avatar && !avatar.startsWith('/uploads/') && !/^https?:\/\//.test(avatar)) {
+      return res.status(400).json({ error: '群头像地址无效' });
+    }
     const memberUids = Array.isArray(req.body.memberUids)
       ? [...new Set(req.body.memberUids.filter((u) => typeof u === 'string' && u && u !== req.user.uid))].slice(0, 50)
       : [];
@@ -734,8 +738,8 @@ module.exports.register = function register(ctx) {
     let groupUid = null;
     await db.transaction(async (tx) => {
       const g = await tx.prepare(
-        `INSERT INTO chat_groups (name, owner_uid) VALUES (?, ?) RETURNING id`
-      ).run(name, req.user.uid);
+        `INSERT INTO chat_groups (name, owner_uid, avatar) VALUES (?, ?, ?) RETURNING id`
+      ).run(name, req.user.uid, avatar || null);
       groupId = g.lastInsertRowid;
       await tx.prepare(
         `UPDATE chat_groups
@@ -834,6 +838,22 @@ module.exports.register = function register(ctx) {
         `${req.user.nickname || req.user.uid} 申请加入群聊「${group.name}」，请到群里处理`);
     }
     res.json({ ok: true, pending: true });
+  });
+
+  // 群主修改群头像
+  router.put('/groups/:id/avatar', auth, async (req, res) => {
+    const group = await db.prepare(
+      `SELECT id, is_all, owner_uid FROM chat_groups WHERE id = ?`
+    ).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    if (group.is_all) return res.status(400).json({ error: '全体成员群聊不能修改头像' });
+    if (group.owner_uid !== req.user.uid) return res.status(403).json({ error: '只有群主可以修改群头像' });
+    const avatar = String(req.body.avatar || '').trim();
+    if (avatar && !avatar.startsWith('/uploads/') && !/^https?:\/\//.test(avatar)) {
+      return res.status(400).json({ error: '群头像地址无效' });
+    }
+    await db.prepare(`UPDATE chat_groups SET avatar = ? WHERE id = ?`).run(avatar || null, req.params.id);
+    res.json({ ok: true, avatar: avatar || null });
   });
 
   // 群主设置是否开启入群验证

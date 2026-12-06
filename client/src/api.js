@@ -278,8 +278,8 @@ export const api = {
   // Groups（群聊）
   getGroups: () => request('/groups'),
   searchGroups: (q) => request(`/groups/search?q=${encodeURIComponent(q)}`),
-  createGroup: (name, memberUids = []) =>
-    request('/groups', { method: 'POST', body: JSON.stringify({ name, memberUids }) }),
+  createGroup: (name, memberUids = [], avatar = '') =>
+    request('/groups', { method: 'POST', body: JSON.stringify({ name, memberUids, avatar }) }),
   getGroup: (id) => request(`/groups/${id}`),
   joinGroup: (id) => request(`/groups/${id}/join`, { method: 'POST' }),
   leaveGroup: (id) => request(`/groups/${id}/leave`, { method: 'POST' }),
@@ -290,6 +290,8 @@ export const api = {
   dissolveGroup: (id) => request(`/groups/${id}`, { method: 'DELETE' }),
   updateGroupSettings: (id, settings) =>
     request(`/groups/${id}/settings`, { method: 'PUT', body: JSON.stringify(settings) }),
+  updateGroupAvatar: (id, avatar) =>
+    request(`/groups/${id}/avatar`, { method: 'PUT', body: JSON.stringify({ avatar }) }),
   getGroupJoinRequests: (id) => request(`/groups/${id}/join-requests`),
   handleGroupJoinRequest: (id, uid, action) =>
     request(`/groups/${id}/join-requests/${encodeURIComponent(uid)}`, {

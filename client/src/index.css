@@ -3605,3 +3605,11 @@ table {
   border-bottom: 1px solid var(--border);
 }
 .join-request-row:last-child { border-bottom: none; }
+
+/* ---------- 群头像编辑 ---------- */
+.group-avatar-edit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}

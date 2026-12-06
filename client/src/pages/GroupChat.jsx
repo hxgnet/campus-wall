@@ -36,6 +36,7 @@ export default function GroupChat() {
   const [joinRequests, setJoinRequests] = useState([]);
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinMsg, setJoinMsg] = useState('');
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const bottomRef = useRef(null);
 
   // 群资料与历史消息走本地缓存：进入时先秒开上次内容，再后台静默刷新
@@ -234,6 +235,30 @@ export default function GroupChat() {
     finally { setMemberBusy(false); }
   };
 
+  const changeAvatar = async (file) => {
+    if (!file) return;
+    setAvatarBusy(true);
+    setMemberError('');
+    try {
+      const up = await api.uploadMedia([file]);
+      const item = up.files?.[0];
+      if (!item) throw new Error('上传失败');
+      await api.updateGroupAvatar(id, item.url);
+      await groupQuery.reload();
+    } catch (e) { setMemberError(e.message); }
+    finally { setAvatarBusy(false); }
+  };
+
+  const removeAvatar = async () => {
+    setAvatarBusy(true);
+    setMemberError('');
+    try {
+      await api.updateGroupAvatar(id, '');
+      await groupQuery.reload();
+    } catch (e) { setMemberError(e.message); }
+    finally { setAvatarBusy(false); }
+  };
+
   const handleJoinRequest = async (uid, action) => {
     setMemberBusy(true);
     setMemberError('');
@@ -271,7 +296,9 @@ export default function GroupChat() {
             <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
           </div>
           <div className="chat-header">
-            <div className="avatar">👥</div>
+            <div className="avatar">
+              {group.avatar ? <img src={group.avatar} alt="" /> : '👥'}
+            </div>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 600 }}>{group.name}</div>
               <div className="post-time">UID {group.uid} · 群聊</div>
@@ -307,7 +334,9 @@ export default function GroupChat() {
           {coins != null && <span className="coin-badge">🪙 {coins} 鹏币</span>}
         </div>
         <div className="chat-header">
-          <div className="avatar">{group?.is_all ? '🏫' : '👥'}</div>
+          <div className="avatar">
+            {group?.avatar ? <img src={group.avatar} alt="" /> : (group?.is_all ? '🏫' : '👥')}
+          </div>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>{group?.name}</div>
             <div className="post-time">{members.length} 位成员 · 群聊{group?.uid ? ` · UID ${group.uid}` : ''}</div>
@@ -495,6 +524,26 @@ export default function GroupChat() {
         <Portal><div className="modal-overlay" onClick={() => setShowMembers(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">👥 群成员（{members.length}）</div>
+            {isOwner && (
+              <div className="group-avatar-edit">
+                <span className="avatar" style={{ width: 48, height: 48, fontSize: 18 }}>
+                  {group?.avatar ? <img src={group.avatar} alt="" /> : '👥'}
+                </span>
+                <label className="btn btn-secondary" style={{ cursor: 'pointer', padding: '7px 12px', fontSize: 12 }}>
+                  {avatarBusy ? '上传中...' : '更换群头像'}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    disabled={avatarBusy}
+                    onChange={(e) => { changeAvatar(e.target.files[0]); e.target.value = ''; }}
+                  />
+                </label>
+                {group?.avatar && (
+                  <button type="button" className="reply-link" disabled={avatarBusy} onClick={removeAvatar}>移除</button>
+                )}
+              </div>
+            )}
             {memberError && <div className="form-error">{memberError}</div>}
             {isOwner && (
               <label className="group-setting-row">

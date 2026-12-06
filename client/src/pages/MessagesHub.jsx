@@ -15,6 +15,8 @@ export default function MessagesHub() {
   const [showCreate, setShowCreate] = useState(false);
   const [groupName, setGroupName] = useState('');
   const [members, setMembers] = useState('');
+  const [groupAvatar, setGroupAvatar] = useState('');
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,14 +37,28 @@ export default function MessagesHub() {
     setError('');
     try {
       const uids = members.split(/[\s,，]+/).map((s) => s.trim()).filter(Boolean);
-      const r = await api.createGroup(groupName.trim(), uids);
+      const r = await api.createGroup(groupName.trim(), uids, groupAvatar);
       setShowCreate(false);
       setGroupName('');
       setMembers('');
+      setGroupAvatar('');
       load();
       navigate(`/groups/${r.id}`);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
+  };
+
+  const uploadAvatar = async (file) => {
+    if (!file) return;
+    setAvatarBusy(true);
+    setError('');
+    try {
+      const up = await api.uploadMedia([file]);
+      const item = up.files?.[0];
+      if (!item) throw new Error('上传失败');
+      setGroupAvatar(item.url);
+    } catch (err) { setError(err.message); }
+    finally { setAvatarBusy(false); }
   };
 
   return (
@@ -59,7 +75,9 @@ export default function MessagesHub() {
           <div className="hub-list">
             {groups.map((g) => (
               <button key={g.id} className="hub-item" onClick={() => navigate(`/groups/${g.id}`)}>
-                <span className="hub-avatar">{g.is_all ? '🏫' : '👥'}</span>
+                <span className="hub-avatar">
+                  {g.avatar ? <img src={g.avatar} alt="" /> : (g.is_all ? '🏫' : '👥')}
+                </span>
                 <span className="hub-body">
                   <span className="hub-name">
                     {g.name}
@@ -110,6 +128,27 @@ export default function MessagesHub() {
               <div className="form-group">
                 <label className="form-label">群名称</label>
                 <input className="form-input" value={groupName} onChange={(e) => setGroupName(e.target.value)} maxLength={30} placeholder="例如：高三（1）班交流群" />
+              </div>
+              <div className="form-group">
+                <label className="form-label">群头像（可选）</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span className="avatar" style={{ width: 56, height: 56, fontSize: 22 }}>
+                    {groupAvatar ? <img src={groupAvatar} alt="" /> : '👥'}
+                  </span>
+                  <label className="btn btn-secondary" style={{ cursor: 'pointer', padding: '8px 14px' }}>
+                    {avatarBusy ? '上传中...' : '选择图片'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      disabled={avatarBusy}
+                      onChange={(e) => { uploadAvatar(e.target.files[0]); e.target.value = ''; }}
+                    />
+                  </label>
+                  {groupAvatar && (
+                    <button type="button" className="reply-link" onClick={() => setGroupAvatar('')}>移除</button>
+                  )}
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label">邀请成员（可选，填写用户 ID，用空格或逗号分隔）</label>
