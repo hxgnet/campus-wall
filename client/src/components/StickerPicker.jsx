@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Portal from './Portal.jsx';
 import AgreementModal from './AgreementModal.jsx';
+import { appConfirm } from './AppDialog.jsx';
 
 const priceText = (p) => (Number(p) > 0 ? `${p} 鹏币` : '免费');
 const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
@@ -72,7 +73,7 @@ export default function StickerPicker({ onPick, onClose }) {
   };
 
   const removePack = async (id) => {
-    if (!confirm('确定删除这个投稿吗？')) return;
+    if (!(await appConfirm('确定删除这个投稿吗？'))) return;
     try {
       await api.deleteStickerPack(id);
       await loadMine();

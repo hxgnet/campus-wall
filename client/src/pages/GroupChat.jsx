@@ -7,6 +7,7 @@ import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
+import { appConfirm } from '../components/AppDialog.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 export default function GroupChat() {
@@ -168,7 +169,7 @@ export default function GroupChat() {
     const tip = isOwner
       ? '确定退出该群聊吗？群主将自动转交给最早加入的成员；若无其他成员，群聊会直接解散。'
       : '确定退出该群聊吗？';
-    if (!confirm(tip)) return;
+    if (!(await appConfirm(tip))) return;
     try {
       await api.leaveGroup(id);
       navigate('/messages');
@@ -191,7 +192,7 @@ export default function GroupChat() {
   };
 
   const kick = async (uid) => {
-    if (!confirm('确定将该成员移出群聊吗？')) return;
+    if (!(await appConfirm('确定将该成员移出群聊吗？'))) return;
     setMemberBusy(true);
     setMemberError('');
     try {
@@ -202,7 +203,7 @@ export default function GroupChat() {
   };
 
   const dissolve = async () => {
-    if (!confirm('确定解散该群聊吗？解散后群聊和聊天记录将被删除，且不可恢复。')) return;
+    if (!(await appConfirm('确定解散该群聊吗？解散后群聊和聊天记录将被删除，且不可恢复。'))) return;
     try {
       await api.dissolveGroup(id);
       navigate('/messages');

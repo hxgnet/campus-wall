@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
+import { appConfirm } from './AppDialog.jsx';
 
 // 旧邮箱用户（密码还存在本地、尚未迁移到 Supabase Auth）登录后强制弹出：
 // 设置新密码 → 后端在 Supabase Auth 建号并关联 → 之后即可用新密码通过 Supabase 登录。
@@ -76,7 +77,7 @@ export default function ResetPasswordGate() {
           type="button"
           className="link-btn"
           style={{ display: 'block', margin: '12px auto 0', fontSize: 12 }}
-          onClick={() => { if (confirm('确定退出登录吗？')) logout(); }}
+          onClick={async () => { if (await appConfirm('确定退出登录吗？')) logout(); }}
         >
           退出登录
         </button>

@@ -8,6 +8,7 @@ import StickerPicker from '../components/StickerPicker.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
+import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
 
 function Composer({ placeholder, onSubmit, autoFocus = false, compact = false }) {
   const [text, setText] = useState('');
@@ -133,7 +134,7 @@ export default function PostDetail() {
   };
 
   const deleteComment = async (cid) => {
-    if (!confirm('确定删除这条评论吗？')) return;
+    if (!(await appConfirm('确定删除这条评论吗？'))) return;
     try {
       if (isAdminLogged) await api.adminDeleteComment(cid);
       else await api.deleteComment(cid);
@@ -207,7 +208,7 @@ export default function PostDetail() {
   };
 
   const superDelete = async () => {
-    const reason = prompt('请填写删除理由（将通知作者并记入操作记录）：', '违反社区规范');
+    const reason = await appPrompt('请填写删除理由（将通知作者并记入操作记录）：', '违反社区规范');
     if (reason === null) return;
     try {
       await api.adminDeletePost(id, reason);

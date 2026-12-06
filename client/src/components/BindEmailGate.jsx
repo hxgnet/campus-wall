@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
 import IdentityForm from './IdentityForm.jsx';
+import { appConfirm } from './AppDialog.jsx';
 
 // 老用户（用户名注册、既未绑定邮箱也未实名）登录后强制完成验证，二选一：
 //   绑定邮箱 或 身份证实名。完成其一前遮罩整个应用，阻止使用发帖、评论等主功能。
@@ -96,7 +97,7 @@ export default function BindEmailGate() {
           type="button"
           className="link-btn"
           style={{ display: 'block', margin: '12px auto 0', fontSize: 12 }}
-          onClick={() => { if (confirm('确定退出登录吗？')) logout(); }}
+          onClick={async () => { if (await appConfirm('确定退出登录吗？')) logout(); }}
         >
           退出登录
         </button>

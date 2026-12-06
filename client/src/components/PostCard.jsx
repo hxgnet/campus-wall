@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import MediaView from './MediaView.jsx';
 import ForwardModal from './ForwardModal.jsx';
+import { appPrompt } from './AppDialog.jsx';
 
 function PostCard({ post, onLikeChange }) {
   const navigate = useNavigate();
@@ -26,7 +27,7 @@ function PostCard({ post, onLikeChange }) {
 
   const superDelete = async (e) => {
     e.stopPropagation();
-    const reason = prompt('请填写删除理由（将通知作者，并记入操作记录）：', '违反社区规范');
+    const reason = await appPrompt('请填写删除理由（将通知作者，并记入操作记录）：', '违反社区规范');
     if (reason === null) return;
     try {
       await api.adminDeletePost(post.id, reason);
@@ -37,7 +38,7 @@ function PostCard({ post, onLikeChange }) {
   const shareLink = (e) => {
     e.stopPropagation();
     const url = `${window.location.origin}/post/${post.id}`;
-    navigator.clipboard.writeText(url).then(() => alert('链接已复制：' + url)).catch(() => prompt('复制链接', url));
+    navigator.clipboard.writeText(url).then(() => alert('链接已复制：' + url)).catch(() => appPrompt('复制链接', url));
   };
 
   return (

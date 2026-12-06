@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
+import { appPrompt } from '../components/AppDialog.jsx';
 
 const TYPE_LABEL = {
   admin_grant: '超管发放',
@@ -40,7 +41,7 @@ export default function Wallet() {
       await navigator.clipboard.writeText(uid);
       alert('UID 已复制，赞赏时请粘贴到留言中');
     } catch {
-      window.prompt('请复制你的 UID，赞赏时填写到留言中', uid);
+      await appPrompt('请复制你的 UID，赞赏时填写到留言中', uid);
     }
   };
 

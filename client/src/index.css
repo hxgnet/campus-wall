@@ -3537,3 +3537,17 @@ table {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ---------- 应用内弹窗（统一替换原生 alert / confirm / prompt） ---------- */
+.app-dialog-overlay { z-index: 2000; }
+.app-dialog { max-width: 360px; }
+.app-dialog-message {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 6px 0 16px;
+}
+.app-dialog-input { margin-bottom: 12px; }
+.app-dialog-actions { display: flex; gap: 10px; margin-top: 4px; }

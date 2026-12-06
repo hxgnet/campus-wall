@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import MediaView from '../components/MediaView.jsx';
 import Portal from '../components/Portal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
+import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
 
 export default function Admin() {
   const [loggedIn, setLoggedIn] = useState(api.isAdmin());
@@ -172,8 +173,8 @@ export default function Admin() {
 
   const updateStatus = async (id, status) => {
     const input = status === 'rejected'
-      ? prompt('请填写驳回理由（用户会在通知与「我的帖子」中看到）', '')
-      : prompt('可填写审核备注（留空则不带理由，选填）', '');
+      ? await appPrompt('请填写驳回理由（用户会在通知与「我的帖子」中看到）', '')
+      : await appPrompt('可填写审核备注（留空则不带理由，选填）', '');
     if (input === null) return;
     const note = input.trim();
     if (status === 'rejected' && !note) { alert('驳回必须填写处理理由'); return; }
@@ -221,7 +222,7 @@ export default function Admin() {
     finally { setCoinBusy(false); }
   };
   const deleteCommentAdmin = async (cid) => {
-    if (!confirm('确定删除该评论吗？')) return;
+    if (!await appConfirm('确定删除该评论吗？')) return;
     try {
       await api.adminDeleteComment(cid);
       setDetail((d) => (d ? {
@@ -234,7 +235,7 @@ export default function Admin() {
 
   // 超管在用户详情中删除该用户的任意评论
   const deleteUserComment = async (cid) => {
-    if (!confirm('确定删除该评论吗？')) return;
+    if (!await appConfirm('确定删除该评论吗？')) return;
     try {
       await api.adminDeleteComment(cid);
       setUserDetail((d) => (d ? { ...d, comments: (d.comments || []).filter((c) => c.id !== cid) } : d));
@@ -251,8 +252,8 @@ export default function Admin() {
   };
 
   const forceDelete = async (id) => {
-    if (!confirm('确定强制删除该帖子？此操作不可恢复，将同时清理图片、评论、点赞、收藏、举报与相关通知，并扣除作者 10 点信誉分。')) return;
-    const input = prompt('请填写删除理由（用户会在通知中看到）', '违反社区规范');
+    if (!await appConfirm('确定强制删除该帖子？此操作不可恢复，将同时清理图片、评论、点赞、收藏、举报与相关通知，并扣除作者 10 点信誉分。')) return;
+    const input = await appPrompt('请填写删除理由（用户会在通知中看到）', '违反社区规范');
     if (input === null) return;
     const reason = input.trim() || '违反社区规范';
     try {
@@ -264,16 +265,16 @@ export default function Admin() {
   };
 
   const delUser = async (id) => {
-    const reason = prompt('删除该用户需要填写理由（不可恢复）');
+    const reason = await appPrompt('删除该用户需要填写理由（不可恢复）');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写删除理由'); return; }
-    if (!confirm('确定删除该用户？此操作不可恢复。')) return;
+    if (!await appConfirm('确定删除该用户？此操作不可恢复。')) return;
     try { await api.deleteUser(id, reason.trim()); setUsers((prev) => prev.filter((u) => u.uid !== id)); }
     catch (e) { alert(e.message); }
   };
 
   const setUserRole = async (id, role) => {
-    const input = prompt(`请输入将用户身份调整为「${role}」的理由`);
+    const input = await appPrompt(`请输入将用户身份调整为「${role}」的理由`);
     if (input === null) return;
     const reason = input.trim();
     if (!reason) { alert('必须填写理由'); return; }
@@ -285,7 +286,7 @@ export default function Admin() {
   };
 
   const banUser = async (uid) => {
-    const input = prompt('请输入封禁原因', '违反社区规范');
+    const input = await appPrompt('请输入封禁原因', '违反社区规范');
     if (input === null) return;
     const reason = input.trim() || '违反社区规范';
     try {
@@ -295,7 +296,7 @@ export default function Admin() {
   };
 
   const unbanUser = async (uid) => {
-    const input = prompt('请输入解封理由');
+    const input = await appPrompt('请输入解封理由');
     if (input === null) return;
     const reason = input.trim();
     if (!reason) { alert('必须填写解封理由'); return; }
@@ -383,9 +384,9 @@ export default function Admin() {
   };
 
   const restoreReputation = async (uid, current) => {
-    const input = prompt('请输入要恢复的信誉分（满分 100）', '100');
+    const input = await appPrompt('请输入要恢复的信誉分（满分 100）', '100');
     if (input === null) return;
-    const reason = prompt('请输入修改信誉分的理由');
+    const reason = await appPrompt('请输入修改信誉分的理由');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写理由'); return; }
     const value = Number(input);
@@ -449,7 +450,7 @@ export default function Admin() {
 
   const handleReport = async (id, status) => {
     const labels = { resolved: '已处理', valid: '举报有效', invalid: '举报无效', ignored: '已忽略' };
-    const input = prompt(`请填写处理理由（${labels[status] || status}，举报人可见；忽略可留空）`, '');
+    const input = await appPrompt(`请填写处理理由（${labels[status] || status}，举报人可见；忽略可留空）`, '');
     if (input === null) return;
     const note = input.trim();
     if (status !== 'ignored' && !note) { alert('请填写处理理由'); return; }
@@ -471,9 +472,9 @@ export default function Admin() {
   };
 
   const renameCategory = async (c) => {
-    const name = prompt('新的板块名称', c.name);
+    const name = await appPrompt('新的板块名称', c.name);
     if (name === null) return;
-    const icon = prompt('板块图标（emoji）', c.icon);
+    const icon = await appPrompt('板块图标（emoji）', c.icon);
     if (icon === null) return;
     try {
       await api.updateCategory(c.id, { name: name.trim(), icon: icon.trim() || '📝' });
@@ -494,7 +495,7 @@ export default function Admin() {
   };
 
   const removeCategory = async (c) => {
-    if (!confirm(`确定删除板块「${c.name}」？该板块下 ${c.post_count} 篇帖子将迁移到其他板块，此操作不可恢复。`)) return;
+    if (!await appConfirm(`确定删除板块「${c.name}」？该板块下 ${c.post_count} 篇帖子将迁移到其他板块，此操作不可恢复。`)) return;
     try {
       const r = await api.deleteCategory(c.id);
       alert(`板块已删除，帖子已迁移至「${r.moved_to}」`);
@@ -504,7 +505,7 @@ export default function Admin() {
 
   // ---------- 注销审批 ----------
   const handleDeletion = async (r, status) => {
-    const input = prompt(
+    const input = await appPrompt(
       status === 'approved'
         ? '确认同意注销？该用户账号及关联数据将被永久删除。可填写备注（仅记录在操作日志）'
         : '请填写驳回理由（用户会在通知中看到）',
@@ -513,7 +514,7 @@ export default function Admin() {
     if (input === null) return;
     const note = input.trim();
     if (status === 'rejected' && !note) { alert('驳回必须填写理由'); return; }
-    if (status === 'approved' && !confirm(`确定永久删除用户 @${r.username} 的账号？`)) return;
+    if (status === 'approved' && !await appConfirm(`确定永久删除用户 @${r.username} 的账号？`)) return;
     try {
       await api.updateDeletionRequest(r.id, status, note);
       alert(status === 'approved' ? '已同意注销并删除账号' : '已驳回注销申请');
@@ -536,10 +537,10 @@ export default function Admin() {
     const newUid = String(userEdit.newUid || '').trim();
     if (!/^[A-Za-z0-9]{6,20}$/.test(newUid)) { alert('新 UID 需为 6-20 位字母或数字'); return; }
     if (newUid === oldUid) { alert('新 UID 与当前 UID 相同'); return; }
-    const reason = prompt('请输入修改 UID 的理由');
+    const reason = await appPrompt('请输入修改 UID 的理由');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写理由'); return; }
-    if (!confirm(`确定将 UID ${oldUid} 修改为 ${newUid}？旧 UID 将不能再次使用。`)) return;
+    if (!await appConfirm(`确定将 UID ${oldUid} 修改为 ${newUid}？旧 UID 将不能再次使用。`)) return;
     try {
       const r = await api.updateUid(oldUid, newUid, reason.trim());
       await load();
@@ -550,10 +551,10 @@ export default function Admin() {
 
   const saveUsername = async () => {
     if (!userDetail) return;
-    const reason = prompt('请输入修改用户名的理由');
+    const reason = await appPrompt('请输入修改用户名的理由');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写理由'); return; }
-    if (!confirm('确定修改该用户的用户名？用户会收到系统通知。')) return;
+    if (!await appConfirm('确定修改该用户的用户名？用户会收到系统通知。')) return;
     try {
       const r = await api.updateUsername(userDetail.user.uid, userEdit.username.trim(), reason.trim());
       setUserDetail((d) => ({ ...d, user: { ...d.user, username: r.username } }));
@@ -564,7 +565,7 @@ export default function Admin() {
 
   const saveUserTags = async () => {
     if (!userDetail) return;
-    const reason = prompt('请输入修改标签的理由');
+    const reason = await appPrompt('请输入修改标签的理由');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写理由'); return; }
     try {
@@ -578,7 +579,7 @@ export default function Admin() {
   // 超管编辑用户个人资料（必须填写理由，用户会收到通知）
   const saveAdminProfile = async () => {
     if (!userDetail) return;
-    const reason = prompt('请输入修改该用户个人资料的理由');
+    const reason = await appPrompt('请输入修改该用户个人资料的理由');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写理由'); return; }
     try {
@@ -605,7 +606,7 @@ export default function Admin() {
     if (!userDetail) return;
     if (!userEdit.department) { alert('请先选择学部'); return; }
     if (!userEdit.grade) { alert('请输入入学年份'); return; }
-    const reason = prompt('请填写确认学部与入学年份的理由');
+    const reason = await appPrompt('请填写确认学部与入学年份的理由');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写理由'); return; }
     try {
@@ -651,7 +652,7 @@ export default function Admin() {
 
   const saveApplicantProfile = async () => {
     if (!editingApp) return;
-    const reason = prompt('请输入修改申请人资料的理由');
+    const reason = await appPrompt('请输入修改申请人资料的理由');
     if (reason === null) return;
     if (!reason.trim()) { alert('必须填写理由'); return; }
     setEditSaving(true);
@@ -683,7 +684,7 @@ export default function Admin() {
   // 表情包库审核：通过后上架可被下载，拒绝需填写理由（用户会收到通知）
   const reviewWithdrawal = async (row, status) => {
     const label = status === 'paid' ? '打款备注（可选，如微信转账单号）' : '拒绝理由（用户可见，可选）';
-    const input = prompt(label, '');
+    const input = await appPrompt(label, '');
     if (input === null) return;
     try {
       await api.adminUpdateWithdrawal(row.id, status, input.trim());
@@ -695,12 +696,12 @@ export default function Admin() {
   const reviewStickerPack = async (pack, status) => {
     let note = '';
     if (status === 'rejected') {
-      const input = prompt(`请填写拒绝理由（用户可见）`, '');
+      const input = await appPrompt(`请填写拒绝理由（用户可见）`, '');
       if (input === null) return;
       note = input.trim();
       if (!note) { alert('拒绝时需要填写理由'); return; }
     } else {
-      const input = prompt('审核备注（可选，用户可见）', '');
+      const input = await appPrompt('审核备注（可选，用户可见）', '');
       if (input === null) return;
       note = input.trim();
     }
@@ -952,9 +953,9 @@ export default function Admin() {
                     {r.post_id && isSuper && (
                       <button
                         className="btn-danger"
-                        onClick={() => {
-                          if (!confirm('删除该帖子？将扣除作者 10 点信誉分。')) return;
-                          const reason = prompt('请填写删除理由（作者可见）', '举报核实违规');
+                        onClick={async () => {
+                          if (!(await appConfirm('删除该帖子？将扣除作者 10 点信誉分。'))) return;
+                          const reason = await appPrompt('请填写删除理由（作者可见）', '举报核实违规');
                           if (reason === null) return;
                           api.adminDeletePost(r.post_id, reason.trim() || '举报核实违规')
                             .then(() => handleReport(r.id, 'resolved'))
