@@ -13,6 +13,7 @@ export default function CameraCapture({ onClose, onCapture }) {
   const [mode, setMode] = useState('photo'); // photo | video | live
   const [recording, setRecording] = useState(false);
   const [liveLeft, setLiveLeft] = useState(0);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // 全屏取景：隐藏顶部与底部导航，并锁定页面滚动
@@ -27,15 +28,24 @@ export default function CameraCapture({ onClose, onCapture }) {
 
   useEffect(() => {
     let cancelled = false;
+    setError('');
+    setReady(false);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError('当前环境不支持调用摄像头，请改用“上传媒体”。');
+      setError('当前 App 未开放相机调用');
       return undefined;
     }
+    // WebView 可能既不弹权限也不返回结果，超时后引导用户重新授权
+    const guard = setTimeout(() => {
+      if (!cancelled && !streamRef.current) {
+        setError('没有获得相机权限，请点击“重新授权”并允许使用相机');
+      }
+    }, 2800);
     const videoConstraints = { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } };
     // 优先带麦克风；麦克风被拒绝时退化为无声拍摄，保证拍照/实况仍可用
     navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: true })
       .catch(() => navigator.mediaDevices.getUserMedia({ video: videoConstraints }))
       .then((stream) => {
+      clearTimeout(guard);
       if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
       streamRef.current = stream;
       if (videoRef.current) {
@@ -43,15 +53,18 @@ export default function CameraCapture({ onClose, onCapture }) {
         videoRef.current.play().catch(() => {});
       }
       setReady(true);
+      setError('');
     }).catch((e) => {
-      setError(`无法打开摄像头：${e.message || '请检查摄像头权限'}`);
+      clearTimeout(guard);
+      setError(`无法打开摄像头：${e.message || '请检查相机权限'}`);
     });
     return () => {
       cancelled = true;
+      clearTimeout(guard);
       if (timerRef.current) clearInterval(timerRef.current);
       if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [attempt]);
 
   const snapBlob = () => new Promise((resolve) => {
     const video = videoRef.current;
@@ -155,8 +168,28 @@ export default function CameraCapture({ onClose, onCapture }) {
         <div className="camera-error">
           <div style={{ fontSize: 40, marginBottom: 12 }}>📷</div>
           {error}
-          <div style={{ marginTop: 18 }}>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>返回</button>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 10, lineHeight: 1.7 }}>
+            若一直没有系统授权弹窗，请到「手机设置 → 应用 → 本应用 → 权限」中开启相机和麦克风。
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 18 }}>
+            <button type="button" className="btn btn-primary" onClick={() => setAttempt((a) => a + 1)}>重新授权</button>
+            <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
+              使用系统相机
+              <input
+                type="file"
+                accept="image/*,video/*"
+                capture="environment"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files && e.target.files[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  onCapture({ type: 'file', file });
+                  onClose();
+                }}
+              />
+            </label>
+            <button type="button" className="btn-text" style={{ color: '#fff' }} onClick={onClose}>取消</button>
           </div>
         </div>
       ) : (

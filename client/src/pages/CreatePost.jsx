@@ -77,7 +77,7 @@ export default function CreatePost() {
   };
 
   // 摄像头拍摄结果：立即上传，拿到服务端地址后加入媒体列表
-  const handleCapture = async ({ type, photoBlob, videoBlob }) => {
+  const handleCapture = async ({ type, photoBlob, videoBlob, file }) => {
     setUploading(true);
     try {
       const upload = async (blob, name, mime) => {
@@ -85,7 +85,10 @@ export default function CreatePost() {
         return res.files[0];
       };
       const stamp = Date.now();
-      if (type === 'image') {
+      if (file) {
+        const res = await api.uploadMedia([file]);
+        setMedia((prev) => [...prev, { ...res.files[0], serverOnly: true }]);
+      } else if (type === 'image') {
         const saved = await upload(photoBlob, `camera-${stamp}.jpg`, 'image/jpeg');
         setMedia((prev) => [...prev, { type: 'image', url: saved.url, serverOnly: true }]);
       } else if (type === 'video') {
