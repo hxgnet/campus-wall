@@ -707,7 +707,7 @@ module.exports.register = function register(ctx) {
   router.get('/groups', auth, async (req, res) => {
     await ensureAllGroupMember(req.user.uid);
     const list = await db.prepare(
-      `SELECT g.id, g.name, g.avatar, g.is_all, g.owner_uid, g.created_at,
+      `SELECT g.id, g.name, g.avatar, g.is_all, g.owner_uid, g.uid, g.created_at,
               (SELECT COUNT(*) FROM chat_group_members cm2
                  JOIN users u2 ON u2.uid = cm2.user_uid
                  WHERE cm2.group_id = g.id) AS member_count,
@@ -731,11 +731,14 @@ module.exports.register = function register(ctx) {
       ? [...new Set(req.body.memberUids.filter((u) => typeof u === 'string' && u && u !== req.user.uid))].slice(0, 50)
       : [];
     let groupId = null;
+    let groupUid = null;
     await db.transaction(async (tx) => {
       const g = await tx.prepare(
         `INSERT INTO chat_groups (name, owner_uid) VALUES (?, ?) RETURNING id`
       ).run(name, req.user.uid);
       groupId = g.lastInsertRowid;
+      groupUid = `G${String(groupId).padStart(6, '0')}`;
+      await tx.prepare(`UPDATE chat_groups SET uid = ? WHERE id = ?`).run(groupUid, groupId);
       await tx.prepare(
         `INSERT INTO chat_group_members (group_id, user_uid, role) VALUES (?, ?, 'owner') ON CONFLICT DO NOTHING`
       ).run(groupId, req.user.uid);
@@ -748,31 +751,34 @@ module.exports.register = function register(ctx) {
         }
       }
     });
-    res.json({ id: groupId });
+    res.json({ id: groupId, uid: groupUid });
   });
 
-  // 搜索群聊（按群名称），用于搜索页发现更多群
+  // 搜索群聊（群名称 / 群 UID），用于搜索页发现更多群
   router.get('/groups/search', auth, async (req, res) => {
     const q = String(req.query.q || '').trim();
     if (!q) return res.json([]);
     const list = await db.prepare(
-      `SELECT g.id, g.name, g.avatar, g.owner_uid, g.created_at,
+      `SELECT g.id, g.name, g.avatar, g.owner_uid, g.uid, g.join_approval, g.created_at,
               (SELECT COUNT(*) FROM chat_group_members cm2
                  JOIN users u2 ON u2.uid = cm2.user_uid
                  WHERE cm2.group_id = g.id) AS member_count,
               EXISTS(SELECT 1 FROM chat_group_members m
-                     WHERE m.group_id = g.id AND m.user_uid = ?) AS is_member
+                     WHERE m.group_id = g.id AND m.user_uid = ?) AS is_member,
+              EXISTS(SELECT 1 FROM chat_group_join_requests jr
+                     WHERE jr.group_id = g.id AND jr.user_uid = ? AND jr.status = 'pending') AS join_pending
        FROM chat_groups g
-       WHERE g.is_all = FALSE AND g.name ILIKE ?
-       ORDER BY (g.name ILIKE ?) DESC, member_count DESC, g.id DESC
+       WHERE g.is_all = FALSE AND (g.name ILIKE ? OR g.uid ILIKE ? OR g.owner_uid ILIKE ?)
+       ORDER BY (g.uid ILIKE ?) DESC, (g.name ILIKE ?) DESC, member_count DESC, g.id DESC
        LIMIT 30`
-    ).all(req.user.uid, `%${q}%`, `${q}%`);
+    ).all(req.user.uid, req.user.uid, `%${q}%`, `%${q}%`, `%${q}%`, `${q}%`, `${q}%`);
     res.json(list);
   });
 
   router.get('/groups/:id', auth, async (req, res) => {
     const group = await db.prepare(
-      `SELECT id, name, avatar, is_all, owner_uid, created_at FROM chat_groups WHERE id = ?`
+      `SELECT id, name, avatar, is_all, owner_uid, uid, join_approval, created_at
+       FROM chat_groups WHERE id = ?`
     ).get(req.params.id);
     if (!group) return res.status(404).json({ error: '群聊不存在' });
     const members = await db.prepare(
@@ -781,16 +787,112 @@ module.exports.register = function register(ctx) {
        WHERE m.group_id = ? ORDER BY (m.role = 'owner') DESC, m.id ASC`
     ).all(req.params.id);
     const isMember = members.some((m) => m.uid === req.user.uid);
-    res.json({ group, members, isMember });
+    const request = await db.prepare(
+      `SELECT status FROM chat_group_join_requests WHERE group_id = ? AND user_uid = ?`
+    ).get(req.params.id, req.user.uid);
+    res.json({ group, members, isMember, joinStatus: request ? request.status : null });
   });
 
   router.post('/groups/:id/join', auth, async (req, res) => {
-    const group = await db.prepare(`SELECT id FROM chat_groups WHERE id = ?`).get(req.params.id);
+    const group = await db.prepare(
+      `SELECT id, name, is_all, owner_uid, join_approval FROM chat_groups WHERE id = ?`
+    ).get(req.params.id);
     if (!group) return res.status(404).json({ error: '群聊不存在' });
+    const member = await db.prepare(
+      `SELECT id FROM chat_group_members WHERE group_id = ? AND user_uid = ?`
+    ).get(req.params.id, req.user.uid);
+    if (member) return res.json({ ok: true, joined: true });
+    if (!group.join_approval) {
+      await db.prepare(
+        `INSERT INTO chat_group_members (group_id, user_uid, role) VALUES (?, ?, 'member') ON CONFLICT DO NOTHING`
+      ).run(req.params.id, req.user.uid);
+      return res.json({ ok: true, joined: true });
+    }
+    const existing = await db.prepare(
+      `SELECT id, status FROM chat_group_join_requests WHERE group_id = ? AND user_uid = ?`
+    ).get(req.params.id, req.user.uid);
+    if (existing && existing.status === 'pending') return res.json({ ok: true, pending: true });
+    if (existing) {
+      await db.prepare(
+        `UPDATE chat_group_join_requests
+         SET status = 'pending', created_at = ${NOW_TEXT}, handled_at = NULL, handled_by = NULL
+         WHERE id = ?`
+      ).run(existing.id);
+    } else {
+      await db.prepare(
+        `INSERT INTO chat_group_join_requests (group_id, user_uid) VALUES (?, ?)`
+      ).run(req.params.id, req.user.uid);
+    }
+    const owner = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(group.owner_uid);
+    if (owner) {
+      await notify(owner.id, 'system', 'system', null,
+        `${req.user.nickname || req.user.uid} 申请加入群聊「${group.name}」，请到群里处理`);
+    }
+    res.json({ ok: true, pending: true });
+  });
+
+  // 群主设置是否开启入群验证
+  router.put('/groups/:id/settings', auth, async (req, res) => {
+    const group = await db.prepare(
+      `SELECT id, is_all, owner_uid FROM chat_groups WHERE id = ?`
+    ).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    if (group.is_all) return res.status(400).json({ error: '全体成员群聊无需设置' });
+    if (group.owner_uid !== req.user.uid) return res.status(403).json({ error: '只有群主可以修改群设置' });
+    await db.prepare(`UPDATE chat_groups SET join_approval = ? WHERE id = ?`)
+      .run(!!req.body.joinApproval, req.params.id);
+    res.json({ ok: true, joinApproval: !!req.body.joinApproval });
+  });
+
+  // 群主查看待审核的入群申请
+  router.get('/groups/:id/join-requests', auth, async (req, res) => {
+    const group = await db.prepare(
+      `SELECT id, is_all, owner_uid FROM chat_groups WHERE id = ?`
+    ).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    if (group.owner_uid !== req.user.uid) return res.status(403).json({ error: '只有群主可以查看入群申请' });
+    const list = await db.prepare(
+      `SELECT jr.user_uid AS uid, jr.status, jr.created_at, u.nickname, u.avatar, u.username
+       FROM chat_group_join_requests jr
+       JOIN users u ON u.uid = jr.user_uid
+       WHERE jr.group_id = ? AND jr.status = 'pending'
+       ORDER BY jr.id ASC LIMIT 100`
+    ).all(req.params.id);
+    res.json(list);
+  });
+
+  // 群主同意 / 拒绝入群申请
+  router.post('/groups/:id/join-requests/:uid', auth, async (req, res) => {
+    const group = await db.prepare(
+      `SELECT id, name, is_all, owner_uid FROM chat_groups WHERE id = ?`
+    ).get(req.params.id);
+    if (!group) return res.status(404).json({ error: '群聊不存在' });
+    if (group.owner_uid !== req.user.uid) return res.status(403).json({ error: '只有群主可以处理入群申请' });
+    const action = req.body.action === 'reject' ? 'reject' : 'approve';
+    const targetUid = String(req.params.uid || '');
+    const request = await db.prepare(
+      `SELECT id FROM chat_group_join_requests
+       WHERE group_id = ? AND user_uid = ? AND status = 'pending'`
+    ).get(req.params.id, targetUid);
+    if (!request) return res.status(404).json({ error: '申请不存在或已处理' });
+    const target = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(targetUid);
+    if (action === 'approve') {
+      await db.prepare(
+        `INSERT INTO chat_group_members (group_id, user_uid, role) VALUES (?, ?, 'member') ON CONFLICT DO NOTHING`
+      ).run(req.params.id, targetUid);
+    }
     await db.prepare(
-      `INSERT INTO chat_group_members (group_id, user_uid, role) VALUES (?, ?, 'member') ON CONFLICT DO NOTHING`
-    ).run(req.params.id, req.user.uid);
-    res.json({ ok: true });
+      `UPDATE chat_group_join_requests
+       SET status = ?, handled_at = ${NOW_TEXT}, handled_by = ?
+       WHERE id = ?`
+    ).run(action === 'approve' ? 'approved' : 'rejected', req.user.uid, request.id);
+    if (target) {
+      await notify(target.id, 'system', 'system', null,
+        action === 'approve'
+          ? `你加入群聊「${group.name}」的申请已通过`
+          : `你加入群聊「${group.name}」的申请已被拒绝`);
+    }
+    res.json({ ok: true, approved: action === 'approve' });
   });
 
   router.post('/groups/:id/leave', auth, async (req, res) => {
@@ -1171,6 +1273,7 @@ module.exports.register = function register(ctx) {
         }
       }
       await tx.prepare(`DELETE FROM chat_group_members WHERE user_uid = ?`).run(uid);
+      await tx.prepare(`DELETE FROM chat_group_join_requests WHERE user_uid = ?`).run(uid);
       await tx.prepare(`DELETE FROM coin_transfers WHERE from_uid = ? OR to_uid = ?`).run(uid, uid);
       await tx.prepare(`DELETE FROM reports WHERE user_id = ?`).run(userId);
       await tx.prepare(`DELETE FROM users WHERE id = ?`).run(userId);

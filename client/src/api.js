@@ -288,6 +288,14 @@ export const api = {
   kickGroupMember: (id, uid) =>
     request(`/groups/${id}/members/${encodeURIComponent(uid)}`, { method: 'DELETE' }),
   dissolveGroup: (id) => request(`/groups/${id}`, { method: 'DELETE' }),
+  updateGroupSettings: (id, settings) =>
+    request(`/groups/${id}/settings`, { method: 'PUT', body: JSON.stringify(settings) }),
+  getGroupJoinRequests: (id) => request(`/groups/${id}/join-requests`),
+  handleGroupJoinRequest: (id, uid, action) =>
+    request(`/groups/${id}/join-requests/${encodeURIComponent(uid)}`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    }),
   getGroupMessages: (id) => request(`/groups/${id}/messages`),
   sendGroupMessage: (id, content, media = [], share = null, quoteId = null) =>
     request(`/groups/${id}/messages`, {

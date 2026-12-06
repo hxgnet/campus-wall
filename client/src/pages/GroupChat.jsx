@@ -33,6 +33,9 @@ export default function GroupChat() {
   const [inviteInput, setInviteInput] = useState('');
   const [memberBusy, setMemberBusy] = useState(false);
   const [memberError, setMemberError] = useState('');
+  const [joinRequests, setJoinRequests] = useState([]);
+  const [joinBusy, setJoinBusy] = useState(false);
+  const [joinMsg, setJoinMsg] = useState('');
   const bottomRef = useRef(null);
 
   // 群资料与历史消息走本地缓存：进入时先秒开上次内容，再后台静默刷新
@@ -51,6 +54,8 @@ export default function GroupChat() {
   const messages = messagesQuery.data || [];
   const loading = authLoading || groupQuery.loading || messagesQuery.loading;
   const isOwner = !!group && !group.is_all && group.owner_uid === user?.uid;
+  const isMember = groupQuery.data?.isMember !== false;
+  const joinStatus = groupQuery.data?.joinStatus || null;
 
   const loadMessages = async () => {
     const list = await api.getGroupMessages(id);
@@ -210,7 +215,89 @@ export default function GroupChat() {
     } catch (e) { alert(e.message); }
   };
 
+  const openMembers = async () => {
+    setMemberError('');
+    setShowMembers(true);
+    if (isOwner) {
+      try { setJoinRequests(await api.getGroupJoinRequests(id)); }
+      catch { setJoinRequests([]); }
+    }
+  };
+
+  const toggleJoinApproval = async () => {
+    setMemberBusy(true);
+    setMemberError('');
+    try {
+      await api.updateGroupSettings(id, { joinApproval: !group?.join_approval });
+      await groupQuery.reload();
+    } catch (e) { setMemberError(e.message); }
+    finally { setMemberBusy(false); }
+  };
+
+  const handleJoinRequest = async (uid, action) => {
+    setMemberBusy(true);
+    setMemberError('');
+    try {
+      await api.handleGroupJoinRequest(id, uid, action);
+      setJoinRequests((prev) => prev.filter((r) => r.uid !== uid));
+      await groupQuery.reload();
+    } catch (e) { setMemberError(e.message); }
+    finally { setMemberBusy(false); }
+  };
+
+  const joinGroup = async () => {
+    setJoinBusy(true);
+    setJoinMsg('');
+    try {
+      const r = await api.joinGroup(id);
+      if (r.pending) {
+        setJoinMsg('已提交加入申请，请等待群主审核');
+      } else {
+        messagesQuery.reload();
+      }
+      await groupQuery.reload();
+    } catch (e) { setJoinMsg(e.message); }
+    finally { setJoinBusy(false); }
+  };
+
   if (loading) return <div className="page"><div className="container"><div className="loading">加载中...</div></div></div>;
+
+  if (group && !isMember) {
+    const pendingJoin = joinStatus === 'pending';
+    return (
+      <div className="page">
+        <div className="container">
+          <div className="chat-top-links">
+            <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
+          </div>
+          <div className="chat-header">
+            <div className="avatar">👥</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontWeight: 600 }}>{group.name}</div>
+              <div className="post-time">UID {group.uid} · 群聊</div>
+            </div>
+          </div>
+          <div className="group-join-card">
+            <div className="group-join-icon">👥</div>
+            <div className="group-join-title">{group.name}</div>
+            <p className="muted">
+              {group.join_approval
+                ? '该群已开启入群验证，加入申请需要群主审核。'
+                : '加入后即可查看群消息并参与聊天。'}
+            </p>
+            {joinMsg && <div className="form-error">{joinMsg}</div>}
+            {pendingJoin ? (
+              <button className="btn btn-secondary" type="button" disabled>已申请，等待群主审核</button>
+            ) : (
+              <button className="btn btn-primary" type="button" disabled={joinBusy} onClick={joinGroup}>
+                {joinBusy ? '处理中...' : (joinStatus === 'rejected' ? '重新申请加入' : (group.join_approval ? '申请加入' : '加入群聊'))}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="page">
@@ -223,11 +310,11 @@ export default function GroupChat() {
           <div className="avatar">{group?.is_all ? '🏫' : '👥'}</div>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>{group?.name}</div>
-            <div className="post-time">{members.length} 位成员 · 群聊</div>
+            <div className="post-time">{members.length} 位成员 · 群聊{group?.uid ? ` · UID ${group.uid}` : ''}</div>
           </div>
           {group?.is_all ? <span className="anon-badge">全体成员</span> : (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <button className="reply-link" onClick={() => { setMemberError(''); setShowMembers(true); }}>
+              <button className="reply-link" onClick={openMembers}>
                 成员
               </button>
               {isOwner ? (
@@ -409,6 +496,54 @@ export default function GroupChat() {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">👥 群成员（{members.length}）</div>
             {memberError && <div className="form-error">{memberError}</div>}
+            {isOwner && (
+              <label className="group-setting-row">
+                <span>
+                  <strong>入群验证</strong>
+                  <span className="muted">开启后，其他人加入该群需要你同意</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={!!group?.join_approval}
+                  disabled={memberBusy}
+                  onChange={toggleJoinApproval}
+                />
+              </label>
+            )}
+            {isOwner && joinRequests.length > 0 && (
+              <div className="join-request-list">
+                <div className="search-header"><span>待审核加入申请 · {joinRequests.length}</span></div>
+                {joinRequests.map((r) => (
+                  <div key={r.uid} className="join-request-row">
+                    <span className="post-avatar chat-avatar">
+                      {r.avatar ? <img src={r.avatar} alt="" /> : (r.nickname || r.uid || '?')[0]}
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600 }}>{r.nickname || r.uid}</div>
+                      <div className="post-time">UID {r.uid}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ padding: '5px 10px', fontSize: 12 }}
+                      disabled={memberBusy}
+                      onClick={() => handleJoinRequest(r.uid, 'approve')}
+                    >
+                      同意
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '5px 10px', fontSize: 12 }}
+                      disabled={memberBusy}
+                      onClick={() => handleJoinRequest(r.uid, 'reject')}
+                    >
+                      拒绝
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             {isOwner && (
               <form onSubmit={invite} style={{ marginBottom: 8 }}>
                 <div className="form-group">

@@ -778,16 +778,20 @@ app.delete('/api/auth/account', auth, async (req, res) => {
     code: 'DELETION_REQUIRES_APPROVAL',
   });
 });
-// 用户搜索（用于 @提及 自动补全），仅返回 uid/username/nickname/avatar
+// 用户搜索（@提及自动补全 / 搜索页），支持 UID、用户名、昵称、姓名、班级、标签、联系方式等账号信息
 // 必须放在 /api/users/:id 之前，避免 "search" 被当作 :id 捕获
 app.get('/api/users/search', async (req, res) => {
   const q = String(req.query.q || '').trim();
   if (!q) return res.json([]);
+  const like = `%${q}%`;
+  const prefix = `${q}%`;
   const list = await db.prepare(
     `SELECT uid, username, nickname, avatar FROM users
      WHERE username ILIKE ? OR nickname ILIKE ? OR uid ILIKE ?
-     ORDER BY (username ILIKE ?) DESC, id DESC LIMIT 10`
-  ).all(`%${q}%`, `%${q}%`, `%${q}%`, `${q}%`);
+        OR real_name ILIKE ? OR class_name ILIKE ? OR tag ILIKE ? OR custom_tag ILIKE ?
+        OR email ILIKE ? OR bound_email ILIKE ? OR phone ILIKE ? OR wechat ILIKE ? OR qq ILIKE ?
+     ORDER BY (uid ILIKE ?) DESC, (username ILIKE ?) DESC, id DESC LIMIT 20`
+  ).all(like, like, like, like, like, like, like, like, like, like, like, like, prefix, prefix);
   res.json(list);
 });
 
@@ -1886,6 +1890,7 @@ app.delete('/api/admin/users/:id', superAuth, async (req, res) => {
         }
       }
       await tx.prepare(`DELETE FROM chat_group_members WHERE user_uid = ?`).run(u.uid);
+      await tx.prepare(`DELETE FROM chat_group_join_requests WHERE user_uid = ?`).run(u.uid);
       await tx.prepare(`DELETE FROM group_messages WHERE from_uid = ?`).run(u.uid);
       await tx.prepare(`DELETE FROM users WHERE id = ?`).run(u.id);
     });

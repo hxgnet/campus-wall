@@ -47,7 +47,13 @@ export default function Search() {
 
   const enterGroup = async (group) => {
     try {
-      if (!group.is_member) await api.joinGroup(group.id);
+      if (group.is_member) { navigate(`/groups/${group.id}`); return; }
+      const r = await api.joinGroup(group.id);
+      if (r.pending) {
+        alert('已提交加入申请，请等待群主审核');
+        groupQuery.reload();
+        return;
+      }
       navigate(`/groups/${group.id}`);
     } catch (e) { alert(e.message); }
   };
@@ -106,7 +112,7 @@ export default function Search() {
                       </div>
                       <div className="search-user-main">
                         <div className="search-user-name">{u.nickname || u.username}</div>
-                        <div className="search-user-meta">@{u.username}</div>
+                        <div className="search-user-meta">@{u.username} · UID {u.uid}</div>
                       </div>
                       <span className="search-user-go">查看主页 →</span>
                     </div>
@@ -127,7 +133,7 @@ export default function Search() {
                         </div>
                         <div className="search-user-main">
                           <div className="search-user-name">{g.name}</div>
-                          <div className="search-user-meta">{g.member_count} 位成员</div>
+                          <div className="search-user-meta">UID {g.uid} · {g.member_count} 位成员{g.join_approval ? ' · 需验证' : ''}</div>
                         </div>
                         {g.is_member ? (
                           <span className="search-user-go">进入 →</span>
@@ -136,9 +142,10 @@ export default function Search() {
                             type="button"
                             className="btn btn-primary"
                             style={{ padding: '6px 12px', fontSize: 12 }}
+                            disabled={g.join_pending}
                             onClick={(e) => { e.stopPropagation(); enterGroup(g); }}
                           >
-                            加入
+                            {g.join_pending ? '审核中' : '加入'}
                           </button>
                         )}
                       </div>
