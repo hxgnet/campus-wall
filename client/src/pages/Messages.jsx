@@ -178,11 +178,13 @@ export default function Messages() {
           <button className="btn-text" onClick={() => navigate('/messages')}>💬 私信中心</button>
         </div>
         <div className="chat-header">
-          <div className="avatar">{peer?.avatar ? <img src={peer.avatar} alt="" /> : (peer?.nickname || '?')[0]}</div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontWeight: 600 }}>{peer?.nickname || uid}</div>
-            <div className="post-time">与 TA 的私信</div>
-          </div>
+          <button type="button" className="chat-header-user" onClick={() => navigate(`/profile/${peer?.uid || uid}`)} title="查看 TA 的主页">
+            <span className="avatar">{peer?.avatar ? <img src={peer.avatar} alt="" /> : (peer?.nickname || '?')[0]}</span>
+            <span className="chat-header-user-info">
+              <span style={{ fontWeight: 600 }}>{peer?.nickname || uid}</span>
+              <span className="post-time">与 TA 的私信 · 点击查看主页</span>
+            </span>
+          </button>
           <button className="reply-link" onClick={() => setShowReport(true)}>🚩 举报</button>
           <button className="reply-link" onClick={toggleBlock} style={{ color: 'var(--danger)' }}>
             {blocked ? '取消拉黑' : '拉黑'}
