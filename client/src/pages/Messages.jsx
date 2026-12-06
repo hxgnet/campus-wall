@@ -126,7 +126,7 @@ export default function Messages() {
     <div className="page">
       <div className="container">
         <div className="chat-top-links">
-          <button className="back-btn" onClick={() => navigate('/notifications')}>← 返回通知</button>
+          <button className="back-btn" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/messages'); }}>← 返回</button>
           <button className="btn-text" onClick={() => navigate('/messages')}>💬 私信中心</button>
         </div>
         <div className="chat-header">

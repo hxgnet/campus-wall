@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import Portal from './Portal.jsx';
 
 // 语音录制按钮：录制完成后把 File 交给调用方上传
 export default function RecordButton({ onRecorded, disabled }) {
   const [recording, setRecording] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [showPerm, setShowPerm] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
@@ -40,21 +42,18 @@ export default function RecordButton({ onRecorded, disabled }) {
   }, []);
 
   const start = async () => {
-    const pickFile = () => { if (fileInputRef.current) fileInputRef.current.click(); };
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-      alert('当前 App 未开放网页录音，已为你打开系统录音/文件选择');
-      pickFile();
+      setShowPerm(true);
       return;
     }
     setStarting(true);
     let settled = false;
-    // App 的 WebView 可能既不弹权限也不返回结果，超时后自动改用系统录音
+    // App 的 WebView 可能既不弹权限也不返回结果，超时后询问用户重新授权
     const guard = setTimeout(() => {
       if (settled) return;
       settled = true;
       setStarting(false);
-      alert('没有获得麦克风权限（当前 App 可能未开放录音），已为你打开系统录音/文件选择');
-      pickFile();
+      setShowPerm(true);
     }, 2500);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -78,8 +77,7 @@ export default function RecordButton({ onRecorded, disabled }) {
     } catch (e) {
       clearTimeout(guard);
       settled = true;
-      alert(`无法使用麦克风：${e && e.message ? e.message : '请检查系统录音权限'}；已为你打开系统录音/文件选择`);
-      pickFile();
+      setShowPerm(true);
     } finally {
       setStarting(false);
     }
@@ -96,6 +94,8 @@ export default function RecordButton({ onRecorded, disabled }) {
     // 兜底：部分 WebView 不会触发 onstop，这里保证一定会发送
     setTimeout(() => finalize(recorder), 1000);
   };
+
+  const pickFile = () => { if (fileInputRef.current) fileInputRef.current.click(); };
 
   return (
     <>
@@ -119,6 +119,24 @@ export default function RecordButton({ onRecorded, disabled }) {
           if (file) onRecorded(file);
         }}
       />
+      {showPerm && (
+        <Portal>
+          <div className="modal-overlay" onClick={() => setShowPerm(false)}>
+            <div className="modal-card" style={{ maxWidth: 340 }} onClick={(e) => e.stopPropagation()}>
+              <div className="modal-title">需要麦克风权限</div>
+              <p style={{ fontSize: 13, color: 'var(--text-light)', lineHeight: 1.7, margin: '10px 0 14px' }}>
+                还没有获得录音权限。请点击「重新授权」并在弹窗中选择允许；<br />
+                如果一直没有弹出授权提示，请到手机设置 → 应用 → 本应用 → 权限中开启麦克风。
+              </p>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-primary" onClick={() => { setShowPerm(false); start(); }}>重新授权</button>
+                <button type="button" className="btn btn-secondary" onClick={() => { setShowPerm(false); pickFile(); }}>系统录音 / 选文件</button>
+                <button type="button" className="btn-text" onClick={() => setShowPerm(false)}>取消</button>
+              </div>
+            </div>
+          </div>
+        </Portal>
+      )}
     </>
   );
 }
