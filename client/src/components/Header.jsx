@@ -30,7 +30,7 @@ export default function Header() {
         <nav className="nav-links">
           <div className="nav-inner">
             <NavLink to="/about">校园介绍</NavLink>
-            <button className="back-btn" style={{ color: '#fff', margin: 0, fontSize: 18 }} onClick={toggle}>{dark ? '☀️' : '🌙'}</button>
+            <button className="theme-toggle" onClick={toggle} aria-label="切换主题">{dark ? '☀️' : '🌙'}</button>
           </div>
         </nav>
       </div>

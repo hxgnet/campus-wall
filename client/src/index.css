@@ -2023,3 +2023,366 @@ body.dark .bottom-nav { background: rgba(22, 34, 43, 0.96); }
 .wallet-row-delta.plus { color: var(--success); }
 .wallet-row-delta.minus { color: var(--danger); }
 .wallet-row-balance { margin-top: 3px; font-size: 11px; font-weight: 400; color: var(--text-light); }
+
+/* ================================================================
+   视觉升级：Telegram 风格 · 阳光亮蓝主题
+   ================================================================ */
+:root {
+  --primary: #2aabee;
+  --primary-dark: #168acd;
+  --primary-light: #e6f4fd;
+  --accent: #ffb020;
+  --accent-light: #fff6e3;
+  --bg: #f1f7fc;
+  --card: #ffffff;
+  --text: #10222f;
+  --text-light: #6a8194;
+  --border: #e1edf6;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --shadow: 0 1px 2px rgba(17, 52, 79, 0.04), 0 10px 28px -14px rgba(17, 52, 79, 0.22);
+  --shadow-lg: 0 18px 44px -18px rgba(17, 52, 79, 0.32);
+  --radius: 20px;
+  --header-h: 64px;
+}
+
+body {
+  background:
+    radial-gradient(1100px 520px at 12% -10%, #e3f5ff 0%, rgba(227, 245, 255, 0) 62%),
+    radial-gradient(820px 480px at 100% 0%, #fff3da 0%, rgba(255, 243, 218, 0) 58%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+/* ---------- 顶部导航：白色玻璃质感 ---------- */
+.header {
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--text);
+  box-shadow: 0 1px 0 rgba(17, 52, 79, 0.06), 0 10px 30px -22px rgba(17, 52, 79, 0.35);
+  backdrop-filter: saturate(160%) blur(16px);
+  -webkit-backdrop-filter: saturate(160%) blur(16px);
+}
+.header::after {
+  height: 2px;
+  background: linear-gradient(90deg, rgba(42, 171, 238, 0) 0%, #2aabee 30%, #7ed0f7 55%, #ffc759 78%, rgba(255, 199, 89, 0) 100%);
+  opacity: 0.85;
+}
+.header .logo-title { color: #0f2a3d; letter-spacing: 1.5px; }
+.header .logo-sub { color: #7d93a5; }
+.logo-mark { filter: drop-shadow(0 3px 6px rgba(201, 134, 31, 0.28)); }
+.nav-links a {
+  color: #4a6b80;
+  font-weight: 600;
+  padding: 7px 14px;
+}
+.nav-links a:hover { background: #eef7fe; color: var(--primary-dark); }
+.nav-links a.active { background: var(--primary-light); color: var(--primary-dark); }
+.theme-toggle {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  line-height: 1;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgba(17, 52, 79, 0.05);
+  transition: transform 0.18s, box-shadow 0.18s;
+}
+.theme-toggle:hover { transform: rotate(-12deg); box-shadow: 0 6px 16px -8px rgba(17, 52, 79, 0.4); }
+
+/* ---------- 首页横幅：晴空与阳光 ---------- */
+.hero-card {
+  border-radius: 24px;
+  padding: 26px 24px;
+  background: linear-gradient(135deg, #1f9fe0 0%, #2aabee 42%, #52c3f0 72%, #7ed6f6 100%);
+  box-shadow: 0 18px 40px -18px rgba(22, 138, 205, 0.55);
+}
+.hero-card::before {
+  right: -60px;
+  top: -90px;
+  width: 260px;
+  height: 260px;
+  background: radial-gradient(circle, rgba(255, 210, 110, 0.75) 0%, rgba(255, 210, 110, 0) 68%);
+}
+.hero-card::after {
+  right: 10px;
+  bottom: -30px;
+  color: rgba(255, 255, 255, 0.12);
+}
+.hero-kicker { letter-spacing: 3.5px; opacity: 0.85; }
+.hero-title { font-size: 26px; letter-spacing: 4px; }
+.hero-slogan { opacity: 0.95; }
+.hero-chip {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  backdrop-filter: blur(4px);
+}
+
+/* ---------- 卡片 ---------- */
+.post-card,
+.detail-card,
+.admin-post,
+.stat-card,
+.profile-header,
+.chat-header,
+.chat-box,
+.activity-card,
+.modal-card,
+.modal-box {
+  border-radius: var(--radius);
+  border: 1px solid rgba(225, 237, 246, 0.9);
+  box-shadow: var(--shadow);
+}
+.post-card { padding: 18px; margin-bottom: 14px; }
+.post-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+  border-color: rgba(42, 171, 238, 0.25);
+}
+.post-content { font-size: 15px; line-height: 1.78; color: #17232e; }
+.post-footer { border-top: 1px solid #eef5fa; gap: 22px; }
+.post-action { font-weight: 500; transition: color 0.15s; }
+.post-action:hover { color: var(--primary-dark); }
+.post-avatar { background: linear-gradient(135deg, #2aabee, #168acd); }
+.post-cat { border-radius: 999px; padding: 4px 11px; }
+.post-time { color: #8aa0b1; }
+
+/* 分类标签统一为柔和色 */
+.cat-表白墙 { background: #fdeef5; color: #d6538a; }
+.cat-失物招领 { background: #fff5df; color: #c98411; }
+.cat-二手交易 { background: #e5f8ef; color: #0f9d6b; }
+.cat-吐槽 { background: #fdeeee; color: #d9534f; }
+.cat-问答 { background: #e8f3ff; color: #2278d4; }
+.cat-求助 { background: #f0ecff; color: #6d55d8; }
+.cat-其他 { background: #eef3f7; color: #6a8194; }
+
+/* ---------- 标签页 / 排序 ---------- */
+.cat-tab,
+.sort-tab {
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: #587184;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(17, 52, 79, 0.03);
+}
+.cat-tab { padding: 8px 17px; border-radius: 999px; }
+.sort-tab { border-radius: 999px; }
+.cat-tab:hover,
+.sort-tab:hover { border-color: var(--primary); color: var(--primary-dark); background: #f6fbff; }
+.cat-tab.active,
+.sort-tab.active {
+  background: linear-gradient(135deg, #2aabee, #168acd);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 16px -8px rgba(22, 138, 205, 0.8);
+}
+.feed-toolbar {
+  background: rgba(241, 247, 252, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 18px -16px rgba(17, 52, 79, 0.35);
+}
+
+/* ---------- 按钮 ---------- */
+.btn { border-radius: 14px; padding: 11px 22px; letter-spacing: 0.2px; }
+.btn-primary {
+  background: linear-gradient(135deg, #2aabee, #168acd);
+  box-shadow: 0 8px 18px -10px rgba(22, 138, 205, 0.9);
+}
+.btn-primary:hover { background: linear-gradient(135deg, #1fa2e6, #1079b8); transform: translateY(-1px); }
+.btn-secondary { background: var(--card); border-color: var(--border); color: #33506a; }
+.btn-secondary:hover { border-color: var(--primary); color: var(--primary-dark); }
+.btn-danger { background: linear-gradient(135deg, #f87171, #ef4444); }
+.btn-success { background: linear-gradient(135deg, #34d399, #10b981); }
+
+/* ---------- 表单 ---------- */
+.form-input,
+.form-textarea,
+.form-select,
+.comment-form input {
+  background: #f7fbfe;
+  border: 1px solid #dceaf5;
+  border-radius: 14px;
+  padding: 12px 15px;
+  transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus,
+.comment-form input:focus {
+  background: #fff;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(42, 171, 238, 0.14);
+}
+input::placeholder,
+textarea::placeholder { color: #9db1c0; }
+.search-bar {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 9px 16px;
+  box-shadow: 0 1px 2px rgba(17, 52, 79, 0.04);
+}
+.search-bar:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(42, 171, 238, 0.12);
+}
+
+/* ---------- 详情与评论 ---------- */
+.detail-card { padding: 22px; }
+.comment-item { border-bottom: 1px solid #eef5fa; padding: 13px 0; }
+.comment-form input { background: #f7fbfe; }
+.page-title { letter-spacing: 0.5px; }
+
+/* ---------- 私信：Telegram 聊天风格 ---------- */
+.chat-box {
+  background:
+    radial-gradient(600px 300px at 85% -10%, #e7f6ff 0%, rgba(231, 246, 255, 0) 70%),
+    #eaf4fb;
+  border-color: #dcebf6;
+}
+.chat-bubble {
+  border-radius: 18px 18px 18px 6px;
+  background: #fff;
+  border: 1px solid #e2eef7;
+  box-shadow: 0 1px 2px rgba(17, 52, 79, 0.05);
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.chat-row.mine .chat-bubble {
+  border-radius: 18px 18px 6px 18px;
+  background: linear-gradient(135deg, #2aabee, #168acd);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px -6px rgba(22, 138, 205, 0.8);
+}
+.chat-time { color: #8aa0b1; font-size: 10px; }
+.chat-form .form-input { border-radius: 999px; background: var(--card); }
+
+/* ---------- 个人主页 ---------- */
+.profile-header {
+  background: linear-gradient(180deg, #eaf7ff 0%, #ffffff 46%);
+  border-color: #e1eef8;
+}
+.profile-header .avatar {
+  box-shadow: 0 10px 24px -12px rgba(22, 138, 205, 0.7);
+  border: 3px solid #fff;
+}
+.anon-badge {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-radius: 999px;
+}
+
+/* ---------- 底部导航 ---------- */
+.bottom-nav {
+  background: rgba(255, 255, 255, 0.92);
+  border-top: 1px solid rgba(225, 237, 246, 0.95);
+  box-shadow: 0 -10px 30px -18px rgba(17, 52, 79, 0.35);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+}
+.bottom-nav-item.active { color: var(--primary-dark); font-weight: 700; }
+.bottom-nav-primary .bottom-nav-icon {
+  background: linear-gradient(135deg, #2aabee, #168acd);
+  box-shadow: 0 10px 22px -10px rgba(22, 138, 205, 0.95);
+  border: 3px solid #fff;
+}
+.bottom-nav-primary.active .bottom-nav-icon {
+  box-shadow: 0 12px 26px -10px rgba(22, 138, 205, 1);
+}
+.bottom-nav-primary .bottom-nav-label { color: var(--primary-dark); }
+.bottom-nav-badge {
+  background: linear-gradient(135deg, #ff8a5b, #ef4444);
+  border: 2px solid #fff;
+  min-width: 18px;
+  height: 18px;
+  font-weight: 700;
+}
+
+/* ---------- 页脚 / 弹窗 / 提示 ---------- */
+.site-footer { background: var(--card); border-top: 1px solid var(--border); }
+.footer-brand { color: var(--primary-dark); letter-spacing: 2.5px; }
+.footer-line { background: linear-gradient(90deg, #2aabee, #ffc759); }
+.modal-card, .modal-box { box-shadow: 0 26px 60px -20px rgba(17, 52, 79, 0.45); }
+.toast {
+  background: rgba(16, 34, 47, 0.9);
+  backdrop-filter: blur(8px);
+  border-radius: 14px;
+  padding: 11px 20px;
+  box-shadow: 0 14px 30px -14px rgba(17, 52, 79, 0.6);
+}
+.empty-icon { font-size: 54px; filter: saturate(1.1); }
+.avatar { background: linear-gradient(135deg, #2aabee, #168acd); }
+
+/* ---------- 深色模式：Telegram 深蓝 ---------- */
+body.dark {
+  --bg: #0e1621;
+  --card: #17212b;
+  --text: #e9eef3;
+  --text-light: #8b9dab;
+  --border: #24303c;
+  --primary-light: #1b3b52;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 32px -16px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 22px 50px -20px rgba(0, 0, 0, 0.75);
+  background:
+    radial-gradient(900px 480px at 10% -10%, #123047 0%, rgba(18, 48, 71, 0) 60%),
+    radial-gradient(700px 420px at 100% 0%, #2a2418 0%, rgba(42, 36, 24, 0) 58%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body.dark .header { background: rgba(23, 33, 43, 0.86); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06); }
+body.dark .header .logo-title { color: #eaf2f8; }
+body.dark .header .logo-sub { color: #8b9dab; }
+body.dark .nav-links a { color: #a9bccb; }
+body.dark .nav-links a:hover,
+body.dark .nav-links a.active { background: #1b3b52; color: #7ed0f7; }
+body.dark .theme-toggle { background: #1e2b38; border-color: #2a3947; }
+body.dark .post-content { color: #e9eef3; }
+body.dark .post-card,
+body.dark .detail-card,
+body.dark .admin-post,
+body.dark .stat-card,
+body.dark .profile-header,
+body.dark .chat-header,
+body.dark .chat-box,
+body.dark .activity-card,
+body.dark .modal-card,
+body.dark .modal-box { border-color: #24303c; }
+body.dark .feed-toolbar { background: rgba(14, 22, 33, 0.92); }
+body.dark .cat-tab,
+body.dark .sort-tab { background: #17212b; border-color: #24303c; color: #a9bccb; }
+body.dark .cat-tab:hover,
+body.dark .sort-tab:hover { background: #1b2836; color: #7ed0f7; }
+body.dark .form-input,
+body.dark .form-textarea,
+body.dark .form-select,
+body.dark .comment-form input { background: #101a24; border-color: #24303c; color: #e9eef3; }
+body.dark .form-input:focus,
+body.dark .form-textarea:focus,
+body.dark .form-select:focus { background: #0e1621; }
+body.dark .btn-secondary { background: #1e2b38; border-color: #2a3947; color: #dbe6ef; }
+body.dark .chat-box { background: radial-gradient(600px 300px at 85% -10%, #16324a 0%, rgba(22, 50, 74, 0) 70%), #101a24; border-color: #24303c; }
+body.dark .chat-bubble { background: #1e2b38; border-color: #2a3947; color: #e9eef3; }
+body.dark .chat-row.mine .chat-bubble {
+  background: linear-gradient(135deg, #2aabee, #168acd);
+  color: #fff;
+  border-color: transparent;
+}
+body.dark .profile-header { background: linear-gradient(180deg, #16324a 0%, #17212b 46%); }
+body.dark .profile-header .avatar { border-color: #17212b; }
+body.dark .bottom-nav { background: rgba(23, 33, 43, 0.94); border-top-color: #24303c; }
+body.dark .bottom-nav-primary .bottom-nav-icon { border-color: #17212b; }
+body.dark .bottom-nav-item.active { color: #7ed0f7; }
+body.dark .bottom-nav-primary .bottom-nav-label { color: #7ed0f7; }
+body.dark .bottom-nav-badge { border-color: #17212b; }
+body.dark .site-footer { background: #17212b; }
+body.dark .toast { background: rgba(233, 238, 243, 0.94); color: #10222f; }
+body.dark .search-bar { background: #17212b; }
