@@ -436,6 +436,17 @@ module.exports.register = function register(ctx) {
   });
 
   // ---------- 鹏币（原金币）----------
+  // ---------- 邀请奖励记录 ----------
+  router.get('/referrals', auth, async (req, res) => {
+    const rows = await db.prepare(
+      `SELECT r.invited_uid, r.referrer_reward, r.invited_reward, r.created_at,
+              (SELECT nickname FROM users WHERE uid = r.invited_uid) AS nickname
+       FROM referral_rewards r WHERE r.referrer_uid = ? ORDER BY r.id DESC LIMIT 100`
+    ).all(req.user.uid);
+    const total = await db.prepare('SELECT COUNT(*) AS total FROM referral_rewards WHERE referrer_uid = ?').get(req.user.uid);
+    res.json({ invited: rows, total: Number(total?.total || 0) });
+  });
+
   router.get('/coins', auth, async (req, res) => {
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
     const logs = await db.prepare(
