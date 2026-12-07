@@ -5,7 +5,7 @@ import { useAuth } from '../AuthContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 
-const RATE = 1000;
+const RATE = 200;
 const STATUS = {
   pending: '待打款',
   paid: '已打款',
@@ -70,7 +70,7 @@ export default function Withdraw() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!Number.isInteger(amountNum) || amountNum < 1000) { alert('最低提现 1000 鹏币'); return; }
+    if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 200 鹏币'); return; }
     if (amountNum % RATE !== 0) { alert('提现金额需为 1000 的整数倍'); return; }
     if (amountNum > coins) { alert('提现金额不能超过当前余额'); return; }
     if (!account.trim()) { alert('请填写收款微信号或手机号'); return; }
@@ -103,7 +103,7 @@ export default function Withdraw() {
         <div className="withdraw-hero">
           <div className="wallet-label">可提现鹏币</div>
           <div className="wallet-amount">🪙 {coins}</div>
-          <div className="withdraw-rate">1000 鹏币 = 1 元 · 最低提现 1000 鹏币 · 仅支持微信收款</div>
+          <div className="withdraw-rate">200 鹏币 = 1 元 · 最低提现 200 鹏币 · 仅支持微信收款</div>
         </div>
 
         <form className="detail-card withdraw-form" onSubmit={submit}>
@@ -140,14 +140,14 @@ export default function Withdraw() {
             <input
               className="form-input"
               type="number"
-              min={1000}
-              step={1000}
+              min={RATE}
+              step={RATE}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="例如 10000（=10 元）"
+              placeholder="例如 2000（=10 元）"
             />
             <div className="withdraw-quick">
-              {[1000, 5000, 10000, 50000].map((v) => (
+              {[200, 1000, 2000, 10000].map((v) => (
                 <button type="button" key={v} onClick={() => setAmount(String(v))} disabled={v > coins}>{v}</button>
               ))}
               <button type="button" onClick={() => setAmount(String(Math.floor(coins / RATE) * RATE))} disabled={coins < RATE}>全部</button>
@@ -176,8 +176,8 @@ export default function Withdraw() {
             </span>
           </label>
 
-          <button className="btn btn-primary btn-block" type="submit" disabled={busy || coins < 1000}>
-            {busy ? '提交中...' : coins < 1000 ? '余额不足 1000 鹏币' : '提交提现申请'}
+          <button className="btn btn-primary btn-block" type="submit" disabled={busy || coins < RATE}>
+            {busy ? '提交中...' : coins < 1000 ? '余额不足 200 鹏币' : '提交提现申请'}
           </button>
           <p className="legal-notice">提交后立即扣除鹏币；审核拒绝将原路退回。预计 4 个工作日内打款。</p>
         </form>
