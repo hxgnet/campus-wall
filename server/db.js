@@ -1051,6 +1051,11 @@ async function runSchemaSetup() {
     created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS referral_rewards_referrer_idx ON referral_rewards (referrer_uid, id DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS pending_referrals (
+    invited_uid TEXT PRIMARY KEY,
+    referrer_uid TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
+  )`);
   await seed();
   await pool.query(`INSERT INTO user_uid_history (uid, user_id)
     SELECT uid::text, id FROM users ON CONFLICT (uid) DO NOTHING`);
