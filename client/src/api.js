@@ -180,7 +180,6 @@ export const api = {
   // Friends
   getFriends: () => request('/friends'),
   getFriendRequests: () => request('/friends/requests'),
-  getFriendRequests: () => request('/friends/requests'),
   requestFriend: (uid) => request(`/friends/request/${uid}`, { method: 'POST' }),
   acceptFriend: (uid) => request(`/friends/accept/${uid}`, { method: 'POST' }),
   removeFriend: (uid) => request(`/friends/${uid}`, { method: 'DELETE' }),
