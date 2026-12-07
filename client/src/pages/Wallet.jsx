@@ -14,6 +14,7 @@ const TYPE_LABEL = {
   transfer_out: '转账支出',
   withdraw: '提现',
   withdraw_refund: '提现退回',
+  referral_reward: '邀请奖励',
 };
 
 export default function Wallet() {
@@ -21,6 +22,7 @@ export default function Wallet() {
   const { user } = useAuth();
   const uid = user?.uid || '';
   const [data, setData] = useState({ coins: 0, logs: [], sent: [], received: [] });
+  const [referrals, setReferrals] = useState({ invited: [], total: 0 });
   const [showReward, setShowReward] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   // 支付密码
@@ -71,6 +73,7 @@ export default function Wallet() {
     const timer = setTimeout(() => {
       if (alive) setData((d) => d || { coins: 0, logs: [], sent: [], received: [] });
     }, 12000);
+    api.getReferrals().then((r) => { if (alive) setReferrals(r); }).catch(() => {});
     api.getCoins()
       .then((d) => { if (alive) setData(d); })
       .catch(() => { if (alive) setData({ coins: 0, logs: [], sent: [], received: [] }); })
@@ -100,8 +103,16 @@ export default function Wallet() {
           <div className="wallet-amount">🪙 {data.coins ?? 0}</div>
           <div className="wallet-sub">鹏币可用于群聊红包、同学转账与购买表情包，可通过下方赞赏码充值</div>
           <button type="button" className="btn btn-secondary wallet-withdraw-entry" onClick={() => navigate('/withdraw')}>
-            提现鹏币（1000 鹏币 = 1 元）→
+            提现鹏币（200 鹏币 = 1 元）→
           </button>
+        </div>
+
+        <div className="detail-card" style={{ marginBottom: 16 }}>
+          <strong>🎁 邀请新人赚鹏币</strong>
+          <p className="anon-hint">分享你的 UID 作为邀请码。新人成功注册后，你和新人各自随机获得 10–100 鹏币。</p>
+          <div className="uid-copy-row"><span>我的邀请码：<strong>{uid || '登录后查看'}</strong></span><button type="button" disabled={!uid} onClick={copyUid}>复制邀请码</button></div>
+          <div className="anon-hint">已邀请 {referrals.total || 0} 人</div>
+          {(referrals.invited || []).slice(0, 10).map((r) => <div key={r.invited_uid} className="wallet-row-sub">{r.nickname || '新用户'} · 邀请双方分别获得 {r.referrer_reward}/{r.invited_reward} 鹏币 · {r.created_at}</div>)}
         </div>
 
         <div className="wallet-recharge">
