@@ -71,7 +71,7 @@ export default function Withdraw() {
   const submit = async (e) => {
     e.preventDefault();
     if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 200 鹏币'); return; }
-    if (amountNum % RATE !== 0) { alert('提现金额需为 1000 的整数倍'); return; }
+    if (amountNum % RATE !== 0) { alert('提现金额需为 200 的整数倍'); return; }
     if (amountNum > coins) { alert('提现金额不能超过当前余额'); return; }
     if (!account.trim()) { alert('请填写收款微信号或手机号'); return; }
     if (!boundEmail) { alert('请先绑定提现邮箱'); return; }
@@ -177,7 +177,7 @@ export default function Withdraw() {
           </label>
 
           <button className="btn btn-primary btn-block" type="submit" disabled={busy || coins < RATE}>
-            {busy ? '提交中...' : coins < 1000 ? '余额不足 200 鹏币' : '提交提现申请'}
+            {busy ? '提交中...' : coins < RATE ? '余额不足 200 鹏币' : '提交提现申请'}
           </button>
           <p className="legal-notice">提交后立即扣除鹏币；审核拒绝将原路退回。预计 4 个工作日内打款。</p>
         </form>
