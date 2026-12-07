@@ -18,22 +18,25 @@ export default function Friends() {
   const [friends, setFriends] = useState([]);
   const [bond, setBond] = useState(null);
   const [requests, setRequests] = useState([]);
+  const [friendRequests, setFriendRequests] = useState([]);
   const [types, setTypes] = useState([]);
   const [picker, setPicker] = useState(null);
   const [chosen, setChosen] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const [f, b, r, o] = await Promise.all([
+    const [f, b, r, o, fr] = await Promise.all([
       api.getFriends().catch(() => []),
       api.getIntimacy().catch(() => null),
       api.getIntimacyRequests().catch(() => []),
       api.getIntimacyOptions().catch(() => ({ types: [] })),
+      api.getFriendRequests().catch(() => []),
     ]);
     setFriends(Array.isArray(f) ? f : []);
     setBond(b || null);
     setRequests(Array.isArray(r) ? r : []);
     setTypes(o?.types || []);
+    setFriendRequests(Array.isArray(fr) ? fr : []);
   };
 
   useEffect(() => {
@@ -185,6 +188,23 @@ export default function Friends() {
                   </div>
                   <button className="btn btn-secondary" disabled={busy} onClick={() => reject(r)}>拒绝</button>
                   <button className="btn btn-primary" disabled={busy} onClick={() => accept(r)}>同意</button>
+                </div>
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* 收到的好友申请 */}
+        {friendRequests.length > 0 && (
+          <>
+            <h3 style={{ fontSize: 15, margin: '0 0 10px' }}>👋 好友申请（{friendRequests.length}）</h3>
+            {friendRequests.map((r) => (
+              <div key={r.uid} className="admin-post">
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Avatar user={r} onClick={() => navigate('/profile/' + r.uid)} />
+                  <div style={{ flex: 1, minWidth: 120 }}><strong>{r.nickname}</strong><div className="post-time">申请添加你为好友 · {r.created_at}</div></div>
+                  <button className="btn btn-secondary" disabled={busy} onClick={() => run(() => api.removeFriend(r.uid), '已拒绝好友申请')}>拒绝</button>
+                  <button className="btn btn-primary" disabled={busy} onClick={() => run(() => api.acceptFriend(r.uid), '已添加好友')}>同意</button>
                 </div>
               </div>
             ))}

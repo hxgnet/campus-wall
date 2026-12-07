@@ -75,11 +75,11 @@ async function request(url, options = {}) {
 
 export const api = {
   // Auth
-  register: (email, password, nickname, username, geo) =>
+  register: (email, password, nickname, username, geo, inviteCode = '') =>
     request('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
-        email, password, nickname, username,
+        email, password, nickname, username, inviteCode,
         agreement: true,
         latitude: geo ? geo.latitude : null,
         longitude: geo ? geo.longitude : null,
@@ -263,6 +263,7 @@ export const api = {
 
   // Coins（鹏币）
   getCoins: () => request('/coins'),
+  getReferrals: () => request('/referrals'),
   transferCoins: (to, amount, note = '', payPassword = '') =>
     request('/coins/transfer', {
       method: 'POST',
@@ -272,7 +273,7 @@ export const api = {
   getPayPasswordStatus: () => request('/pay-password'),
   setPayPassword: (password, oldPassword = '') =>
     request('/pay-password', { method: 'POST', body: JSON.stringify({ password, oldPassword }) }),
-  // 鹏币提现（1000 鹏币 = 1 元）
+  // 鹏币提现（200 鹏币 = 1 元）
   withdrawCoins: (amount, account, realName, payPassword) =>
     request('/coins/withdraw', {
       method: 'POST',

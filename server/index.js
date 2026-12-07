@@ -264,6 +264,51 @@ async function notify(userId, type, fromUser, postId, content) {
   ).run(userId, type, fromUser, postId, content);
 }
 
+// 邮箱验证成功后兑现邀请奖励。数据库唯一键 + 单事务保证每个新账号最多发放一次。
+async function awardReferralForUser(uid) {
+  const pending = await db.prepare(
+    `SELECT p.referrer_uid, ref.id AS referrer_id, ref.uid AS referrer_uid_actual
+     FROM pending_referrals p
+     JOIN users ref ON ref.uid = p.referrer_uid
+     JOIN users invited ON invited.uid = p.invited_uid
+     WHERE p.invited_uid = ?`
+  ).get(uid);
+  if (!pending || pending.referrer_uid_actual === uid) return;
+  const referrerReward = crypto.randomInt(10, 101);
+  const invitedReward = crypto.randomInt(10, 101);
+  let granted = false;
+  await db.transaction(async (tx) => {
+    const claim = await tx.prepare(
+      `INSERT INTO referral_rewards (referrer_uid, invited_uid, referrer_reward, invited_reward)
+       VALUES (?, ?, ?, ?) ON CONFLICT (invited_uid) DO NOTHING RETURNING id`
+    ).run(pending.referrer_uid_actual, uid, referrerReward, invitedReward);
+    if (!claim.changes) {
+      await tx.prepare('DELETE FROM pending_referrals WHERE invited_uid = ?').run(uid);
+      return;
+    }
+    await tx.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(referrerReward, pending.referrer_id);
+    await tx.prepare('UPDATE users SET coins = coins + ? WHERE uid = ?').run(invitedReward, uid);
+    const rb = await tx.prepare('SELECT coins FROM users WHERE id = ?').get(pending.referrer_id);
+    const ib = await tx.prepare('SELECT coins FROM users WHERE uid = ?').get(uid);
+    await tx.prepare(
+      `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+       VALUES (?, ?, ?, 'referral_reward', ?, ?)`
+    ).run(pending.referrer_uid_actual, referrerReward, Number(rb.coins), '成功邀请新人奖励', uid);
+    await tx.prepare(
+      `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+       VALUES (?, ?, ?, 'referral_reward', ?, ?)`
+    ).run(uid, invitedReward, Number(ib.coins), '通过邀请码注册奖励', pending.referrer_uid_actual);
+    await tx.prepare('DELETE FROM pending_referrals WHERE invited_uid = ?').run(uid);
+    granted = true;
+  });
+  if (granted) {
+    const inviter = await db.prepare('SELECT id FROM users WHERE uid = ?').get(pending.referrer_uid_actual);
+    if (inviter) await notify(inviter.id, 'system', 'system', null, '你邀请的新用户已完成验证，获得 ' + referrerReward + ' 鹏币奖励').catch(() => {});
+    const invited = await db.prepare('SELECT id FROM users WHERE uid = ?').get(uid);
+    if (invited) await notify(invited.id, 'system', 'system', null, '注册邀请奖励已到账：' + invitedReward + ' 鹏币').catch(() => {});
+  }
+}
+
 // ---------- Helper: 公开帖子字段 ----------
 // 匿名帖在 SQL 层直接脱敏：user_id 置 NULL、昵称固定为「匿名同学」；
 // 同时不返回 client_ip / user_agent，避免隐私信息流向公开接口。
@@ -390,12 +435,19 @@ async function findBanHit(userId) {
 
 // ---------- Auth routes ----------
 app.post('/api/auth/register', async (req, res) => {
-  const { email, password, nickname, username, agreement, latitude, longitude } = req.body;
+  const { email, password, nickname, username, agreement, latitude, longitude, inviteCode } = req.body;
   if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
   const cleanEmail = String(email).trim().toLowerCase();
   if (!isValidEmail(cleanEmail)) return res.status(400).json({ error: '邮箱格式不正确' });
   if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
+  // 邀请码使用邀请人的公开 UID；先校验，避免无效邀请码创建孤立的 Supabase 用户。
+  const cleanInviteCode = String(inviteCode || '').trim();
+  let inviter = null;
+  if (cleanInviteCode) {
+    inviter = await db.prepare('SELECT id, uid FROM users WHERE uid = ?').get(cleanInviteCode);
+    if (!inviter) return res.status(400).json({ error: '邀请码无效，请检查邀请人的 UID' });
+  }
   // 邮箱唯一性（不区分大小写）
   if (await emailTakenByOther(cleanEmail)) return res.status(400).json({ error: '该邮箱已被注册' });
   // 定位仅作为可选信息保存：注册不再强制要求授权定位
@@ -460,6 +512,13 @@ app.post('/api/auth/register', async (req, res) => {
     `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, bound_email, latitude, longitude, agreed_at, supabase_uid)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}, ?)`
   ).run(finalUsername, hash, passwordEnc, finalNickname, uid, cleanEmail, cleanEmail, lat, lng, supabaseUid);
+  // 邀请奖励延迟到新用户完成邮箱验证并首次登录后发放，避免未验证邮箱刷奖励。
+  if (inviter && inviter.uid !== uid) {
+    await db.prepare(
+      `INSERT INTO pending_referrals (invited_uid, referrer_uid) VALUES (?, ?)
+       ON CONFLICT (invited_uid) DO NOTHING`
+    ).run(uid, inviter.uid);
+  }
   // 新用户自动加入全体成员群聊
   try {
     await db.prepare(
@@ -471,6 +530,7 @@ app.post('/api/auth/register', async (req, res) => {
   }
   // 项目若关闭了邮箱确认，signup 会直接返回可用会话 → 立即登录
   if (confirmed) {
+    await awardReferralForUser(uid);
     const token = signAppToken({ uid, username: finalUsername, nickname: finalNickname, role: 'user' });
     return res.json({ token, user: { uid, username: finalUsername, nickname: finalNickname, role: 'user', email: cleanEmail, must_reset_password: false } });
   }
@@ -528,6 +588,7 @@ app.post('/api/auth/login', async (req, res) => {
 
   if (!user) return res.status(400).json({ error: '邮箱/用户名或密码错误' });
   if (user.banned) return res.status(403).json({ error: '账号已被封禁' });
+  await awardReferralForUser(user.uid);
 
   // 有邮箱但尚未迁移到 Supabase → 签发短期 token，前端强制改密后完成迁移
   const mustReset = needsPasswordReset(user);
