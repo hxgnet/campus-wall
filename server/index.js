@@ -390,12 +390,19 @@ async function findBanHit(userId) {
 
 // ---------- Auth routes ----------
 app.post('/api/auth/register', async (req, res) => {
-  const { email, password, nickname, username, agreement, latitude, longitude } = req.body;
+  const { email, password, nickname, username, agreement, latitude, longitude, inviteCode } = req.body;
   if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
   const cleanEmail = String(email).trim().toLowerCase();
   if (!isValidEmail(cleanEmail)) return res.status(400).json({ error: '邮箱格式不正确' });
   if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
+  // 邀请码使用邀请人的公开 UID；先校验，避免无效邀请码创建孤立的 Supabase 用户。
+  const cleanInviteCode = String(inviteCode || '').trim();
+  let inviter = null;
+  if (cleanInviteCode) {
+    inviter = await db.prepare('SELECT id, uid FROM users WHERE uid = ?').get(cleanInviteCode);
+    if (!inviter) return res.status(400).json({ error: '邀请码无效，请检查邀请人的 UID' });
+  }
   // 邮箱唯一性（不区分大小写）
   if (await emailTakenByOther(cleanEmail)) return res.status(400).json({ error: '该邮箱已被注册' });
   // 定位仅作为可选信息保存：注册不再强制要求授权定位
@@ -460,8 +467,37 @@ app.post('/api/auth/register', async (req, res) => {
     `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, bound_email, latitude, longitude, agreed_at, supabase_uid)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}, ?)`
   ).run(finalUsername, hash, passwordEnc, finalNickname, uid, cleanEmail, cleanEmail, lat, lng, supabaseUid);
-  // 新用户自动加入全体成员群聊
-  try {
+  // 新人邀请奖励：邀请方与被邀请方分别独立随机获得 10-100 整数鹏币。
+  // referral_rewards.invited_uid 唯一约束提供数据库级幂等保护，余额与流水在同一事务提交。
+  if (inviter && inviter.uid !== uid) {
+    const inviterReward = crypto.randomInt(10, 101);
+    const invitedReward = crypto.randomInt(10, 101);
+    try {
+      await db.transaction(async (tx) => {
+        const claimed = await tx.prepare(
+          `INSERT INTO referral_rewards (referrer_uid, invited_uid, referrer_reward, invited_reward)
+           VALUES (?, ?, ?, ?) ON CONFLICT (invited_uid) DO NOTHING RETURNING id`
+        ).run(inviter.uid, uid, inviterReward, invitedReward);
+        if (!claimed.changes) return;
+        await tx.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(inviterReward, inviter.id);
+        await tx.prepare('UPDATE users SET coins = coins + ? WHERE uid = ?').run(invitedReward, uid);
+        const inviterBalance = await tx.prepare('SELECT coins FROM users WHERE id = ?').get(inviter.id);
+        const invitedBalance = await tx.prepare('SELECT coins FROM users WHERE uid = ?').get(uid);
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES (?, ?, ?, 'referral_reward', ?, ?)`
+        ).run(inviter.uid, inviterReward, Number(inviterBalance.coins), '成功邀请新人奖励', uid);
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES (?, ?, ?, 'referral_reward', ?, ?)`
+        ).run(uid, invitedReward, Number(invitedBalance.coins), '通过邀请码注册奖励', inviter.uid);
+      });
+      await notify(inviter.id, 'system', 'system', null, '你邀请的新用户已注册，获得 ' + inviterReward + ' 鹏币奖励').catch(() => {});
+    } catch (e) {
+      console.error('[register] 邀请奖励发放失败:', e.message);
+    }
+  }
+  // 新用户自动加入全体成员群聊  try {
     await db.prepare(
       `INSERT INTO chat_group_members (group_id, user_uid, role)
        SELECT id, ?, 'member' FROM chat_groups WHERE is_all = TRUE ON CONFLICT DO NOTHING`
