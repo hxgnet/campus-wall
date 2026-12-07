@@ -492,15 +492,15 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true, coins: balance });
   });
 
-  // ---------- 鹏币提现（1000 鹏币 = 1 元，人工打款） ----------
-  const WITHDRAW_RATE = 1000;
+  // ---------- 鹏币提现（200 鹏币 = 1 元，人工打款） ----------
+  const WITHDRAW_RATE = 200;
 
   router.post('/coins/withdraw', auth, async (req, res) => {
     const coins = Number(req.body.amount);
     const account = String(req.body.account || '').trim();
     const realName = String(req.body.realName || '').trim().slice(0, 20);
-    if (!Number.isInteger(coins) || coins < 1000) return res.status(400).json({ error: '最低提现 1000 鹏币' });
-    if (coins % WITHDRAW_RATE !== 0) return res.status(400).json({ error: '提现金额需为 1000 的整数倍' });
+    if (!Number.isInteger(coins) || coins < 200) return res.status(400).json({ error: '最低提现 200 鹏币' });
+    if (coins % WITHDRAW_RATE !== 0) return res.status(400).json({ error: '提现金额需为 200 的整数倍' });
     if (coins > 1000000) return res.status(400).json({ error: '单笔最高提现 1000000 鹏币' });
     if (!/^[A-Za-z0-9_-]{4,40}$/.test(account) && !/^1\d{10}$/.test(account)) {
       return res.status(400).json({ error: '请填写正确的微信号或手机号' });
