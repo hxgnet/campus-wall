@@ -3690,3 +3690,16 @@ table {
 .profile-interaction-tabs button.active { background:var(--primary-light); border-color:var(--primary); color:var(--primary); font-weight:700; }
 .profile-privacy-extra { display:grid; gap:8px; padding:12px; margin:12px 0; border:1px solid var(--border); border-radius:12px; }
 @media (prefers-reduced-motion: reduce) { .feed-list .post-card, .feed-transition.following-mode .toolbar-scroll { animation:none; } .feed-mode-tab { transition:none; } }
+
+
+/* 首页近期活动轮播：嵌入品牌主视觉横幅 */
+.hero-activity { position:relative; z-index:2; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; width:100%; margin-top:16px; padding:11px 12px; text-align:left; color:#fff; border:1px solid rgba(255,255,255,.24); border-radius:12px; background:rgba(255,255,255,.13); backdrop-filter:blur(8px); cursor:pointer; animation:heroActivityIn .35s ease both; }
+.hero-activity:active { transform:scale(.99); }
+.hero-activity-label { flex-shrink:0; padding:4px 7px; border-radius:7px; background:rgba(255,205,110,.22); color:#ffe0a0; font-size:11px; font-weight:800; }
+.hero-activity-content { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:600; }
+.hero-activity-meta { flex-shrink:0; color:rgba(255,255,255,.78); font-size:10px; }
+.hero-activity-count { position:absolute; right:8px; top:-8px; padding:1px 6px; border-radius:999px; color:#124d59; background:#ffe0a0; font-size:9px; font-weight:800; }
+@keyframes heroActivityIn { from { opacity:.4; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+@media (max-width:420px) { .hero-activity { grid-template-columns:auto minmax(0,1fr); } .hero-activity-meta { grid-column:2; margin-top:-4px; } }
+.image-modal-stage { overflow:hidden; touch-action:none; }
+.image-modal-stage img.image-swap { transform-origin:center center; transition:transform .12s ease-out; user-select:none; -webkit-user-drag:none; }
