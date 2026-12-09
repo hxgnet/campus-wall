@@ -89,6 +89,7 @@ export function setCachePreference(name, enabled) {
   const next = { ...getCachePreferences(), [name]: !!enabled };
   try { localStorage.setItem(CACHE_PREFS_KEY, JSON.stringify(next)); } catch {}
   try { window.dispatchEvent(new CustomEvent('campus-wall-cache-settings')); } catch {}
+  if (name === 'media' && typeof navigator !== 'undefined') navigator.serviceWorker?.controller?.postMessage({ type: 'SET_CACHE_PREFS', media: !!enabled });
   return next;
 }
 function cacheCategory(key) {
@@ -138,7 +139,7 @@ export async function getLocalCacheInfo() {
 export async function clearLocalCache(category = 'all') {
   const matches = (key) => {
     if (category === 'all') return true;
-    const normalized = String(key).replace(PREFIX, '').split(':').slice(1).join(':');
+    const normalized = String(key).replace(PREFIX, '').split(':').slice(2).join(':');
     return cacheCategory(normalized) === category;
   };
   const db = await openCacheDB();
