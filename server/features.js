@@ -447,43 +447,58 @@ module.exports.register = function register(ctx) {
     res.json({ invited: rows, total: Number(total?.total || 0) });
   });
 
-  // 每周签到：使用中国时区，周一至周日依次开放。
+  // 每周签到：周一重置；每周首次签到从第1次开始，后续按自然日连续推进，漏签需补签。
   const shanghaiToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const shiftDate = (v, n) => { const d = new Date(v + 'T12:00:00+08:00'); d.setDate(d.getDate() + n); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); };
+  const dateDistance = (from, to) => Math.round((new Date(to + 'T12:00:00+08:00') - new Date(from + 'T12:00:00+08:00')) / 86400000);
   const weeklyStatus = async (uid) => {
-    const today = shanghaiToday(); const d = new Date(today + 'T12:00:00+08:00'); const day = (d.getDay() + 6) % 7 + 1; const week = shiftDate(today, 1 - day);
+    const today = shanghaiToday();
+    const d = new Date(today + 'T12:00:00+08:00');
+    const weekday = (d.getDay() + 6) % 7 + 1;
+    const week = shiftDate(today, 1 - weekday);
     const records = await db.prepare('SELECT checkin_date, day_index, kind, reward, cost FROM weekly_checkins WHERE user_uid = ? AND week_key = ? ORDER BY day_index').all(uid, week);
-    const done = new Set(records.map((x) => Number(x.day_index))); let next = 1; while (next <= day && done.has(next)) next += 1;
+    const firstDate = records.length ? records.map((x) => x.checkin_date).sort()[0] : today;
+    const targetIndex = Math.min(8, Math.max(1, dateDistance(firstDate, today) + 1));
+    const done = new Set(records.map((x) => Number(x.day_index)));
+    let next = 1;
+    while (next <= 7 && done.has(next)) next += 1;
     const me = await db.prepare('SELECT coins FROM users WHERE uid = ?').get(uid);
-    return { today, weekKey: week, dayIndex: day, records, coins: Number(me ? me.coins : 0), nextMissing: next, nextDate: next <= 7 ? shiftDate(week, next - 1) : null, canCheckin: next === day && !done.has(day), canMakeup: next < day };
+    const nextDate = next <= 7 ? shiftDate(firstDate, next - 1) : null;
+    const alreadyToday = records.some((x) => x.checkin_date === today);
+    return {
+      today, weekKey: week, dayIndex: weekday, currentIndex: targetIndex,
+      firstDate, records, coins: Number(me ? me.coins : 0),
+      nextMissing: next, nextDate,
+      canCheckin: next === targetIndex && targetIndex <= 7 && !alreadyToday,
+      canMakeup: next < targetIndex && next <= 7,
+    };
   };
   router.get('/checkins/weekly', auth, async (req, res) => res.json(await weeklyStatus(req.user.uid)));
   router.post('/checkins/weekly', auth, async (req, res) => {
-    const st = await weeklyStatus(req.user.uid); if (!st.canCheckin) return res.status(409).json({ error: st.canMakeup ? '请先补签 ' + st.nextDate : '今天已经签到或尚未轮到今天' });
-    const reward = st.dayIndex <= 5 ? 10 : 20;
+    const st = await weeklyStatus(req.user.uid);
+    if (!st.canCheckin) return res.status(409).json({ error: st.canMakeup ? '请先补签第' + st.nextMissing + '次（' + st.nextDate + '）' : '今天已经签到或本周签到次数已满' });
+    const reward = st.nextMissing <= 5 ? 10 : 20;
     try { await db.transaction(async (tx) => {
-      const ins = await tx.prepare("INSERT INTO weekly_checkins (user_uid, week_key, checkin_date, day_index, kind, reward, cost) VALUES (?, ?, ?, ?, 'normal', ?, 0) ON CONFLICT DO NOTHING RETURNING id").run(req.user.uid, st.weekKey, st.today, st.dayIndex, reward);
+      const ins = await tx.prepare("INSERT INTO weekly_checkins (user_uid, week_key, checkin_date, day_index, kind, reward, cost) VALUES (?, ?, ?, ?, 'normal', ?, 0) ON CONFLICT DO NOTHING RETURNING id").run(req.user.uid, st.weekKey, st.today, st.nextMissing, reward);
       if (!ins.lastInsertRowid) throw new Error('DUPLICATE');
       await tx.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(reward, req.user.dbId);
       const bal = (await tx.prepare('SELECT coins FROM users WHERE id = ?').get(req.user.dbId)).coins;
-      await tx.prepare("INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason) VALUES (?, ?, ?, 'checkin_reward', ?)").run(req.user.uid, reward, Number(bal), '每周签到第' + st.dayIndex + '天奖励');
+      await tx.prepare("INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason) VALUES (?, ?, ?, 'checkin_reward', ?)").run(req.user.uid, reward, Number(bal), '每周顺序签到第' + st.nextMissing + '次奖励');
     }); } catch (e) { if (e.message === 'DUPLICATE') return res.status(409).json({ error: '今天已经签到' }); console.error('[checkin]', e.message); return res.status(500).json({ error: '签到失败，请稍后重试' }); }
     res.json({ ok: true, ...(await weeklyStatus(req.user.uid)) });
   });
   router.post('/checkins/weekly/makeup', auth, async (req, res) => {
     const pay = await verifyPayPassword(req); if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
-    const st = await weeklyStatus(req.user.uid); if (!st.canMakeup) return res.status(400).json({ error: '当前没有可补签的遗漏日期' });
+    const st = await weeklyStatus(req.user.uid); if (!st.canMakeup) return res.status(400).json({ error: '当前没有可补签的遗漏次数' });
     try { await db.transaction(async (tx) => {
       const debit = await tx.prepare('UPDATE users SET coins = coins - 15 WHERE id = ? AND coins >= 15').run(req.user.dbId); if (!debit.changes) throw new Error('INSUFFICIENT');
       const ins = await tx.prepare("INSERT INTO weekly_checkins (user_uid, week_key, checkin_date, day_index, kind, reward, cost) VALUES (?, ?, ?, ?, 'makeup', 0, 15) ON CONFLICT DO NOTHING RETURNING id").run(req.user.uid, st.weekKey, st.nextDate, st.nextMissing);
       if (!ins.lastInsertRowid) throw new Error('DUPLICATE');
       const bal = (await tx.prepare('SELECT coins FROM users WHERE id = ?').get(req.user.dbId)).coins;
-      await tx.prepare("INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason) VALUES (?, -15, ?, 'checkin_makeup', ?)").run(req.user.uid, Number(bal), '补签 ' + st.nextDate + '，消耗15鹏币');
-    }); } catch (e) { if (e.message === 'INSUFFICIENT') return res.status(400).json({ error: '鹏币不足，补签需要15鹏币' }); if (e.message === 'DUPLICATE') return res.status(409).json({ error: '该日期已经签到' }); console.error('[makeup]', e.message); return res.status(500).json({ error: '补签失败，请稍后重试' }); }
+      await tx.prepare("INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason) VALUES (?, -15, ?, 'checkin_makeup', ?)").run(req.user.uid, Number(bal), '补签本周第' + st.nextMissing + '次（' + st.nextDate + '），消耗15鹏币');
+    }); } catch (e) { if (e.message === 'INSUFFICIENT') return res.status(400).json({ error: '鹏币不足，补签需要15鹏币' }); if (e.message === 'DUPLICATE') return res.status(409).json({ error: '该次签到已经完成' }); console.error('[makeup]', e.message); return res.status(500).json({ error: '补签失败，请稍后重试' }); }
     res.json({ ok: true, ...(await weeklyStatus(req.user.uid)) });
   });
-  router.get('/payment-qrs', async (req, res) => { const rows = await db.prepare("SELECT key, value FROM app_meta WHERE key IN ('payment_qr_receive','payment_qr_pay')").all(); const out = {}; rows.forEach((x) => { out[x.key === 'payment_qr_pay' ? 'pay' : 'receive'] = x.value; }); res.json(out); });
-  router.post('/admin/payment-qrs', superAuth, async (req, res) => { const type = req.body.type === 'pay' ? 'pay' : 'receive'; const url = String(req.body.url || '').trim(); if (!url || (!url.startsWith('/uploads/') && !/^https:\/\//i.test(url))) return res.status(400).json({ error: '图片地址无效' }); const key = type === 'pay' ? 'payment_qr_pay' : 'payment_qr_receive'; await db.prepare('INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value').run(key, url); await logAdminAction(req, 'update_payment_qr', 'setting', null, type, url); res.json({ ok: true, type, url }); });
   router.get('/coins', auth, async (req, res) => {
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
     const logs = await db.prepare(
