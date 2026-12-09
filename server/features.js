@@ -458,8 +458,9 @@ module.exports.register = function register(ctx) {
     const week = shiftDate(today, 1 - weekday);
     const records = await db.prepare('SELECT checkin_date, day_index, kind, reward, cost FROM weekly_checkins WHERE user_uid = ? AND week_key = ? ORDER BY day_index').all(uid, week);
     const firstDate = records.length ? records.map((x) => x.checkin_date).sort()[0] : today;
+    const normalizedRecords = records.map((x) => ({ ...x, day_index: dateDistance(firstDate, x.checkin_date) + 1 }));
     const targetIndex = Math.min(8, Math.max(1, dateDistance(firstDate, today) + 1));
-    const done = new Set(records.map((x) => Number(x.day_index)));
+    const done = new Set(normalizedRecords.map((x) => Number(x.day_index)));
     let next = 1;
     while (next <= 7 && done.has(next)) next += 1;
     const me = await db.prepare('SELECT coins FROM users WHERE uid = ?').get(uid);
@@ -467,7 +468,7 @@ module.exports.register = function register(ctx) {
     const alreadyToday = records.some((x) => x.checkin_date === today);
     return {
       today, weekKey: week, dayIndex: weekday, currentIndex: targetIndex,
-      firstDate, records, coins: Number(me ? me.coins : 0),
+      firstDate, records: normalizedRecords, coins: Number(me ? me.coins : 0),
       nextMissing: next, nextDate,
       canCheckin: next === targetIndex && targetIndex <= 7 && !alreadyToday,
       canMakeup: next < targetIndex && next <= 7,
