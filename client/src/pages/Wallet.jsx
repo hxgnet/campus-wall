@@ -65,7 +65,7 @@ export default function Wallet() {
       try {
         const parsed = new URL(raw, window.location.origin);
         const allowedHosts = [window.location.host, 'psxyq.pages.dev'];
-        if (allowedHosts.includes(parsed.host) && parsed.pathname.replace(/\\/$/, '') === '/pay') {
+        if (allowedHosts.includes(parsed.host) && (parsed.pathname === '/pay' || parsed.pathname === '/pay/')) {
           targetUid = parsed.searchParams.get('to') || '';
         }
       } catch {}
