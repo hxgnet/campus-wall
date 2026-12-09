@@ -112,6 +112,33 @@ export default {
     try {
       const url = new URL(request.url);
       const method = request.method.toUpperCase();
+
+      // 站内媒体下载代理：只允许读取本站配置的 Supabase 公共存储桶，避免跨域下载失败及开放代理风险。
+      if (method === 'GET' && url.pathname === '/api/media/download') {
+        const source = url.searchParams.get('url');
+        const supabaseBase = String(env.SUPABASE_URL || '').replace(/\\/+$/, '');
+        const bucket = String(env.SUPABASE_BUCKET || '');
+        if (!source || !supabaseBase || !bucket) return new Response('下载配置不可用', { status: 503 });
+        let target;
+        try { target = new URL(source); } catch { return new Response('无效媒体地址', { status: 400 }); }
+        const expected = new URL(supabaseBase);
+        const allowedPrefix = `/storage/v1/object/public/${encodeURIComponent(bucket)}/`;
+        if (target.origin !== expected.origin || !target.pathname.startsWith(allowedPrefix)) {
+          return new Response('不允许下载该媒体地址', { status: 403 });
+        }
+        const upstream = await fetch(target.toString(), { headers: request.headers.get('Range') ? { Range: request.headers.get('Range') } : {} });
+        if (!upstream.ok && upstream.status !== 206) return new Response('媒体下载失败', { status: upstream.status });
+        const rawName = decodeURIComponent(target.pathname.split('/').pop() || 'media');
+        const safeName = rawName.replace(/[\\r\\n"\\\\]/g, '_').slice(0, 120) || 'media';
+        const headers = new Headers();
+        headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
+        headers.set('Content-Disposition', `attachment; filename="${safeName}"`);
+        headers.set('Cache-Control', 'private, no-store');
+        if (upstream.headers.get('Content-Length')) headers.set('Content-Length', upstream.headers.get('Content-Length'));
+        if (upstream.headers.get('Content-Range')) headers.set('Content-Range', upstream.headers.get('Content-Range'));
+        if (upstream.headers.get('Accept-Ranges')) headers.set('Accept-Ranges', upstream.headers.get('Accept-Ranges'));
+        return new Response(upstream.body, { status: upstream.status, headers });
+      }
       const isPublicRead = method === 'GET' && (
         url.pathname === '/api/categories' ||
         url.pathname === '/api/posts' ||
