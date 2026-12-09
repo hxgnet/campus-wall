@@ -35,6 +35,7 @@ export default function Wallet() {
   const [showScanner, setShowScanner] = useState(false);
   const [payeeProfile, setPayeeProfile] = useState(null);
   const receiveQrRef = useRef(null);
+  const [receiveQrImage, setReceiveQrImage] = useState('');
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferTo, setTransferTo] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
@@ -160,12 +161,36 @@ export default function Wallet() {
   };
 
   const saveReceiveQr = () => {
-    const svg = receiveQrRef.current;
-    if (!svg) return;
-    const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = '鹏山校园墙-我的收款码.svg';
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+    // Android WebView 对 <a download> + Blob URL 的下载处理不稳定，
+    // 部分套壳 APK 会在系统“另存为”确认后直接退出。改为生成 PNG 预览，
+    // 由用户长按图片调用系统图片保存菜单，不触发 WebView 下载器。
+    try {
+      const svg = receiveQrRef.current?.querySelector?.('svg');
+      if (!svg) { alert('收款码还未准备好，请稍后重试'); return; }
+      const source = new XMLSerializer().serializeToString(svg);
+      const svgBlob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const objectUrl = URL.createObjectURL(svgBlob);
+      const image = new Image();
+      image.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 660;
+          canvas.height = 660;
+          const context = canvas.getContext('2d');
+          if (!context) throw new Error('无法生成图片');
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          setReceiveQrImage(canvas.toDataURL('image/png'));
+        } catch (error) {
+          alert(error.message || '收款码图片生成失败');
+        } finally { URL.revokeObjectURL(objectUrl); }
+      };
+      image.onerror = () => { URL.revokeObjectURL(objectUrl); alert('收款码图片生成失败，请重试'); };
+      image.src = objectUrl;
+    } catch (error) {
+      alert(error.message || '无法生成收款码图片');
+    }
   };
 
   const submitTransfer = async (e) => {
@@ -418,11 +443,21 @@ export default function Wallet() {
             <div className="modal-title">我的鹏币收款码</div>
             <div className="modal-sub">校园墙内置扫一扫可直接付款；使用手机相机等外部扫码会打开校园墙付款页面</div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <QRCodeSVG ref={receiveQrRef} value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin />
+              <div ref={receiveQrRef}><QRCodeSVG value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin /></div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0' }}>{user?.avatar ? <img src={user.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(user?.nickname || '我')[0]}</div>}<div><strong>{user?.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款账户 · {uid}</div></div></div>
             <button className="btn btn-primary btn-block" onClick={saveReceiveQr}>保存我的收款码</button>
             <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setShowReceiveQr(false)}>关闭</button>
+          </div>
+        </div></Portal>
+      )}
+      {receiveQrImage && (
+        <Portal><div className="modal-overlay" onClick={() => setReceiveQrImage('')}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">保存收款码图片</div>
+            <div className="modal-sub">请长按下方图片，在系统菜单中选择“保存图片”或“下载图片”。</div>
+            <img src={receiveQrImage} alt="我的鹏币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 12 }} onClick={() => setReceiveQrImage('')}>完成</button>
           </div>
         </div></Portal>
       )}
