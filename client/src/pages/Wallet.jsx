@@ -54,6 +54,7 @@ export default function Wallet() {
     api.getWeeklyCheckin().then(setWeekly).catch(() => {});
   }, []);
 
+  // 仅解码校园墙内部 PENG_BI_RECEIVE 收款码；实际转账仍由服务端校验支付密码和余额。
   useEffect(() => {
     if (!showScanner) return undefined;
     let stopped = false;
