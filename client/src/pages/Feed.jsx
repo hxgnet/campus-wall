@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { api, CATEGORIES } from '../api.js';
@@ -15,6 +15,7 @@ export default function Feed() {
   const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
   const [loadingMore, setLoadingMore] = useState(false);
   const [activityIndex, setActivityIndex] = useState(0);
+  const swipeStart = useRef(null);
 
   const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
   const feedKey = makeQueryKey('posts', feedParams);
@@ -119,6 +120,21 @@ export default function Feed() {
             }
           }}
           aria-label={activeActivity ? '查看当前近期活动' : '鹏山校园墙首页'}
+          onTouchStart={(event) => {
+            const touch = event.touches[0];
+            swipeStart.current = { x: touch.clientX, y: touch.clientY };
+          }}
+          onTouchEnd={(event) => {
+            if (!swipeStart.current || carouselCount < 2) return;
+            const touch = event.changedTouches[0];
+            const dx = touch.clientX - swipeStart.current.x;
+            const dy = touch.clientY - swipeStart.current.y;
+            swipeStart.current = null;
+            // 只处理明显的横向滑动，不影响页面上下滚动。
+            if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+              setActivityIndex((current) => (current + (dx < 0 ? 1 : -1) + carouselCount) % carouselCount);
+            }
+          }}
         >
           <div className="activity-carousel-shade" />
           {activeActivity ? (
