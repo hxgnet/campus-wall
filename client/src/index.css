@@ -555,8 +555,17 @@ img { max-width: 100%; display: block; }
   justify-content: center;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+  touch-action: none;
 }
-.image-modal-stage img { object-fit: contain; }
+.image-modal-stage img {
+  object-fit: contain;
+  transform-origin: center center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
 .image-modal-close,
 .image-modal-nav {
   position: absolute;
