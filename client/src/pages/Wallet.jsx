@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -28,7 +29,17 @@ export default function Wallet() {
   const [showReward, setShowReward] = useState(false);
   const [weekly, setWeekly] = useState(null);
   const [weeklyBusy, setWeeklyBusy] = useState(false);
-  const [paymentQrs, setPaymentQrs] = useState({ receive: '', pay: '' });
+  const [showReceiveQr, setShowReceiveQr] = useState(false);
+  const [showScanner, setShowScanner] = useState(false);
+  const [showTransfer, setShowTransfer] = useState(false);
+  const [transferTo, setTransferTo] = useState('');
+  const [transferAmount, setTransferAmount] = useState('');
+  const [transferNote, setTransferNote] = useState('');
+  const [transferPwd, setTransferPwd] = useState('');
+  const [transferBusy, setTransferBusy] = useState(false);
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const scanFrameRef = useRef(null);
   const [showAgreement, setShowAgreement] = useState(false);
   // 支付密码
   const [paySet, setPaySet] = useState(null);
@@ -41,8 +52,79 @@ export default function Wallet() {
   useEffect(() => {
     api.getPayPasswordStatus().then((r) => setPaySet(!!r.set)).catch(() => setPaySet(false));
     api.getWeeklyCheckin().then(setWeekly).catch(() => {});
-    api.getPaymentQrs().then(setPaymentQrs).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!showScanner) return undefined;
+    let stopped = false;
+    let detector;
+    const stop = () => {
+      stopped = true;
+      if (scanFrameRef.current) cancelAnimationFrame(scanFrameRef.current);
+      if (streamRef.current) streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    };
+    const start = async () => {
+      try {
+        if (!('BarcodeDetector' in window)) throw new Error('当前浏览器暂不支持摄像头二维码识别，请使用最新版 Chrome。');
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('无法调用摄像头，请确认使用 HTTPS 并允许摄像头权限。');
+        detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        streamRef.current = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+        if (stopped) return;
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = streamRef.current;
+        await video.play();
+        const scan = async () => {
+          if (stopped || !videoRef.current) return;
+          try {
+            const codes = await detector.detect(videoRef.current);
+            if (codes.length) {
+              const raw = String(codes[0].rawValue || '').trim();
+              const match = raw.match(/^PENG_BI_RECEIVE:([A-Za-z0-9_-]{3,64})$/);
+              stop();
+              setShowScanner(false);
+              if (match) {
+                setTransferTo(match[1]);
+                setShowTransfer(true);
+              } else {
+                alert('这不是校园墙的鹏币收款码，请扫描对方在校园墙钱包生成的收款码。');
+              }
+              return;
+            }
+          } catch (e) { /* 等待下一帧继续识别 */ }
+          if (!stopped) scanFrameRef.current = requestAnimationFrame(scan);
+        };
+        scan();
+      } catch (e) {
+        stop();
+        setShowScanner(false);
+        alert(e.message || '无法启动二维码扫描，请检查摄像头权限。');
+      }
+    };
+    start();
+    return stop;
+  }, [showScanner]);
+
+  const submitTransfer = async (e) => {
+    e.preventDefault();
+    if (!transferTo.trim()) { alert('请先扫描或输入收款用户 ID'); return; }
+    const amount = Number(transferAmount);
+    if (!Number.isInteger(amount) || amount <= 0) { alert('请输入有效的鹏币数量'); return; }
+    setTransferBusy(true);
+    try {
+      await api.transferCoins(transferTo.trim(), amount, transferNote.trim(), transferPwd);
+      const fresh = await api.getCoins();
+      setData(fresh);
+      setWeekly((w) => w ? { ...w, coins: fresh.coins } : w);
+      setShowTransfer(false);
+      setTransferAmount('');
+      setTransferNote('');
+      setTransferPwd('');
+      alert('鹏币转账成功');
+    } catch (e) { alert(e.message); }
+    finally { setTransferBusy(false); }
+  };
 
   const copyUid = async () => {
     if (!uid) return;
@@ -134,11 +216,11 @@ export default function Wallet() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <strong>📅 每周顺序签到</strong><span className="post-time">本周 {weekly.weekKey} 起 · 周一重置</span>
             </div>
-            <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>本周按签到顺序发放：第1～5次每次奖励10鹏币，第6～7次每次奖励20鹏币；不按星期几区分。必须依次完成，补签每次消耗15鹏币。</p>
+            <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>本周首次签到从第1次开始，不按星期几计算；后续每天依次推进。第1～5次每次奖励10鹏币，第6～7次每次奖励20鹏币。漏签必须依次补签，每次消耗15鹏币。</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, marginBottom: 12 }}>
-              {['1','2','3','4','5','6','7'].map((day, i) => { const rec = (weekly.records || []).find((x) => Number(x.day_index) === i + 1); const isToday = weekly.dayIndex === i + 1; return <div key={day} style={{ textAlign: 'center', padding: '8px 2px', borderRadius: 9, background: rec ? 'var(--success-bg, #e8f7ee)' : isToday ? 'var(--primary-light, #eef3ff)' : 'var(--bg-secondary, #f5f5f5)', border: isToday ? '1px solid var(--primary)' : '1px solid transparent', fontSize: 12 }}><div>第{day}次</div><strong>{rec ? '✓' : i < 5 ? '+10' : '+20'}</strong><div style={{ fontSize: 10 }}>{rec ? (rec.kind === 'makeup' ? '补签' : '已签') : '未完成'}</div></div>; })}
+              {['1','2','3','4','5','6','7'].map((day, i) => { const rec = (weekly.records || []).find((x) => Number(x.day_index) === i + 1); const isToday = weekly.currentIndex === i + 1; return <div key={day} style={{ textAlign: 'center', padding: '8px 2px', borderRadius: 9, background: rec ? 'var(--success-bg, #e8f7ee)' : isToday ? 'var(--primary-light, #eef3ff)' : 'var(--bg-secondary, #f5f5f5)', border: isToday ? '1px solid var(--primary)' : '1px solid transparent', fontSize: 12 }}><div>第{day}次</div><strong>{rec ? '✓' : i < 5 ? '+10' : '+20'}</strong><div style={{ fontSize: 10 }}>{rec ? (rec.kind === 'makeup' ? '补签' : '已签') : '未完成'}</div></div>; })}
             </div>
-            <div className="anon-hint" style={{ textAlign: 'left', marginBottom: 10 }}>当前鹏币：{weekly.coins} · {weekly.canMakeup ? '下一步需补签 ' + weekly.nextDate : weekly.canCheckin ? '今天可签到' : '今日已签到或等待签到日'}</div>
+            <div className="anon-hint" style={{ textAlign: 'left', marginBottom: 10 }}>当前鹏币：{weekly.coins} · {weekly.canMakeup ? '下一步需补签 ' + weekly.nextDate : weekly.canCheckin ? '今天可签到第' + weekly.nextMissing + '次' : '本周已完成或需先补签'}</div>
             {weekly.canCheckin && <button className="btn btn-primary btn-block" disabled={weeklyBusy} onClick={doWeeklyCheckin}>{weeklyBusy ? '处理中...' : '立即签到'}</button>}
             {weekly.canMakeup && <button className="btn btn-secondary btn-block" disabled={weeklyBusy} onClick={doWeeklyMakeup}>{weeklyBusy ? '处理中...' : '补签 ' + weekly.nextDate + '（消耗15鹏币）'}</button>}
           </div>
@@ -151,6 +233,14 @@ export default function Wallet() {
           {(referrals.invited || []).slice(0, 10).map((r) => <div key={r.invited_uid} className="wallet-row-sub">{r.nickname || '新用户'} · 邀请双方分别获得 {r.referrer_reward}/{r.invited_reward} 鹏币 · {r.created_at}</div>)}
         </div>
 
+        <div className="detail-card" style={{ marginBottom: 16 }}>
+          <strong>💳 鹏币收付款</strong>
+          <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>使用校园墙内部收款码转账，不支持微信、支付宝等第三方付款码。</p>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary" onClick={() => setShowReceiveQr(true)} disabled={!uid}>我的收款码</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setShowScanner(true)}>扫一扫付款</button>
+          </div>
+        </div>
         <div className="wallet-recharge">
           <div className="wallet-recharge-head">
             <div>
@@ -190,15 +280,6 @@ export default function Wallet() {
           </div>
         </div>
 
-        {(paymentQrs.receive || paymentQrs.pay) && (
-          <div className="detail-card" style={{ marginBottom: 16 }}>
-            <strong>💳 收付款二维码</strong>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 12, marginTop: 12 }}>
-              {paymentQrs.receive && <div style={{ textAlign: 'center' }}><div className="anon-hint">收款码</div><img src={paymentQrs.receive} alt="收款码" style={{ width: '100%', maxWidth: 190, borderRadius: 8 }} /></div>}
-              {paymentQrs.pay && <div style={{ textAlign: 'center' }}><div className="anon-hint">付款码</div><img src={paymentQrs.pay} alt="付款码" style={{ width: '100%', maxWidth: 190, borderRadius: 8 }} /></div>}
-            </div>
-          </div>
-        )}
         <div className="wallet-pay-card">
           <div>
             <strong>支付密码</strong>
@@ -239,6 +320,49 @@ export default function Wallet() {
       </div>
 
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
+
+      {showReceiveQr && (
+        <Portal><div className="modal-overlay" onClick={() => setShowReceiveQr(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">我的鹏币收款码</div>
+            <div className="modal-sub">让对方使用校园墙钱包「扫一扫付款」扫描</div>
+            <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
+              <QRCodeSVG value={\`PENG_BI_RECEIVE:\${uid}\`} size={220} level="H" includeMargin />
+            </div>
+            <p className="anon-hint" style={{ textAlign: 'center' }}>收款账户：{uid}</p>
+            <button className="btn btn-primary btn-block" onClick={() => setShowReceiveQr(false)}>关闭</button>
+          </div>
+        </div></Portal>
+      )}
+      {showScanner && (
+        <Portal><div className="modal-overlay" onClick={() => setShowScanner(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">扫一扫付款</div>
+            <div className="modal-sub">将校园墙鹏币收款码放入取景框</div>
+            <video ref={videoRef} muted playsInline style={{ width: '100%', maxHeight: 360, background: '#111', borderRadius: 12, objectFit: 'cover' }} />
+            <button className="btn btn-secondary btn-block" style={{ marginTop: 12 }} onClick={() => setShowScanner(false)}>取消扫描</button>
+          </div>
+        </div></Portal>
+      )}
+      {showTransfer && (
+        <Portal><div className="modal-overlay" onClick={() => !transferBusy && setShowTransfer(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">🪙 鹏币付款</div>
+            <form onSubmit={submitTransfer}>
+              <div className="form-group"><label className="form-label">收款用户 ID</label><input className="form-input" value={transferTo} onChange={(e) => setTransferTo(e.target.value)} placeholder="扫描收款码自动填写" /></div>
+              <div className="form-group"><label className="form-label">付款数量</label><input className="form-input" type="number" min="1" max="100000" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} placeholder="输入鹏币数量" /></div>
+              <div className="form-group"><label className="form-label">备注（选填）</label><input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} /></div>
+              <div className="form-group"><label className="form-label">支付密码</label><input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6位数字" /></div>
+              <p className="anon-hint">当前余额：{data.coins} 鹏币</p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)} disabled={transferBusy}>取消</button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={transferBusy}>{transferBusy ? '付款中...' : '确认付款'}</button>
+              </div>
+            </form>
+          </div>
+        </div></Portal>
+      )}
+
 
       {showReward && (
         <Portal>
