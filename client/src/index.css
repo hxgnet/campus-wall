@@ -4029,3 +4029,26 @@ body.dark .weekly-checkin-day.pending .weekly-checkin-day-state { color: #c1ced9
 }
 .image-modal-stage { overscroll-behavior: contain; }
 .image-modal-stage img { max-width: 100%; max-height: 90vh; }
+
+
+/* 新版图片查看器：Pointer Events 触控缩放，禁用旧动画对 transform 的覆盖 */
+.image-modal-stage {
+  position: relative;
+  touch-action: none !important;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.image-modal-stage:active { cursor: grabbing; }
+.image-modal-stage img.image-swap {
+  display: block;
+  max-width: 100%;
+  max-height: 90vh;
+  object-fit: contain;
+  transform-origin: center center;
+  transition: none !important;
+  animation: none !important;
+  pointer-events: none;
+  will-change: transform;
+}
