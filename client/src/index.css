@@ -3613,3 +3613,16 @@ table {
   gap: 12px;
   margin-bottom: 10px;
 }
+
+
+/* 页面分包加载时显示内容骨架，避免用户看到整块空白 */
+.progressive-loading { padding: 12px 0 28px; }
+.progressive-loading-title { font-size: 15px; font-weight: 700; color: var(--primary); }
+.progressive-loading-sub { font-size: 12px; color: var(--text-light); margin: 3px 0 12px; }
+.skeleton-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; margin-bottom: 12px; }
+.skeleton-line, .skeleton-media { border-radius: 8px; background: linear-gradient(90deg, #ece9e2 25%, #f7f5f0 42%, #ece9e2 65%); background-size: 300% 100%; animation: skeleton-wave 1.35s ease-in-out infinite; }
+.skeleton-line { height: 11px; margin: 10px 0; width: 100%; }
+.skeleton-short { width: 28%; }
+.skeleton-medium { width: 68%; }
+.skeleton-media { height: 104px; margin-top: 13px; }
+@keyframes skeleton-wave { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
