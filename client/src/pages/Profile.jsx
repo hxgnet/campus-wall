@@ -46,6 +46,7 @@ export default function Profile() {
     show_real_name: false, show_class_name: false, show_address: false,
     show_email: false, show_wechat: false, show_qq: false, show_phone: false, show_uid: false,
     show_kuaishou_id: false, show_douyin_id: false, show_bilibili_id: false, show_xiaohongshu_id: false, show_weibo_id: false,
+    show_liked_posts: false, show_commented_posts: false,
   });
   const [grade, setGrade] = useState('');
   const [department, setDepartment] = useState('');
@@ -68,6 +69,9 @@ export default function Profile() {
   const [followed, setFollowed] = useState(false);
   const [followModal, setFollowModal] = useState(null);
   const [myBond, setMyBond] = useState(null);
+  const [interactionTab, setInteractionTab] = useState('liked');
+  const [interactions, setInteractions] = useState({ liked: [], commented: [] });
+  const [interactionsLoading, setInteractionsLoading] = useState(false);
 
   const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
 
@@ -97,6 +101,17 @@ export default function Profile() {
     setBlocked(!!u.blocked_by_me);
     setFollowed(!!u.is_following);
   }, [profile, id]);
+
+  useEffect(() => {
+    let active = true;
+    setInteractionsLoading(true);
+    api.getProfileInteractions(id).then((data) => {
+      if (active) setInteractions({ liked: data.liked || [], commented: data.commented || [] });
+    }).catch(() => {
+      if (active) setInteractions({ liked: [], commented: [] });
+    }).finally(() => { if (active) setInteractionsLoading(false); });
+    return () => { active = false; };
+  }, [id, isMe]);
 
   useEffect(() => {
     if (!isMe) { setOwnPosts([]); return undefined; }
@@ -130,6 +145,7 @@ export default function Profile() {
         show_uid: !!me.show_uid,
         show_kuaishou_id: !!me.show_kuaishou_id, show_douyin_id: !!me.show_douyin_id,
         show_bilibili_id: !!me.show_bilibili_id, show_xiaohongshu_id: !!me.show_xiaohongshu_id, show_weibo_id: !!me.show_weibo_id,
+        show_liked_posts: !!me.show_liked_posts, show_commented_posts: !!me.show_commented_posts,
       });
       setProfileGender(me.profile_gender || '');
       setGrade(me.grade != null ? String(me.grade) : '');
@@ -347,6 +363,10 @@ export default function Profile() {
                   </div>
                 ))}
               </div>
+              <div className="profile-privacy-extra">
+                <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_liked_posts} onChange={(e) => setShowFields({ ...showFields, show_liked_posts: e.target.checked })} /><span>允许在主页展示我点赞过的帖子</span></label>
+                <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} /><span>允许在主页展示我评论过的帖子</span></label>
+              </div>
               <p className="anon-hint">每个字段可单独选择是否公开；未公开的字段仅管理员核查时可见。</p>
               <button className="btn btn-primary" style={{ marginRight: 8 }} onClick={saveProfile}>保存</button>
               <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
@@ -527,6 +547,20 @@ export default function Profile() {
             <button className="btn btn-danger" onClick={() => setShowDeletion(true)}>申请注销账号</button>
           </div>
         )}
+
+        <div className="detail-card profile-interactions" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginBottom: 10 }}>{isMe ? '我的互动' : '主页互动'}</h3>
+          {isMe && <p className="anon-hint" style={{ textAlign: 'left' }}>是否公开由你在「编辑资料」中控制；默认仅自己可见。</p>}
+          <div className="profile-interaction-tabs">
+            <button type="button" className={interactionTab === 'liked' ? 'active' : ''} onClick={() => setInteractionTab('liked')}>❤️ 点赞过</button>
+            <button type="button" className={interactionTab === 'commented' ? 'active' : ''} onClick={() => setInteractionTab('commented')}>💬 评论过</button>
+          </div>
+          {interactionsLoading ? <div className="loading">正在加载互动记录…</div> :
+            (interactionTab === 'liked' ? interactions.liked : interactions.commented).length === 0 ?
+              <div className="empty" style={{ padding: 24 }}>{!isMe && !(interactionTab === 'liked' ? profile.show_liked_posts : profile.show_commented_posts) ? '该用户未公开此项互动记录' : '暂无记录'}</div> :
+              (interactionTab === 'liked' ? interactions.liked : interactions.commented).map((p) => <PostCard key={p.id} post={p} />)
+          }
+        </div>
 
         <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
         {posts.length === 0 ? (
