@@ -31,6 +31,8 @@ export default function Wallet() {
   const [weeklyBusy, setWeeklyBusy] = useState(false);
   const [showReceiveQr, setShowReceiveQr] = useState(false);
   const [showScanner, setShowScanner] = useState(false);
+  const [payeeProfile, setPayeeProfile] = useState(null);
+  const receiveQrRef = useRef(null);
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferTo, setTransferTo] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
@@ -87,6 +89,8 @@ export default function Wallet() {
               setShowScanner(false);
               if (match) {
                 setTransferTo(match[1]);
+                setPayeeProfile(null);
+                api.getUser(match[1]).then(setPayeeProfile).catch(() => {});
                 setShowTransfer(true);
               } else {
                 alert('这不是校园墙的鹏币收款码，请扫描对方在校园墙钱包生成的收款码。');
@@ -106,6 +110,35 @@ export default function Wallet() {
     start();
     return stop;
   }, [showScanner]);
+
+  const decodeQrImage = async (file) => {
+    if (!file) return;
+    try {
+      if (!('BarcodeDetector' in window)) throw new Error('当前 WebView 不支持图片二维码识别，请更新 WebView 或使用最新版 Chrome。');
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      const bitmap = await createImageBitmap(file);
+      try {
+        const codes = await detector.detect(bitmap);
+        const raw = String(codes?.[0]?.rawValue || '').trim();
+        const match = raw.match(/^PENG_BI_RECEIVE:([A-Za-z0-9_-]{3,64})$/);
+        if (!match) throw new Error('未识别到有效的校园墙鹏币收款码');
+        setTransferTo(match[1]);
+        setPayeeProfile(null);
+        api.getUser(match[1]).then(setPayeeProfile).catch(() => {});
+        setShowScanner(false);
+        setShowTransfer(true);
+      } finally { bitmap.close?.(); }
+    } catch (e) { alert(e.message || '图片解码失败'); }
+  };
+
+  const saveReceiveQr = () => {
+    const svg = receiveQrRef.current;
+    if (!svg) return;
+    const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = '鹏山校园墙-我的收款码.svg';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
 
   const submitTransfer = async (e) => {
     e.preventDefault();
@@ -328,10 +361,11 @@ export default function Wallet() {
             <div className="modal-title">我的鹏币收款码</div>
             <div className="modal-sub">让对方使用校园墙钱包「扫一扫付款」扫描</div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <QRCodeSVG value={"PENG_BI_RECEIVE:" + uid} size={220} level="H" includeMargin />
+              <QRCodeSVG ref={receiveQrRef} value={"PENG_BI_RECEIVE:" + uid} size={220} level="H" includeMargin />
             </div>
-            <p className="anon-hint" style={{ textAlign: 'center' }}>收款账户：{uid}</p>
-            <button className="btn btn-primary btn-block" onClick={() => setShowReceiveQr(false)}>关闭</button>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0' }}>{user?.avatar ? <img src={user.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(user?.nickname || '我')[0]}</div>}<div><strong>{user?.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款账户 · {uid}</div></div></div>
+            <button className="btn btn-primary btn-block" onClick={saveReceiveQr}>保存我的收款码</button>
+            <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setShowReceiveQr(false)}>关闭</button>
           </div>
         </div></Portal>
       )}
@@ -339,8 +373,9 @@ export default function Wallet() {
         <Portal><div className="modal-overlay" onClick={() => setShowScanner(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">扫一扫付款</div>
-            <div className="modal-sub">将校园墙鹏币收款码放入取景框</div>
+            <div className="modal-sub">将校园墙鹏币收款码放入取景框，也可以上传二维码图片解码</div>
             <video ref={videoRef} muted playsInline style={{ width: '100%', maxHeight: 360, background: '#111', borderRadius: 12, objectFit: 'cover' }} />
+            <label className="btn btn-secondary btn-block" style={{ display: 'block', textAlign: 'center', marginTop: 10 }}>从手机相册上传二维码图片<input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => { decodeQrImage(e.target.files?.[0]); e.target.value = ''; }} /></label>
             <button className="btn btn-secondary btn-block" style={{ marginTop: 12 }} onClick={() => setShowScanner(false)}>取消扫描</button>
           </div>
         </div></Portal>
@@ -350,7 +385,8 @@ export default function Wallet() {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">🪙 鹏币付款</div>
             <form onSubmit={submitTransfer}>
-              <div className="form-group"><label className="form-label">收款用户 ID</label><input className="form-input" value={transferTo} onChange={(e) => setTransferTo(e.target.value)} placeholder="扫描收款码自动填写" /></div>
+              {payeeProfile && <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'var(--bg-secondary)', marginBottom: 12 }}>{payeeProfile.avatar ? <img src={payeeProfile.avatar} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(payeeProfile.nickname || '同学')[0]}</div>}<div><strong>{payeeProfile.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款方 · {transferTo}</div></div></div>}
+              <div className="form-group"><label className="form-label">收款用户 ID</label><input className="form-input" value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setPayeeProfile(null); if (e.target.value.trim().length >= 3) api.getUser(e.target.value.trim()).then(setPayeeProfile).catch(() => {}); }} placeholder="扫描收款码自动填写" /></div>
               <div className="form-group"><label className="form-label">付款数量</label><input className="form-input" type="number" min="1" max="100000" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} placeholder="输入鹏币数量" /></div>
               <div className="form-group"><label className="form-label">备注（选填）</label><input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} /></div>
               <div className="form-group"><label className="form-label">支付密码</label><input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6位数字" /></div>
