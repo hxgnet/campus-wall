@@ -29,7 +29,22 @@ const Wallet = lazy(() => import('./pages/Wallet.jsx'));
 const Withdraw = lazy(() => import('./pages/Withdraw.jsx'));
 
 const PageFallback = () => (
-  <div className="page"><div className="container"><div className="loading">加载中...</div></div></div>
+  <div className="page" aria-busy="true">
+    <div className="container">
+      <div className="progressive-loading">
+        <div className="progressive-loading-title">正在打开页面</div>
+        <div className="progressive-loading-sub">先显示已缓存内容，其余内容正在后台加载…</div>
+        {[0, 1, 2].map((item) => (
+          <div className="skeleton-card" key={item}>
+            <div className="skeleton-line skeleton-short" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line skeleton-medium" />
+            <div className="skeleton-media" />
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
 );
 
 export default function App() {
