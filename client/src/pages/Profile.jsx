@@ -636,9 +636,10 @@ export default function Profile() {
         <Portal><div className="modal-overlay" onClick={() => setProfileQrImage('')}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">保存主页二维码</div>
-            <div className="modal-sub">长按图片，在系统菜单中选择“保存图片”</div>
+            <div className="modal-sub">二维码已生成，可直接下载 PNG 保存到手机</div>
             <img src={profileQrImage} alt="个人主页二维码" style={{ display: 'block', width: '100%', maxWidth: 320, margin: '0 auto', background: '#fff', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
-            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 12 }} onClick={() => setProfileQrImage('')}>完成</button>
+            <a className="btn btn-primary btn-block" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 12 }} href={profileQrImage} download={`pengshan-profile-${id}.png`}>⬇ 下载二维码 PNG</a>
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setProfileQrImage('')}>完成</button>
           </div>
         </div></Portal>
       )}
