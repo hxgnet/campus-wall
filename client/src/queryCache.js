@@ -98,7 +98,7 @@ function cacheCategory(key) {
   try { decoded = decodeURIComponent(value); } catch {}
   if (decoded.includes('活动')) return 'activities';
   if (/^(posts|post:|categories|posts:)/.test(value)) return 'posts';
-  if (/^(profile|profile-follows)/.test(value)) return 'profiles';
+  if (/^(profile|profile-follows|user:)/.test(value)) return 'profiles';
   if (/^(hub:conversations|messages|conversation)/.test(value)) return 'messages';
   if (/^(hub:groups|group:|group-messages)/.test(value)) return 'groups';
   if (/^(activities|activity)/.test(value)) return 'activities';
