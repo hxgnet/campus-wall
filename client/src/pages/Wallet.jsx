@@ -56,6 +56,47 @@ export default function Wallet() {
     api.getWeeklyCheckin().then(setWeekly).catch(() => {});
   }, []);
 
+  const acceptPaymentQr = (rawValue) => {
+    const raw = String(rawValue || '').trim();
+    let targetUid = '';
+    const legacy = raw.match(/^PENG_BI_RECEIVE:([A-Za-z0-9_-]{3,64})$/);
+    if (legacy) targetUid = legacy[1];
+    else {
+      try {
+        const parsed = new URL(raw, window.location.origin);
+        const allowedHosts = [window.location.host, 'psxyq.pages.dev'];
+        if (allowedHosts.includes(parsed.host) && parsed.pathname.replace(/\\/$/, '') === '/pay') {
+          targetUid = parsed.searchParams.get('to') || '';
+        }
+      } catch {}
+    }
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(targetUid)) {
+      alert('这不是有效的鹏币收款码，请使用校园墙钱包生成的收款码。');
+      return false;
+    }
+    setTransferTo(targetUid);
+    setPayeeProfile(null);
+    api.getUser(targetUid).then(setPayeeProfile).catch(() => {});
+    setShowScanner(false);
+    setShowTransfer(true);
+    return true;
+  };
+
+  // 外部扫码器打开 /pay?to=UID 后，登录用户自动进入付款确认。
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const targetUid = params.get('to');
+    if (!targetUid) return;
+    if (!uid) {
+      sessionStorage.setItem('campus-wall:pending-payment-uid', targetUid);
+      navigate('/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search), { replace: true });
+      return;
+    }
+    if (targetUid !== uid) acceptPaymentQr(window.location.href);
+    else alert('这是你自己的收款码，无需向自己付款。');
+    window.history.replaceState({}, '', '/wallet');
+  }, [uid]);
+
   // 仅解码校园墙内部 PENG_BI_RECEIVE 收款码；实际转账仍由服务端校验支付密码和余额。
   useEffect(() => {
     if (!showScanner) return undefined;
@@ -84,17 +125,8 @@ export default function Wallet() {
             const codes = await detector.detect(videoRef.current);
             if (codes.length) {
               const raw = String(codes[0].rawValue || '').trim();
-              const match = raw.match(/^PENG_BI_RECEIVE:([A-Za-z0-9_-]{3,64})$/);
               stop();
-              setShowScanner(false);
-              if (match) {
-                setTransferTo(match[1]);
-                setPayeeProfile(null);
-                api.getUser(match[1]).then(setPayeeProfile).catch(() => {});
-                setShowTransfer(true);
-              } else {
-                alert('这不是校园墙的鹏币收款码，请扫描对方在校园墙钱包生成的收款码。');
-              }
+              acceptPaymentQr(raw);
               return;
             }
           } catch (e) { /* 等待下一帧继续识别 */ }
@@ -120,13 +152,7 @@ export default function Wallet() {
       try {
         const codes = await detector.detect(bitmap);
         const raw = String(codes?.[0]?.rawValue || '').trim();
-        const match = raw.match(/^PENG_BI_RECEIVE:([A-Za-z0-9_-]{3,64})$/);
-        if (!match) throw new Error('未识别到有效的校园墙鹏币收款码');
-        setTransferTo(match[1]);
-        setPayeeProfile(null);
-        api.getUser(match[1]).then(setPayeeProfile).catch(() => {});
-        setShowScanner(false);
-        setShowTransfer(true);
+        if (!acceptPaymentQr(raw)) throw new Error('未识别到有效的校园墙鹏币收款码');
       } finally { bitmap.close?.(); }
     } catch (e) { alert(e.message || '图片解码失败'); }
   };
@@ -359,9 +385,9 @@ export default function Wallet() {
         <Portal><div className="modal-overlay" onClick={() => setShowReceiveQr(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">我的鹏币收款码</div>
-            <div className="modal-sub">让对方使用校园墙钱包「扫一扫付款」扫描</div>
+            <div className="modal-sub">校园墙内置扫一扫可直接付款；使用手机相机等外部扫码会打开校园墙付款页面</div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <QRCodeSVG ref={receiveQrRef} value={"PENG_BI_RECEIVE:" + uid} size={220} level="H" includeMargin />
+              <QRCodeSVG ref={receiveQrRef} value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0' }}>{user?.avatar ? <img src={user.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(user?.nickname || '我')[0]}</div>}<div><strong>{user?.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款账户 · {uid}</div></div></div>
             <button className="btn btn-primary btn-block" onClick={saveReceiveQr}>保存我的收款码</button>
