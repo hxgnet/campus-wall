@@ -62,6 +62,7 @@ function PostCard({ post, onLikeChange }) {
         stacked
         fullImage
         onImageClick={() => navigate(`/post/${post.id}`)}
+        onVideoClick={() => navigate(`/post/${post.id}`)}
       />
       )}
 
