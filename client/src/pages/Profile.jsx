@@ -340,7 +340,7 @@ export default function Profile() {
               <button className="btn btn-primary" style={{ marginRight: 8 }} onClick={saveProfile}>保存</button>
               <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
               </div>
-            </div></Portal>
+            </div></div></Portal>
           ) : (
             <div>
               <h2 style={{ margin: '8px 0 4px' }}>
