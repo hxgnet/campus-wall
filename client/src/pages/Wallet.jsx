@@ -380,13 +380,13 @@ export default function Wallet() {
         </div>
 
         {weekly && (
-          <div className="detail-card" style={{ marginBottom: 16 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div className="detail-card weekly-checkin-card" style={{ marginBottom: 16 }}>
+            <div className="weekly-checkin-head">
               <strong>📅 每周顺序签到</strong><span className="post-time">本周 {weekly.weekKey} 起 · 周一重置</span>
             </div>
-            <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>本周首次签到从第1次开始，不按星期几计算；后续每天依次推进。第1～5次每次奖励10鹏币，第6～7次每次奖励20鹏币。漏签必须依次补签，每次消耗15鹏币。</p>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, marginBottom: 12 }}>
-              {['1','2','3','4','5','6','7'].map((day, i) => { const rec = (weekly.records || []).find((x) => Number(x.day_index) === i + 1); const isToday = weekly.currentIndex === i + 1; return <div key={day} style={{ textAlign: 'center', padding: '8px 2px', borderRadius: 9, background: rec ? 'var(--success-bg, #e8f7ee)' : isToday ? 'var(--primary-light, #eef3ff)' : 'var(--bg-secondary, #f5f5f5)', border: isToday ? '1px solid var(--primary)' : '1px solid transparent', fontSize: 12 }}><div>第{day}次</div><strong>{rec ? '✓' : i < 5 ? '+10' : '+20'}</strong><div style={{ fontSize: 10 }}>{rec ? (rec.kind === 'makeup' ? '补签' : '已签') : '未完成'}</div></div>; })}
+            <p className="anon-hint weekly-checkin-desc">本周首次签到从第1次开始，不按星期几计算；后续每天依次推进。第1～5次每次奖励10鹏币，第6～7次每次奖励20鹏币。漏签必须依次补签，每次消耗15鹏币。</p>
+            <div className="weekly-checkin-days">
+              {['1','2','3','4','5','6','7'].map((day, i) => { const rec = (weekly.records || []).find((x) => Number(x.day_index) === i + 1); const isToday = weekly.currentIndex === i + 1; const state = rec ? (rec.kind === 'makeup' ? 'makeup' : 'done') : isToday ? 'today' : 'pending'; return <div key={day} className={`weekly-checkin-day ${state}`}><div>第{day}次</div><strong>{rec ? '✓' : i < 5 ? '+10' : '+20'}</strong><div className="weekly-checkin-day-state">{rec ? (rec.kind === 'makeup' ? '补签' : '已签') : '未完成'}</div></div>; })}
             </div>
             <div className="anon-hint" style={{ textAlign: 'left', marginBottom: 10 }}>当前鹏币：{weekly.coins} · {weekly.canMakeup ? '下一步需补签 ' + weekly.nextDate : weekly.canCheckin ? '今天可签到第' + weekly.nextMissing + '次' : '本周已完成或需先补签'}</div>
             {weekly.canCheckin && <button className="btn btn-primary btn-block" disabled={weeklyBusy} onClick={doWeeklyCheckin}>{weeklyBusy ? '处理中...' : '立即签到'}</button>}
