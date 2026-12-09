@@ -3808,6 +3808,67 @@ table {
 .hero-activity { border-color:rgba(255,255,255,.34); background:rgba(4,25,35,.34); backdrop-filter:blur(5px); }
 
 
+
+/* 高优先级深色签到配色：避免移动端 WebView 的通用卡片/文字规则覆盖 */
+body.dark .weekly-checkin-card .weekly-checkin-desc {
+  color: #d5e0e9 !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-head strong {
+  color: #f0f5fa !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-head .post-time {
+  color: #aebdca !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day {
+  background: #263441 !important;
+  border: 1px solid #45596a !important;
+  color: #f1f6fb !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day strong {
+  color: #a8e5ff !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day-state {
+  color: #d4e0e9 !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.done {
+  background: #153d2c !important;
+  border-color: #39835e !important;
+  color: #e3ffed !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.done strong,
+body.dark .weekly-checkin-card .weekly-checkin-day.done .weekly-checkin-day-state {
+  color: #aaf2c3 !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.makeup {
+  background: #493416 !important;
+  border-color: #a8792e !important;
+  color: #fff4d8 !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.makeup strong,
+body.dark .weekly-checkin-card .weekly-checkin-day.makeup .weekly-checkin-day-state {
+  color: #ffdc91 !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.today {
+  background: #153c5d !important;
+  border-color: #4b9bd5 !important;
+  color: #e8f6ff !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.today strong,
+body.dark .weekly-checkin-card .weekly-checkin-day.today .weekly-checkin-day-state {
+  color: #a9ddff !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.pending {
+  background: #1b2834 !important;
+  border-color: #3b4c5c !important;
+  color: #e0e8ef !important;
+}
+body.dark .weekly-checkin-card .weekly-checkin-day.pending strong,
+body.dark .weekly-checkin-card .weekly-checkin-day.pending .weekly-checkin-day-state {
+  color: #d2dde7 !important;
+}
+
 /* 每周签到：兼容深色主题，确保状态、奖励数字和说明文字清晰 */
 .weekly-checkin-head {
   display: flex;
