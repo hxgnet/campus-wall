@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { makeQueryKey, prefetchQuery } from './queryCache.js';
+import { makeQueryKey, prefetchQuery, isCacheEnabled } from './queryCache.js';
 
 let started = false;
 
@@ -50,7 +50,14 @@ export function prefetchAppData() {
   const run = async () => {
     const last = loadLast();
     if (Date.now() - last < REFRESH_GAP) return;
-    const cache = (key, fetcher) => prefetchQuery(key, fetcher, { maxAge: CACHE_MAX_AGE });
+    const cache = (key, fetcher) => {
+      const raw = String(key);
+      const category = /^(posts|post:|categories|posts:)/.test(raw) ? 'posts'
+        : /^(hub:conversations|messages|conversation)/.test(raw) ? 'messages'
+        : /^(hub:groups|group:|group-messages)/.test(raw) ? 'groups'
+        : /^(activities|activity)/.test(raw) ? 'activities' : null;
+      return prefetchQuery(key, fetcher, { maxAge: CACHE_MAX_AGE, persist: !category || isCacheEnabled(category) });
+    };
     let completed = false;
     try {
       const categories = await cache('categories', () => api.getCategories());
@@ -90,19 +97,19 @@ export function prefetchAppData() {
         await cache(`post:${post.id}`, () => api.getPost(post.id));
       });
       // 已登录用户的常用入口和最近会话预热；私密数据按当前账号隔离存储
-      if (localStorage.getItem('token')) {
+      if (localStorage.getItem('token') && (isCacheEnabled('groups') || isCacheEnabled('messages'))) {
         const [groups] = await Promise.all([
-          cache('hub:groups', () => api.getGroups()),
-          cache('hub:conversations', () => api.getConversations()),
+          isCacheEnabled('groups') ? cache('hub:groups', () => api.getGroups()) : Promise.resolve([]),
+          isCacheEnabled('messages') ? cache('hub:conversations', () => api.getConversations()) : Promise.resolve([]),
         ]);
-        for (const group of (Array.isArray(groups) ? groups : []).slice(0, SOCIAL_LIMIT)) {
+        for (const group of (isCacheEnabled('groups') && Array.isArray(groups) ? groups : []).slice(0, SOCIAL_LIMIT)) {
           await Promise.all([
             cache(makeQueryKey('group', { id: group.id }), () => api.getGroup(group.id)),
             cache(makeQueryKey('group-messages', { id: group.id }), () => api.getGroupMessages(group.id)),
           ]);
         }
       }
-      queueMedia(uniquePosts);
+      if (isCacheEnabled('media')) queueMedia(uniquePosts);
       completed = true;
     } catch { /* 弱网时保留已成功缓存的数据，下次继续补齐 */ }
     if (completed) saveLast();
