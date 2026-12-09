@@ -496,7 +496,7 @@ export default function Profile() {
         )}
 
         {isMe && (
-          <div className="detail-card" style={{ marginBottom: 16 }}>
+          <div id="account" className="detail-card" style={{ marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, marginBottom: 8 }}>注销账号</h3>
             <p className="anon-hint" style={{ textAlign: 'left', marginBottom: 8 }}>
               为保障账号安全，注销需先提交申请：上传一张智学网卷子图片（卷子标题、姓名、智学号、班级号数需清晰可辨），
