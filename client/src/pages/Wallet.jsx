@@ -193,6 +193,33 @@ export default function Wallet() {
     }
   };
 
+  const exportQrImage = async () => {
+    if (!receiveQrImage) { alert('请先生成收款码图片'); return; }
+    try {
+      const response = await fetch(receiveQrImage);
+      const blob = await response.blob();
+      const file = new File([blob], '鹏墙-我的收款码.png', { type: 'image/png' });
+      // Android 支持文件分享时调起系统分享面板，用户可选择保存到相册/文件。
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        await navigator.share({ files: [file], title: '我的鹏币收款码' });
+        return;
+      }
+      // 不支持文件分享的 WebView 回退为站内 Blob 下载，不打开新窗口或浏览器。
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = '鹏墙-我的收款码.png';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      alert('已发起保存。若系统未弹出保存选项，请检查 APK 的文件/媒体权限。');
+    } catch (error) {
+      if (error?.name !== 'AbortError') alert('无法保存收款码：' + (error.message || '请检查系统文件权限'));
+    }
+  };
+
   const submitTransfer = async (e) => {
     e.preventDefault();
     if (!transferTo.trim()) { alert('请先扫描或输入收款用户 ID'); return; }
@@ -455,9 +482,10 @@ export default function Wallet() {
         <Portal><div className="modal-overlay" onClick={() => setReceiveQrImage('')}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">保存收款码图片</div>
-            <div className="modal-sub">请长按下方图片，在系统菜单中选择“保存图片”或“下载图片”。</div>
-            <img src={receiveQrImage} alt="我的鹏币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
-            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 12 }} onClick={() => setReceiveQrImage('')}>完成</button>
+            <div className="modal-sub">APK 不依赖长按菜单。点击下方按钮调起系统分享/保存面板，选择“保存到文件”或相册。</div>
+            <img src={receiveQrImage} alt="我的鹏币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff' }} />
+            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={exportQrImage}>⬇ 保存到手机 / 分享图片</button>
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setReceiveQrImage('')}>完成</button>
           </div>
         </div></Portal>
       )}
