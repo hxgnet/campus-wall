@@ -4,7 +4,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
 
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
-export default function MediaView({ media, images, small = false, stacked = false, onImageClick }) {
+export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, onImageClick }) {
   const [previewIndex, setPreviewIndex] = useState(null);
   const [liveItem, setLiveItem] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -15,7 +15,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const imageItems = items.filter((m) => !['video', 'audio', 'file', 'sticker'].includes(m.type));
   const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
   const stickerItems = items.filter((m) => m.type === 'sticker');
-  const stackedImages = stacked && !small;
+  const stackedImages = stacked && !small && !fullImage;
   const canBrowse = stackedImages && imageItems.length > 1;
 
   useEffect(() => {
@@ -130,7 +130,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   return (
     <>
-      <div className={`media-grid ${small ? 'media-small' : ''} ${stackedImages ? 'media-stacked' : ''}`}>
+      <div className={`media-grid ${small ? 'media-small' : ''} ${stackedImages ? 'media-stacked' : ''} ${fullImage ? 'media-full-image' : ''}`}>
         {stickerItems.length > 0 && (
           <div className="media-stickers">
             {stickerItems.map((m, i) => (
