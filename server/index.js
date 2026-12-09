@@ -435,19 +435,12 @@ async function findBanHit(userId) {
 
 // ---------- Auth routes ----------
 app.post('/api/auth/register', async (req, res) => {
-  const { email, password, nickname, username, agreement, latitude, longitude, inviteCode } = req.body;
+  const { email, password, nickname, username, agreement, latitude, longitude } = req.body;
   if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
   const cleanEmail = String(email).trim().toLowerCase();
   if (!isValidEmail(cleanEmail)) return res.status(400).json({ error: '邮箱格式不正确' });
   if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
-  // 邀请码使用邀请人的公开 UID；先校验，避免无效邀请码创建孤立的 Supabase 用户。
-  const cleanInviteCode = String(inviteCode || '').trim();
-  let inviter = null;
-  if (cleanInviteCode) {
-    inviter = await db.prepare('SELECT id, uid FROM users WHERE uid = ?').get(cleanInviteCode);
-    if (!inviter) return res.status(400).json({ error: '邀请码无效，请检查邀请人的 UID' });
-  }
   // 邮箱唯一性（不区分大小写）
   if (await emailTakenByOther(cleanEmail)) return res.status(400).json({ error: '该邮箱已被注册' });
   // 定位仅作为可选信息保存：注册不再强制要求授权定位
@@ -512,13 +505,6 @@ app.post('/api/auth/register', async (req, res) => {
     `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, bound_email, latitude, longitude, agreed_at, supabase_uid)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}, ?)`
   ).run(finalUsername, hash, passwordEnc, finalNickname, uid, cleanEmail, cleanEmail, lat, lng, supabaseUid);
-  // 邀请奖励延迟到新用户完成邮箱验证并首次登录后发放，避免未验证邮箱刷奖励。
-  if (inviter && inviter.uid !== uid) {
-    await db.prepare(
-      `INSERT INTO pending_referrals (invited_uid, referrer_uid) VALUES (?, ?)
-       ON CONFLICT (invited_uid) DO NOTHING`
-    ).run(uid, inviter.uid);
-  }
   // 新用户自动加入全体成员群聊
   try {
     await db.prepare(
