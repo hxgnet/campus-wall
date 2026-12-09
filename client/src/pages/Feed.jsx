@@ -14,6 +14,7 @@ export default function Feed() {
   const [feedMode, setFeedMode] = useState('all');
   const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
   const [loadingMore, setLoadingMore] = useState(false);
+  const [activityIndex, setActivityIndex] = useState(0);
 
   const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
   const feedKey = makeQueryKey('posts', feedParams);
@@ -35,6 +36,13 @@ export default function Feed() {
   const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
   const activities = activitiesQuery.data?.posts || [];
   const loading = feed.loading;
+
+  useEffect(() => { setActivityIndex(0); }, [activities.length]);
+  useEffect(() => {
+    if (activities.length < 2) return undefined;
+    const timer = window.setInterval(() => setActivityIndex((i) => (i + 1) % activities.length), 4200);
+    return () => window.clearInterval(timer);
+  }, [activities.length]);
   const hasMore = feed.data ? posts.length < Number(feed.data.total || 0) : true;
 
   const loadMore = async () => {
@@ -98,6 +106,17 @@ export default function Feed() {
             <span className="hero-chip">追求自由</span>
             <span className="hero-chip">超越自我</span>
           </div>
+          {activities.length > 0 && (() => {
+            const activity = activities[activityIndex] || activities[0];
+            return (
+              <button type="button" className="hero-activity" onClick={() => navigate(`/post/${activity.id}`)} aria-label="查看近期活动">
+                <span className="hero-activity-label">🎉 近期活动</span>
+                <span className="hero-activity-content">{activity.content?.slice(0, 72) || '点击查看活动详情'}</span>
+                <span className="hero-activity-meta">{activity.activity_signup_required ? '需报名' : '查看详情'}{activity.signup_count ? ` · ${activity.signup_count} 人报名` : ''}</span>
+                {activities.length > 1 && <span className="hero-activity-count">{activityIndex + 1}/{activities.length}</span>}
+              </button>
+            );
+          })()}
         </div>
 
         <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
@@ -115,26 +134,6 @@ export default function Feed() {
             ))}
           </div>
         </div>
-
-        {/* 活动区域需要下滑/上滑才能看到；点击活动标签可进入评论区互动 */}
-        {activities.length > 0 && (
-          <div className="activity-strip">
-            <div className="activity-strip-head">
-              <span className="activity-strip-title">🎉 近期活动</span>
-              <button type="button" className="btn-text" onClick={() => setCategory('活动')}>查看全部</button>
-            </div>
-            <div className="activity-cards">
-              {activities.map((a) => (
-                <button key={a.id} className="activity-card" onClick={() => navigate(`/post/${a.id}`)}>
-                  <span className="activity-tag">🎉 活动</span>
-                  <span className="activity-text">{a.content?.slice(0, 60) || '点击查看活动详情'}</span>
-                  {a.activity_signup_required && <span className="activity-tag">需报名</span>}
-                  {!!a.signup_count && <span className="activity-signup-meta">{a.signup_count} 人报名</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className="feed-list">
           {loading && posts.length === 0 ? <div className="loading">加载中...</div> :
