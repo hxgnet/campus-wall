@@ -193,30 +193,23 @@ export default function Wallet() {
     }
   };
 
-  const exportQrImage = async () => {
+  const exportQrImage = () => {
     if (!receiveQrImage) { alert('请先生成收款码图片'); return; }
     try {
-      const response = await fetch(receiveQrImage);
-      const blob = await response.blob();
-      const file = new File([blob], '鹏墙-我的收款码.png', { type: 'image/png' });
-      // Android 支持文件分享时调起系统分享面板，用户可选择保存到相册/文件。
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        await navigator.share({ files: [file], title: '我的鹏币收款码' });
-        return;
-      }
-      // 不支持文件分享的 WebView 回退为站内 Blob 下载，不打开新窗口或浏览器。
-      const objectUrl = URL.createObjectURL(blob);
+      // 直接用 PNG data URL 触发 WebIntoApp 的下载处理，避免 Blob URL
+      // 在部分 Android WebView 中被误判为新窗口或导致“另存为”后闪退。
       const link = document.createElement('a');
-      link.href = objectUrl;
+      link.href = receiveQrImage;
       link.download = '鹏墙-我的收款码.png';
-      link.style.display = 'none';
+      link.rel = 'noopener';
+      link.style.position = 'fixed';
+      link.style.left = '-10000px';
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-      alert('已发起保存。若系统未弹出保存选项，请检查 APK 的文件/媒体权限。');
+      alert('已请求系统保存收款码。如果没有出现保存界面，请检查 WebIntoApp 的“下载/存储权限”设置并重新打包 APK。');
     } catch (error) {
-      if (error?.name !== 'AbortError') alert('无法保存收款码：' + (error.message || '请检查系统文件权限'));
+      alert('无法保存收款码：' + (error.message || '请检查 APK 下载权限'));
     }
   };
 
