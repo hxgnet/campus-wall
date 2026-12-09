@@ -238,7 +238,7 @@ export default function PostDetail() {
             {post.activity_signup_required && <span className="anon-badge">活动 · 需报名</span>}
             <span className="post-time">{post.created_at}</span>
           </div>
-          {post.category === '活动' && <MediaView media={post.media} images={post.images} stacked />}
+          {post.category === '活动' && <MediaView media={post.media} images={post.images} stacked fullImage />}
 
           <div className="post-content" style={{ fontSize: 16 }}>{post.content}</div>
 
