@@ -122,53 +122,66 @@ export default function MediaView({ media, images, small = false, stacked = fals
   };
   const currentImage = previewIndex === null ? null : imageItems[previewIndex];
   useEffect(() => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    applyView(1, { x: 0, y: 0 });
+    pointers.current.clear();
     gesture.current = null;
   }, [previewIndex]);
-  const touchDistance = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-  const handlePreviewTouchStart = (e) => {
-    if (e.touches.length === 2) {
-      gesture.current = {
-        mode: 'pinch',
-        distance: touchDistance(e.touches),
-        zoom,
-        pan: { ...pan },
-      };
-    } else if (e.touches.length === 1) {
-      gesture.current = {
-        mode: 'pan',
-        x: e.touches[0].clientX,
-        y: e.touches[0].clientY,
-        pan: { ...pan },
-      };
+  // 使用 Pointer Events 统一处理触屏和鼠标，避免旧 touch 事件在 Android WebView 中失效。
+  const pointers = useRef(new Map());
+  const viewRef = useRef({ zoom: 1, pan: { x: 0, y: 0 } });
+  const distanceOf = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const applyView = (nextZoom, nextPan) => {
+    const z = Math.max(1, Math.min(5, nextZoom));
+    const p = z === 1 ? { x: 0, y: 0 } : nextPan;
+    viewRef.current = { zoom: z, pan: p };
+    setZoom(z);
+    setPan(p);
+  };
+  const handlePointerDown = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const pts = [...pointers.current.values()];
+      gesture.current = { mode: 'pinch', distance: distanceOf(pts[0], pts[1]), zoom: viewRef.current.zoom, pan: { ...viewRef.current.pan } };
+    } else {
+      gesture.current = { mode: 'pan', x: e.clientX, y: e.clientY, pan: { ...viewRef.current.pan } };
     }
   };
-  const handlePreviewTouchMove = (e) => {
-    if (!gesture.current) return;
-    if (e.cancelable) e.preventDefault();
-    if (e.touches.length === 2) {
-      const start = gesture.current;
-      if (start.mode !== 'pinch') {
-        gesture.current = { mode: 'pinch', distance: touchDistance(e.touches), zoom, pan: { ...pan } };
+  const handlePointerMove = (e) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = [...pointers.current.values()];
+    if (pts.length >= 2) {
+      if (gesture.current?.mode !== 'pinch') {
+        gesture.current = { mode: 'pinch', distance: distanceOf(pts[0], pts[1]), zoom: viewRef.current.zoom, pan: { ...viewRef.current.pan } };
         return;
       }
-      const nextZoom = Math.max(1, Math.min(5, start.zoom * touchDistance(e.touches) / Math.max(1, start.distance)));
-      setZoom(nextZoom);
-      if (nextZoom <= 1) setPan({ x: 0, y: 0 });
-    } else if (e.touches.length === 1 && zoom > 1) {
-      const start = gesture.current;
-      if (start.mode !== 'pan') {
-        gesture.current = { mode: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, pan: { ...pan } };
-        return;
-      }
-      setPan({
-        x: start.pan.x + e.touches[0].clientX - start.x,
-        y: start.pan.y + e.touches[0].clientY - start.y,
-      });
+      const g = gesture.current;
+      const next = g.zoom * distanceOf(pts[0], pts[1]) / Math.max(1, g.distance);
+      applyView(next, g.pan);
+    } else if (pts.length === 1 && gesture.current?.mode === 'pan' && viewRef.current.zoom > 1) {
+      const g = gesture.current;
+      applyView(viewRef.current.zoom, { x: g.pan.x + e.clientX - g.x, y: g.pan.y + e.clientY - g.y });
     }
   };
-  const resetImageView = () => { setZoom(1); setPan({ x: 0, y: 0 }); };
+  const handlePointerUp = (e) => {
+    pointers.current.delete(e.pointerId);
+    const remaining = [...pointers.current.values()];
+    if (remaining.length === 1) {
+      const p = remaining[0];
+      gesture.current = { mode: 'pan', x: p.x, y: p.y, pan: { ...viewRef.current.pan } };
+    } else {
+      gesture.current = null;
+    }
+  };
+  const handleWheel = (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+    applyView(viewRef.current.zoom * factor, viewRef.current.pan);
+  };
+  const resetImageView = () => applyView(1, { x: 0, y: 0 });
 
   if (!items.length) return null;
 
@@ -212,7 +225,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
           aria-label="图片预览"
           onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}
         >
-          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onTouchStart={handlePreviewTouchStart} onTouchMove={handlePreviewTouchMove} onTouchEnd={() => { gesture.current = null; }} onDoubleClick={() => { if (zoom > 1) resetImageView(); else setZoom(2.5); }}>
+          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onWheel={handleWheel} onDoubleClick={() => { if (viewRef.current.zoom > 1) resetImageView(); else applyView(2.5, { x: 0, y: 0 }); }}>
             <img draggable="false" key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />
           </div>
           {canBrowse && (
