@@ -90,7 +90,7 @@ export default function Wallet() {
 
   const doWeeklyCheckin = async () => {
     setWeeklyBusy(true);
-    try { setWeekly(await api.weeklyCheckin()); alert('签到成功，鹏币已到账'); }
+    try { setWeekly(await api.weeklyCheckin()); api.getCoins().then(setData).catch(() => {}); alert('签到成功，鹏币已到账'); }
     catch (e) { alert(e.message); api.getWeeklyCheckin().then(setWeekly).catch(() => {}); }
     finally { setWeeklyBusy(false); }
   };
