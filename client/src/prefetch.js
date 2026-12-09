@@ -7,85 +7,114 @@ let started = false;
 // 仅在首次使用或距上次全量缓存超过 7 天时执行一次，避免反复请求数据库。
 const LAST_KEY = 'campus-wall:full-cache-at';
 const CACHE_MAX_AGE = 5 * 365 * 24 * 60 * 60 * 1000;
-const REFRESH_GAP = 7 * 24 * 60 * 60 * 1000;
+const REFRESH_GAP = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 20;
-const MAX_PAGES = 100;
-const SOCIAL_LIMIT = 20;
-
+const MAX_PAGES = 500;
+const SOCIAL_LIMIT = 30;
 const homeParams = (page) => ({ category: 'all', page, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 });
 
-function loadLast() {
-  try { return Number(localStorage.getItem(LAST_KEY) || 0); } catch { return 0; }
+function loadLast() { try { return Number(localStorage.getItem(LAST_KEY) || 0); } catch { return 0; } }
+function saveLast() { try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch {} }
+function idle() {
+  return new Promise((resolve) => {
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) window.requestIdleCallback(resolve, { timeout: 1200 });
+    else setTimeout(resolve, 180);
+  });
 }
-
-function saveLast() {
-  try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch { /* 存储不可用时忽略 */ }
+function mediaUrls(post) {
+  const list = [];
+  const add = (value) => {
+    if (!value || typeof value !== 'string') return;
+    if (/\.(mp4|mov|webm|mp3|m4a|wav)(\?|$)/i.test(value)) return;
+    if (/^(https?:|\/)/.test(value)) list.push(new URL(value, location.origin).href);
+  };
+  (post?.images || []).forEach(add);
+  (post?.media || []).forEach((m) => { if (m?.type === 'image' || m?.type === 'sticker') add(m.url); });
+  add(post?.avatar);
+  return list;
+}
+function queueMedia(posts) {
+  const urls = [...new Set((posts || []).flatMap(mediaUrls))].slice(0, 300);
+  if (urls.length && navigator.serviceWorker?.controller) navigator.serviceWorker.controller.postMessage({ type: 'PREFETCH_MEDIA', urls });
+}
+async function inBatches(items, size, worker) {
+  for (let i = 0; i < items.length; i += size) {
+    await Promise.all(items.slice(i, i + size).map(worker));
+    await idle();
+  }
 }
 
 export function prefetchAppData() {
   if (started) return;
   started = true;
-
   const run = async () => {
-    if (Date.now() - loadLast() < REFRESH_GAP) return;
-    saveLast();
-
+    const last = loadLast();
+    if (Date.now() - last < REFRESH_GAP) return;
     const cache = (key, fetcher) => prefetchQuery(key, fetcher, { maxAge: CACHE_MAX_AGE });
-
+    let completed = false;
     try {
-      // 分类、置顶、热榜、活动
-      await cache('categories', () => api.getCategories());
-      await cache('posts:pinned', () => api.getPinnedPosts());
-      await cache('posts:hot', () => api.getHotPosts());
-      const activityParams = { category: '活动', page: 1, pageSize: 5, sort: 'new' };
-      await cache(makeQueryKey('posts', activityParams), () => api.getPosts(activityParams));
-
-      // 全部信息流分页缓存
-      const first = await cache(makeQueryKey('posts', homeParams(1)), () => api.getPosts(homeParams(1)));
-      const total = Number(first && first.total ? first.total : 0);
-      const pages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(total / PAGE_SIZE)));
-      for (let page = 2; page <= pages; page += 1) {
-        await cache(makeQueryKey('posts', homeParams(page)), () => api.getPosts(homeParams(page)));
-      }
-
-      // 各板块第一页
-      const categoryList = await cache('categories', () => api.getCategories());
-      const names = Array.isArray(categoryList) && categoryList.length
-        ? categoryList.map((c) => c.name)
+      const categories = await cache('categories', () => api.getCategories());
+      const categoryNames = Array.isArray(categories) && categories.length
+        ? categories.map((c) => c.name).filter(Boolean)
         : ['表白墙', '失物招领', '二手交易', '吐槽', '问答', '求助', '其他'];
-      for (const category of names) {
+      await Promise.all([
+        cache('posts:pinned', () => api.getPinnedPosts()),
+        cache('posts:hot', () => api.getHotPosts()),
+        cache(makeQueryKey('posts', { category: '活动', page: 1, pageSize: 10, sort: 'new' }), () => api.getPosts({ category: '活动', page: 1, pageSize: 10, sort: 'new' })),
+      ]);
+      const first = await cache(makeQueryKey('posts', homeParams(1)), () => api.getPosts(homeParams(1)));
+      const total = Number(first?.total || first?.count || 0);
+      const pages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+      const allPosts = [...(first?.posts || [])];
+      const pageTasks = Array.from({ length: Math.max(0, pages - 1) }, (_, i) => i + 2);
+      await inBatches(pageTasks, 3, async (page) => {
+        const result = await cache(makeQueryKey('posts', homeParams(page)), () => api.getPosts(homeParams(page)));
+        if (Array.isArray(result?.posts)) allPosts.push(...result.posts);
+      });
+      // 各板块逐页预取，不阻塞用户正在看的页面
+      for (const category of categoryNames) {
         const params = { category, page: 1, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 };
-        await cache(makeQueryKey('posts', params), () => api.getPosts(params));
+        const result = await cache(makeQueryKey('posts', params), () => api.getPosts(params));
+        const categoryTotal = Number(result?.total || result?.count || 0);
+        const categoryPages = Math.min(MAX_PAGES, Math.ceil(categoryTotal / PAGE_SIZE));
+        const rest = Array.from({ length: Math.max(0, categoryPages - 1) }, (_, i) => i + 2);
+        await inBatches(rest, 2, async (page) => {
+          const q = { ...params, page };
+          const data = await cache(makeQueryKey('posts', q), () => api.getPosts(q));
+          if (Array.isArray(data?.posts)) allPosts.push(...data.posts);
+        });
       }
-
-      // 帖子详情也提前落本地，未点开过的帖子同样可直接秒开
-      const latest = Array.isArray(first?.posts) ? first.posts : [];
-      for (const post of latest.slice(0, 20)) {
+      // 详情页提前缓存：覆盖分页预取到的帖子，而不是只缓存首页前 20 条
+      const uniquePosts = [...new Map(allPosts.map((post) => [String(post.id), post])).values()];
+      await inBatches(uniquePosts, 4, async (post) => {
         await cache(`post:${post.id}`, () => api.getPost(post.id));
-      }
-
-      // 已登录用户：私信中心、群资料与群聊天记录一并缓存到本机
+      });
+      // 已登录用户的常用入口和最近会话预热；私密数据按当前账号隔离存储
       if (localStorage.getItem('token')) {
-        const groups = await cache('hub:groups', () => api.getGroups());
-        await cache('hub:conversations', () => api.getConversations());
+        const [groups] = await Promise.all([
+          cache('hub:groups', () => api.getGroups()),
+          cache('hub:conversations', () => api.getConversations()),
+        ]);
         for (const group of (Array.isArray(groups) ? groups : []).slice(0, SOCIAL_LIMIT)) {
-          await cache(makeQueryKey('group', { id: group.id }), () => api.getGroup(group.id));
-          await cache(makeQueryKey('group-messages', { id: group.id }), () => api.getGroupMessages(group.id));
+          await Promise.all([
+            cache(makeQueryKey('group', { id: group.id }), () => api.getGroup(group.id)),
+            cache(makeQueryKey('group-messages', { id: group.id }), () => api.getGroupMessages(group.id)),
+          ]);
         }
       }
-    } catch { /* 弱网中断不阻塞页面，下次再补齐 */ }
-
-    // 只预热自有静态分包，不主动下载任何媒体文件
+      queueMedia(uniquePosts);
+      completed = true;
+    } catch { /* 弱网时保留已成功缓存的数据，下次继续补齐 */ }
+    if (completed) saveLast();
+    // 分包在空闲时下载，避免抢占首屏网络与主线程
+    await idle();
     import('./pages/PostDetail.jsx');
     import('./pages/CreatePost.jsx');
     import('./pages/Profile.jsx');
     import('./pages/Activities.jsx');
     import('./pages/MessagesHub.jsx');
   };
-
-  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-    window.requestIdleCallback(() => { run(); }, { timeout: 3000 });
-  } else {
-    setTimeout(run, 1500);
-  }
+  // 先完成首屏渲染，再用后台任务逐步补齐缓存
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) window.requestIdleCallback(() => run(), { timeout: 2500 });
+  else setTimeout(run, 1200);
 }
