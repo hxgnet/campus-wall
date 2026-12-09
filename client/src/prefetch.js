@@ -100,10 +100,20 @@ export function prefetchAppData() {
       });
       // 已登录用户的常用入口和最近会话预热；私密数据按当前账号隔离存储
       if (localStorage.getItem('token') && (isCacheEnabled('groups') || isCacheEnabled('messages'))) {
-        const [groups] = await Promise.all([
+        const [groups, conversations] = await Promise.all([
           isCacheEnabled('groups') ? cache('hub:groups', () => api.getGroups()) : Promise.resolve([]),
           isCacheEnabled('messages') ? cache('hub:conversations', () => api.getConversations()) : Promise.resolve([]),
         ]);
+        // 对尚未点开的最近私信也做后台预热，缓存按当前账号 UID 隔离。
+        if (isCacheEnabled('messages')) {
+          const recent = (Array.isArray(conversations) ? conversations : []).slice(0, SOCIAL_LIMIT);
+          await inBatches(recent, 3, async (conversation) => {
+            await Promise.all([
+              cache(makeQueryKey('conversation', { uid: conversation.uid }), () => api.getConversation(conversation.uid)),
+              cache(makeQueryKey('user', { uid: conversation.uid }), () => api.getUser(conversation.uid)),
+            ]);
+          });
+        }
         for (const group of (isCacheEnabled('groups') && Array.isArray(groups) ? groups : []).slice(0, SOCIAL_LIMIT)) {
           await Promise.all([
             cache(makeQueryKey('group', { id: group.id }), () => api.getGroup(group.id)),
