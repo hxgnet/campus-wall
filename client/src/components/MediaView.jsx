@@ -4,7 +4,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
 
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
-export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, onImageClick }) {
+export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, onImageClick, onVideoClick }) {
   const [previewIndex, setPreviewIndex] = useState(null);
   const [liveItem, setLiveItem] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -103,7 +103,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
       return (
         <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
           <video src={m.url} controls preload="metadata" playsInline className="media-video" />
-          <button type="button" className="media-open-video" onClick={() => setVideoPreview(m)}>⛶ 放大播放</button>
+          <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : setVideoPreview(m)}>⛶ 查看帖子 / 放大播放</button>
           <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video')}>⬇ 保存</button>
         </div>
       );
