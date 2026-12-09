@@ -34,17 +34,33 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   if (!items.length) return null;
 
-  const saveMedia = (e, url, type) => {
+  const saveMedia = async (e, url, type) => {
     e.preventDefault();
     e.stopPropagation();
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pengshan-${Date.now()}.${type === 'video' ? 'mp4' : 'jpg'}`;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    try {
+      // 先将媒体读取为 Blob，再触发下载；绝不使用 target=_blank，
+      // 避免 Android WebView 将图片导航到外部浏览器。
+      const response = await fetch(url, { credentials: 'same-origin' });
+      if (!response.ok) throw new Error('媒体下载请求失败');
+      const blob = await response.blob();
+      if (!blob.size) throw new Error('媒体文件为空');
+      const objectUrl = URL.createObjectURL(blob);
+      const ext = type === 'video'
+        ? ((blob.type.split('/')[1] || 'mp4').split(';')[0])
+        : ((blob.type.split('/')[1] || 'jpg').split(';')[0]);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = `pengshan-${Date.now()}.${ext}`;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+    } catch (error) {
+      // 跨域存储未开放 CORS 时不跳转浏览器，保留站内预览供用户长按保存。
+      if (type === 'image') setLiveItem({ type: 'save-preview', url });
+      else alert('当前媒体服务器未允许直接下载，请联系管理员检查文件跨域下载设置。');
+    }
   };
 
   const renderImage = (m, imageIndex) => (
@@ -164,6 +180,15 @@ export default function MediaView({ media, images, small = false, stacked = fals
           )}
           <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
           <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
+        </div>
+      )}
+      {liveItem?.type === 'save-preview' && (
+        <div className="image-modal" role="dialog" aria-modal="true" onClick={() => setLiveItem(null)}>
+          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()}>
+            <img src={liveItem.url} alt="待保存图片" style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
+            <p style={{ color: '#fff', textAlign: 'center', fontSize: 13 }}>长按图片，在系统菜单中选择“保存图片”</p>
+          </div>
+          <button type="button" className="image-modal-close" onClick={() => setLiveItem(null)}>×</button>
         </div>
       )}
       {liveItem && (
