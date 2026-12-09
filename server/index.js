@@ -861,7 +861,9 @@ app.get('/api/users/search', async (req, res) => {
 app.get('/api/users/:id', async (req, res) => {
   const user = await db.prepare(
     `SELECT id, uid, username, nickname, avatar, bio, created_at, profile_public, reputation, role,
-            real_name, class_name, address, email, wechat, qq, phone,
+            real_name, class_name, address, email, wechat, qq, phone, profile_gender,
+            douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
+            show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
             grade, department, tag, show_uid, custom_tag, tag_color
      FROM users WHERE uid = ?`
@@ -872,7 +874,8 @@ app.get('/api/users/:id', async (req, res) => {
   const followingCount = (await db.prepare(`SELECT COUNT(*) as c FROM follows WHERE follower_id = ?`).get(user.id)).c;
   const out = {
     username: user.username, nickname: user.nickname, avatar: user.avatar,
-    bio: user.bio, created_at: user.created_at, profile_public: !!user.profile_public, postCount,\n    profile_gender: user.profile_gender || '',
+    bio: user.bio, created_at: user.created_at, profile_public: !!user.profile_public, postCount,
+    profile_gender: user.profile_gender || '',
     follower_count: followerCount, following_count: followingCount,
     grade: user.grade, department: user.department, tag: user.tag, role: user.role,
     custom_tag: user.custom_tag, tag_color: user.tag_color,
