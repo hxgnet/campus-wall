@@ -3644,3 +3644,19 @@ table {
 .settings-cache-stat{background:var(--bg-secondary);border-radius:12px;padding:12px}
 .settings-cache-stat strong{display:block;font-size:18px}.settings-cache-stat small{color:var(--text-light);font-size:11px}
 .settings-danger{color:var(--danger)}.settings-action{cursor:pointer}
+
+
+/* Feed mode and gentle transitions */
+.feed-mode-tabs { display:flex; gap:8px; margin:10px 0 4px; }
+.feed-mode-tab { flex:1; border:1px solid var(--border); border-radius:12px; padding:10px 14px; background:var(--card); color:var(--text-light); font-weight:700; transition:background .22s, color .22s, transform .22s, border-color .22s; }
+.feed-mode-tab.active { color:#fff; background:var(--primary); border-color:var(--primary); transform:translateY(-1px); box-shadow:0 5px 14px rgba(10,69,81,.16); }
+.feed-transition .toolbar-scroll { transition:opacity .2s, transform .2s; }
+.feed-transition.following-mode .toolbar-scroll { animation:feedSlideIn .28s ease both; }
+.feed-list .post-card { animation:feedCardIn .26s ease both; }
+@keyframes feedSlideIn { from { opacity:.55; transform:translateX(10px); } to { opacity:1; transform:translateX(0); } }
+@keyframes feedCardIn { from { opacity:.65; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.profile-interaction-tabs { display:flex; gap:8px; margin-bottom:12px; }
+.profile-interaction-tabs button { flex:1; border:1px solid var(--border); border-radius:10px; padding:9px; background:var(--bg); color:var(--text-light); }
+.profile-interaction-tabs button.active { background:var(--primary-light); border-color:var(--primary); color:var(--primary); font-weight:700; }
+.profile-privacy-extra { display:grid; gap:8px; padding:12px; margin:12px 0; border:1px solid var(--border); border-radius:12px; }
+@media (prefers-reduced-motion: reduce) { .feed-list .post-card, .feed-transition.following-mode .toolbar-scroll { animation:none; } .feed-mode-tab { transition:none; } }
