@@ -1787,6 +1787,36 @@ body.dark .site-footer { background: #16222b; }
 .search-trigger { font-size: 14px; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--border); background: var(--card); cursor: pointer; }
 .search-hint { font-size: 12px; color: var(--text-light); margin-top: 6px; }
 
+/* ---------- 手机端搜索栏防溢出 ---------- */
+.top-search-wrap { width: 100%; min-width: 0; }
+.top-search-wrap .search-bar {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  gap: 6px;
+  padding: 6px 8px;
+}
+.search-bar input {
+  min-width: 0;
+  width: 0;
+  flex: 1 1 0%;
+  box-sizing: border-box;
+}
+.search-bar > button { flex: 0 0 auto; min-width: 0; }
+.top-search-wrap .qr-share-btn {
+  max-width: 104px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 7px 7px;
+  font-size: 11px;
+}
+.search-page .search-bar { width: 100%; min-width: 0; }
+.search-page .search-bar input { min-width: 0; }
+@media (max-width: 380px) {
+  .top-search-wrap .qr-share-btn { max-width: 76px; font-size: 10px; padding: 7px 5px; }
+  .top-search-wrap .search-bar { gap: 4px; padding-left: 6px; padding-right: 6px; }
+}
 /* ---------- 弹窗补充 ---------- */
 .modal-card {
   background: var(--card);
