@@ -616,76 +616,128 @@ body.dark .upload-btn { background: #0f172a; border-color: var(--border); }
 body.dark input::placeholder, body.dark textarea::placeholder { color: #64748b; }
 
 /* ============ 鹏山校园墙 · 品牌视觉 ============ */
-.hero-card {
+.activity-carousel {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  border-radius: 18px;
-  padding: 24px;
+  min-height: 190px;
   margin: 18px 0 16px;
+  border-radius: 18px;
   color: #fff;
-  background: linear-gradient(135deg, #0a4551 0%, #0e5a6b 45%, #1a7f88 100%);
+  background: linear-gradient(125deg, #0a4551 0%, #0e5a6b 52%, #177a86 100%);
+  background-size: cover;
+  background-position: center;
   box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.hero-card::before {
-  content: '';
+.activity-carousel:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.activity-carousel-shade {
   position: absolute;
-  right: -70px;
-  top: -80px;
-  width: 230px;
-  height: 230px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(226,163,62,0.5) 0%, rgba(226,163,62,0) 70%);
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(4,25,38,.82), rgba(4,25,38,.22));
 }
-.hero-card::after {
-  content: '鹏';
-  position: absolute;
-  right: 14px;
-  bottom: -26px;
-  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
-  font-size: 118px;
-  font-weight: 700;
-  line-height: 1;
-  color: rgba(255,255,255,0.07);
-  pointer-events: none;
-}
-.hero-kicker {
+.activity-carousel-content {
   position: relative;
   z-index: 1;
-  font-size: 10px;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  opacity: 0.78;
-  margin-bottom: 8px;
-}
-.hero-title {
-  position: relative;
-  z-index: 1;
-  font-size: 25px;
-  font-weight: 700;
-  letter-spacing: 3px;
-  margin-bottom: 8px;
-}
-.hero-slogan {
-  position: relative;
-  z-index: 1;
-  font-size: 13px;
-  opacity: 0.9;
-  margin-bottom: 14px;
-}
-.hero-chips {
-  position: relative;
-  z-index: 1;
+  min-height: 190px;
+  padding: 22px 24px 30px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  animation: activitySlideIn .45s ease both;
 }
-.hero-chip {
-  font-size: 11px;
-  padding: 4px 10px;
+.activity-carousel-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #ffe1a6;
+}
+.activity-carousel-content h2 {
+  max-width: 100%;
+  margin: 0 0 7px;
+  font-size: 23px;
+  line-height: 1.35;
+  font-weight: 800;
+  text-shadow: 0 2px 8px rgba(0,0,0,.25);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.activity-carousel-content p {
+  max-width: 560px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(255,255,255,.92);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.activity-carousel-link {
+  margin-top: 13px;
+  padding: 6px 11px;
+  border: 1px solid rgba(255,255,255,.48);
   border-radius: 20px;
-  letter-spacing: 0.5px;
-  background: rgba(255,255,255,0.14);
-  border: 1px solid rgba(255,255,255,0.24);
+  background: rgba(255,255,255,.13);
+  font-size: 12px;
+  font-weight: 700;
+}
+.activity-carousel-link b { margin-left: 5px; }
+.activity-carousel-indicators {
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+  display: flex;
+  gap: 5px;
+}
+.activity-carousel-indicators i {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 10px;
+  background: rgba(255,255,255,.5);
+  transition: width .25s ease, background .25s ease;
+}
+.activity-carousel-indicators i.active {
+  width: 20px;
+  background: #fff;
+}
+.activity-carousel-empty {
+  min-height: 190px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+.activity-carousel-empty span {
+  color: #ffe1a6;
+  font-size: 12px;
+  font-weight: 700;
+}
+.activity-carousel-empty strong { font-size: 21px; }
+@keyframes activitySlideIn {
+  from { opacity: .35; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 480px) {
+  .activity-carousel, .activity-carousel-content, .activity-carousel-empty { min-height: 170px; }
+  .activity-carousel-content { padding: 18px 18px 30px; }
+  .activity-carousel-content h2 { font-size: 20px; }
 }
 .hero-logo {
   position: relative;
