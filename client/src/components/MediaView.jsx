@@ -191,7 +191,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
           <button type="button" className="image-modal-close" onClick={() => setLiveItem(null)}>×</button>
         </div>
       )}
-      {liveItem && (
+      {liveItem?.type === 'live' && (
         <div
           className="live-player"
           role="dialog"
