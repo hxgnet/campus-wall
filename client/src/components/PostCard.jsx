@@ -60,7 +60,6 @@ function PostCard({ post, onLikeChange }) {
         media={post.media}
         images={post.images}
         stacked
-        onImageClick={() => navigate(`/post/${post.id}`)}
       />
       )}
 
@@ -82,7 +81,6 @@ function PostCard({ post, onLikeChange }) {
         media={post.media}
         images={post.images}
         stacked
-        onImageClick={() => navigate(`/post/${post.id}`)}
       />
       )}
 
