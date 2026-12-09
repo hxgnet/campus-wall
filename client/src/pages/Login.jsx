@@ -43,7 +43,8 @@ export default function Login() {
         username: u, password, nickname: nickname.trim(),
         latitude: geo.latitude, longitude: geo.longitude,
       });
-      navigate('/');
+      const redirect = new URLSearchParams(window.location.search).get('redirect');
+      navigate(redirect && redirect.startsWith('/') ? redirect : '/');
     } catch (err) {
       if (err && (err.code === 1 || err.code === 2 || err.code === 3)) {
         alert('定位注册必须授权并获取定位：请在系统设置中允许本应用获取位置后重试');
