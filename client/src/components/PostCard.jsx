@@ -55,6 +55,15 @@ function PostCard({ post, onLikeChange }) {
         <span className="post-time">{post.created_at}</span>
       </div>
 
+      {post.category === '活动' && (
+      <MediaView
+        media={post.media}
+        images={post.images}
+        stacked
+        onImageClick={() => navigate(`/post/${post.id}`)}
+      />
+      )}
+
       <div className="post-content">{post.content}</div>
 
       {post.quote_post_id && (
@@ -68,12 +77,14 @@ function PostCard({ post, onLikeChange }) {
         <div>{post.tags.map((t, i) => <span key={i} className="tag-chip">#{t}</span>)}</div>
       )}
 
+      {post.category !== '活动' && (
       <MediaView
         media={post.media}
         images={post.images}
         stacked
         onImageClick={() => navigate(`/post/${post.id}`)}
       />
+      )}
 
       {post.activity_signup_required && (
         <div className="activity-signup-line">🎫 该活动需报名 · {post.signup_count || 0} 人已报名</div>
