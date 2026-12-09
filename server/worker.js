@@ -116,7 +116,7 @@ export default {
       // 站内媒体下载代理：只允许读取本站配置的 Supabase 公共存储桶，避免跨域下载失败及开放代理风险。
       if (method === 'GET' && url.pathname === '/api/media/download') {
         const source = url.searchParams.get('url');
-        const supabaseBase = String(env.SUPABASE_URL || '').replace(/\\/+$/, '');
+        const supabaseBase = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
         const bucket = String(env.SUPABASE_BUCKET || '');
         if (!source || !supabaseBase || !bucket) return new Response('下载配置不可用', { status: 503 });
         let target;
@@ -129,7 +129,7 @@ export default {
         const upstream = await fetch(target.toString(), { headers: request.headers.get('Range') ? { Range: request.headers.get('Range') } : {} });
         if (!upstream.ok && upstream.status !== 206) return new Response('媒体下载失败', { status: upstream.status });
         const rawName = decodeURIComponent(target.pathname.split('/').pop() || 'media');
-        const safeName = rawName.replace(/[\\r\\n"\\\\]/g, '_').slice(0, 120) || 'media';
+        const safeName = rawName.replace(/[\r\n"\\]/g, '_').slice(0, 120) || 'media';
         const headers = new Headers();
         headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
         headers.set('Content-Disposition', `attachment; filename="${safeName}"`);
