@@ -110,10 +110,35 @@ async function runExpress(app, request) {
 export default {
   async fetch(request, env, ctx) {
     try {
+      const url = new URL(request.url);
+      const method = request.method.toUpperCase();
+      const isPublicRead = method === 'GET' && (
+        url.pathname === '/api/categories' ||
+        url.pathname === '/api/posts' ||
+        url.pathname === '/api/posts/hot' ||
+        url.pathname === '/api/posts/pinned'
+      );
+      // 公共内容在 Cloudflare 边缘缓存短暂保存，避免每次打开首页都重新建立
+      // Supabase TCP/TLS 连接；不缓存登录态、私信、钱包等任何私人接口。
+      const cache = isPublicRead && typeof caches !== 'undefined' ? caches.default : null;
+      const cacheKey = cache ? new Request(request.url, { method: 'GET' }) : null;
+      if (cache) {
+        const hit = await cache.match(cacheKey);
+        if (hit) return hit;
+      }
       const app = await getApp(env);
       // 每个请求使用独立数据库连接池：Workers 的 TCP socket 不能跨请求复用，
       // 复用失效 socket 会导致查询异常（线上表现为 1101 / 超时）。
-      return await app.db.runInRequestContext(() => runExpress(app, request));
+      const response = await app.db.runInRequestContext(() => runExpress(app, request));
+      if (cache && response.ok) {
+        const headers = new Headers(response.headers);
+        headers.set('Cache-Control', 'public, max-age=0, s-maxage=20');
+        const cachedResponse = new Response(response.clone().body, {
+          status: response.status, statusText: response.statusText, headers,
+        });
+        ctx.waitUntil(cache.put(cacheKey, cachedResponse));
+      }
+      return response;
     } catch (err) {
       const detail = err && err.stack ? err.stack : String(err && err.message || err);
       console.error('[worker] 请求失败:', detail);
