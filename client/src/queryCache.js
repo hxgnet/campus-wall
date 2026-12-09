@@ -139,7 +139,8 @@ export async function getLocalCacheInfo() {
 export async function clearLocalCache(category = 'all') {
   const matches = (key) => {
     if (category === 'all') return true;
-    const normalized = String(key).replace(PREFIX, '').split(':').slice(2).join(':');
+    const parts = String(key).replace(PREFIX, '').split(':');
+    const normalized = (parts[0] === 'user' ? parts.slice(2) : parts.slice(1)).join(':');
     return cacheCategory(normalized) === category;
   };
   const db = await openCacheDB();
