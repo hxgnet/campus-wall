@@ -767,8 +767,8 @@ app.post('/api/auth/bound-email', auth, async (req, res) => {
 });
 
 app.put('/api/auth/profile', auth, async (req, res) => {
-  const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone'];
-  const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid'];
+  const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
+  const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id'];
   const sets = [];
   const params = [];
   for (const f of fields) {
@@ -870,7 +870,7 @@ app.get('/api/users/:id', async (req, res) => {
   const followingCount = (await db.prepare(`SELECT COUNT(*) as c FROM follows WHERE follower_id = ?`).get(user.id)).c;
   const out = {
     username: user.username, nickname: user.nickname, avatar: user.avatar,
-    bio: user.bio, created_at: user.created_at, profile_public: !!user.profile_public, postCount,
+    bio: user.bio, created_at: user.created_at, profile_public: !!user.profile_public, postCount,\n    profile_gender: user.profile_gender || '',
     follower_count: followerCount, following_count: followingCount,
     grade: user.grade, department: user.department, tag: user.tag, role: user.role,
     custom_tag: user.custom_tag, tag_color: user.tag_color,
@@ -887,7 +887,7 @@ app.get('/api/users/:id', async (req, res) => {
     out.show_uid = !!user.show_uid;
   }
   // 单项公开开关：只有对应 show_* 为真才返回该字段
-  const contactFields = ['real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone'];
+  const contactFields = ['real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
   for (const f of contactFields) {
     if (user[`show_${f}`]) out[f] = user[f];
   }
