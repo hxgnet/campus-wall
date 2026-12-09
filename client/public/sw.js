@@ -1,4 +1,4 @@
-const VERSION = 'campus-wall-shell-v3';
+const VERSION = 'campus-wall-shell-v4';
 const SHELL = [ '/', '/index.html' ];
 const MEDIA_CACHE = 'campus-wall-media-v3';
 const MAX_MEDIA_ITEMS = 300;
@@ -8,7 +8,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith('campus-wall-') && key !== VERSION && key !== MEDIA_CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys
+      .filter((key) => key.startsWith('campus-wall-') && key !== VERSION && key !== MEDIA_CACHE)
+      .map((key) => caches.delete(key))))
+    .then(() => self.clients.claim()));
 });
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SET_CACHE_PREFS') { mediaCacheEnabled = event.data.media !== false; return; }
@@ -31,7 +35,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return; // API 使用带账号隔离的应用数据缓存，避免跨账号泄露
+  // API 响应不进入 Service Worker 缓存，避免账号数据串用。
+  if (url.pathname.startsWith('/api/')) return;
+  // JS/CSS/字体等构建资源一律走网络，不做 Cache-First，避免 APK WebView
+  // 长期持有旧页面壳却加载不到对应懒加载模块。
+  if (request.destination === 'script' || request.destination === 'style' ||
+      request.destination === 'worker' || /\.(?:mjs|js|css)(?:$|\?)/i.test(url.pathname)) return;
   if (request.destination === 'image' || url.pathname.startsWith('/uploads/')) {
     if (!mediaCacheEnabled) { event.respondWith(fetch(request)); return; }
     event.respondWith((async () => {
@@ -50,16 +59,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then((response) => {
+    event.respondWith(fetch(request, { cache: 'no-store' }).then((response) => {
       if (response.ok) caches.open(VERSION).then((cache) => cache.put('/index.html', response.clone()));
       return response;
     }).catch(async () => (await caches.match('/index.html')) || (await caches.match('/')) || new Response('页面暂时离线，请稍后重试。', { status: 503 })));
-    return;
-  }
-  if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok) caches.open(VERSION).then((cache) => cache.put(request, response.clone()));
-      return response;
-    })));
   }
 });
