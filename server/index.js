@@ -859,69 +859,73 @@ app.get('/api/users/search', async (req, res) => {
 });
 
 app.get('/api/users/:id', async (req, res) => {
-  const user = await db.prepare(
-    `SELECT id, uid, username, nickname, avatar, bio, created_at, profile_public, reputation, role,
-            real_name, class_name, address, email, wechat, qq, phone, profile_gender,
-            douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
-            show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
-            show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
-            grade, department, tag, show_uid, custom_tag, tag_color
-     FROM users WHERE uid = ?`
-  ).get(req.params.id);
-  if (!user) return res.status(404).json({ error: '用户不存在' });
-  const postCount = (await db.prepare(`SELECT COUNT(*) as c FROM posts WHERE user_id = ? AND status = 'approved' AND is_anonymous = FALSE`).get(user.id)).c;
-  const followerCount = (await db.prepare(`SELECT COUNT(*) as c FROM follows WHERE following_id = ?`).get(user.id)).c;
-  const followingCount = (await db.prepare(`SELECT COUNT(*) as c FROM follows WHERE follower_id = ?`).get(user.id)).c;
-  const out = {
-    username: user.username, nickname: user.nickname, avatar: user.avatar,
-    bio: user.bio, created_at: user.created_at, profile_public: !!user.profile_public, postCount,
-    profile_gender: user.profile_gender || '',
-    follower_count: followerCount, following_count: followingCount,
-    grade: user.grade, department: user.department, tag: user.tag, role: user.role,
-    custom_tag: user.custom_tag, tag_color: user.tag_color,
-  };
-  // 信誉分仅对本人与超级管理员可见
-  const viewer = await getCurrentUser(req);
-  const isSuperToken = req.headers['x-admin-token'] && req.headers['x-admin-token'] === SUPER_ADMIN_PASSWORD;
-  if (isSuperToken || (viewer && (viewer.uid === user.uid || viewer.role === 'super'))) {
-    out.reputation = user.reputation;
-  }
-  // 用户 ID：仅本人、超级管理员或用户主动公开时返回
-  if (isSuperToken || (viewer && viewer.uid === user.uid) || user.show_uid) {
-    out.uid = user.uid;
-    out.show_uid = !!user.show_uid;
-  }
-  // 单项公开开关：只有对应 show_* 为真才返回该字段
-  const contactFields = ['real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
-  for (const f of contactFields) {
-    if (user[`show_${f}`]) out[f] = user[f];
-  }
-  // 拉黑状态（供主页按钮显示）
-  if (viewer && viewer.uid !== user.uid) {
-    out.blocked_by_me = !!(await db.prepare(`SELECT id FROM blocks WHERE blocker_uid = ? AND blocked_uid = ?`).get(viewer.uid, user.uid));
-    out.blocked_me = !!(await db.prepare(`SELECT id FROM blocks WHERE blocker_uid = ? AND blocked_uid = ?`).get(user.uid, viewer.uid));
-    out.is_following = !!(await db.prepare(
-      `SELECT id FROM follows WHERE follower_id = (SELECT id FROM users WHERE uid = ?) AND following_id = ?`
-    ).get(viewer.uid, user.id));
-  }
-  // 亲密关系徽章：已生效的关系公开可见（个人主页地址本身即公开 UID）
-  const myBond = await db.prepare(
-    `SELECT b.relation_type, b.decided_at,
-            u.uid AS peer_uid, u.nickname AS peer_nickname
-     FROM intimacy_bond_members m
-     JOIN intimacy_bonds b ON b.id = m.bond_id
-     JOIN users u ON u.uid = CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END
-     WHERE m.uid = ? AND b.status = 'accepted'`
-  ).get(user.uid, user.uid);
-  if (myBond) {
-    out.intimacy = {
-      relation_type: myBond.relation_type,
-      peer_uid: myBond.peer_uid,
-      peer_nickname: myBond.peer_nickname,
-      since: myBond.decided_at,
+  try {
+    // 先取核心资料；旧数据库若缺少新字段，不应让整张个人主页直接 500。
+    let user;
+    try {
+      user = await db.prepare(
+        `SELECT id, uid, username, nickname, avatar, bio, created_at, profile_public, reputation, role,
+                real_name, class_name, address, email, wechat, qq, phone, profile_gender,
+                douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
+                show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
+                show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
+                grade, department, tag, show_uid, custom_tag, tag_color
+         FROM users WHERE uid = ?`
+      ).get(req.params.id);
+    } catch (schemaError) {
+      console.error('[profile] extended user query failed, falling back:', schemaError.message);
+      user = await db.prepare(
+        `SELECT id, uid, username, nickname, avatar, bio, created_at, role
+         FROM users WHERE uid = ?`
+      ).get(req.params.id);
+    }
+    if (!user) return res.status(404).json({ error: '用户不存在' });
+    const safeCount = async (sql, ...args) => {
+      try { const row = await db.prepare(sql).get(...args); return Number(row?.c || 0); }
+      catch (e) { console.error('[profile] count query failed:', e.message); return 0; }
     };
+    const postCount = await safeCount(`SELECT COUNT(*) as c FROM posts WHERE user_id = ? AND status = 'approved' AND is_anonymous = FALSE`, user.id);
+    const followerCount = await safeCount('SELECT COUNT(*) as c FROM follows WHERE following_id = ?', user.id);
+    const followingCount = await safeCount('SELECT COUNT(*) as c FROM follows WHERE follower_id = ?', user.id);
+    const out = {
+      username: user.username, nickname: user.nickname, avatar: user.avatar,
+      bio: user.bio, created_at: user.created_at, profile_public: !!user.profile_public, postCount,
+      profile_gender: user.profile_gender || '',
+      follower_count: followerCount, following_count: followingCount,
+      grade: user.grade, department: user.department, tag: user.tag, role: user.role,
+      custom_tag: user.custom_tag, tag_color: user.tag_color,
+    };
+    const viewer = await getCurrentUser(req);
+    const isSuperToken = req.headers['x-admin-token'] && req.headers['x-admin-token'] === SUPER_ADMIN_PASSWORD;
+    if (isSuperToken || (viewer && (viewer.uid === user.uid || viewer.role === 'super'))) out.reputation = user.reputation;
+    if (isSuperToken || (viewer && viewer.uid === user.uid) || user.show_uid) {
+      out.uid = user.uid;
+      out.show_uid = !!user.show_uid;
+    }
+    const contactFields = ['real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
+    for (const f of contactFields) if (user[`show_${f}`] && user[f]) out[f] = user[f];
+    if (viewer && viewer.uid !== user.uid) {
+      try {
+        out.blocked_by_me = !!(await db.prepare('SELECT id FROM blocks WHERE blocker_uid = ? AND blocked_uid = ?').get(viewer.uid, user.uid));
+        out.blocked_me = !!(await db.prepare('SELECT id FROM blocks WHERE blocker_uid = ? AND blocked_uid = ?').get(user.uid, viewer.uid));
+        out.is_following = !!(await db.prepare('SELECT id FROM follows WHERE follower_id = (SELECT id FROM users WHERE uid = ?) AND following_id = ?').get(viewer.uid, user.id));
+      } catch (e) { console.error('[profile] viewer relationship query failed:', e.message); }
+    }
+    try {
+      const myBond = await db.prepare(
+        `SELECT b.relation_type, b.decided_at, u.uid AS peer_uid, u.nickname AS peer_nickname
+         FROM intimacy_bond_members m
+         JOIN intimacy_bonds b ON b.id = m.bond_id
+         JOIN users u ON u.uid = CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END
+         WHERE m.uid = ? AND b.status = 'accepted'`
+      ).get(user.uid, user.uid);
+      if (myBond) out.intimacy = { relation_type: myBond.relation_type, peer_uid: myBond.peer_uid, peer_nickname: myBond.peer_nickname, since: myBond.decided_at };
+    } catch (e) { console.error('[profile] intimacy query failed:', e.message); }
+    res.json(out);
+  } catch (error) {
+    console.error('[profile] failed:', error && error.stack || error);
+    res.status(500).json({ error: '个人资料暂时无法加载，请点击重试' });
   }
-  res.json(out);
 });
 
 // 关注 / 粉丝列表
