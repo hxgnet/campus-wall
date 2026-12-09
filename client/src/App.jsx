@@ -25,6 +25,7 @@ const GroupChat = lazy(() => import('./pages/GroupChat.jsx'));
 const Apply = lazy(() => import('./pages/Apply.jsx'));
 const Activities = lazy(() => import('./pages/Activities.jsx'));
 const About = lazy(() => import('./pages/About.jsx'));
+const Settings = lazy(() => import('./pages/Settings.jsx'));
 const Wallet = lazy(() => import('./pages/Wallet.jsx'));
 const Withdraw = lazy(() => import('./pages/Withdraw.jsx'));
 
@@ -113,6 +114,7 @@ export default function App() {
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/activities" element={<Activities />} />
           <Route path="/about" element={<About />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/withdraw" element={<Withdraw />} />
           <Route path="/apply" element={<Apply />} />
