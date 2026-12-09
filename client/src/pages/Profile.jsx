@@ -284,7 +284,18 @@ export default function Profile() {
     finally { setSubmitBusy(false); }
   };
 
-  if (!profile) return <div className="page"><div className="container"><div className={profileQuery.error ? 'empty' : 'loading'}>{profileQuery.error ? '资料加载失败，请稍后重试' : '加载中...'}</div></div></div>;
+  if (!profile) return (
+    <div className="page"><div className="container">
+      <div className={profileQuery.error ? 'empty' : 'loading'} style={{ padding: 28, textAlign: 'center' }}>
+        {profileQuery.error ? (
+          <>
+            <div>资料加载失败：{profileQuery.error.message || '网络异常'}</div>
+            <button type="button" className="btn btn-primary" style={{ marginTop: 14 }} onClick={profileQuery.reload}>重新加载</button>
+          </>
+        ) : '正在加载个人资料...'}
+      </div>
+    </div></div>
+  );
 
   return (
     <div className="page">
