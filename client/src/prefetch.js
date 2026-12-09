@@ -9,8 +9,8 @@ const LAST_KEY = 'campus-wall:full-cache-at';
 const CACHE_MAX_AGE = 5 * 365 * 24 * 60 * 60 * 1000;
 const REFRESH_GAP = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 20;
-const MAX_PAGES = 500;
-const SOCIAL_LIMIT = 30;
+const MAX_PAGES = 2;
+const SOCIAL_LIMIT = 10;
 const homeParams = (page) => ({ category: 'all', page, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 });
 
 function loadLast() { try { return Number(localStorage.getItem(LAST_KEY) || 0); } catch { return 0; } }
@@ -76,7 +76,7 @@ export function prefetchAppData() {
       const pages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(total / PAGE_SIZE)));
       const allPosts = [...(first?.posts || [])];
       const pageTasks = Array.from({ length: Math.max(0, pages - 1) }, (_, i) => i + 2);
-      await inBatches(pageTasks, 3, async (page) => {
+      await inBatches(pageTasks, 1, async (page) => {
         const result = await cache(makeQueryKey('posts', homeParams(page)), () => api.getPosts(homeParams(page)));
         if (Array.isArray(result?.posts)) allPosts.push(...result.posts);
       });
@@ -87,7 +87,7 @@ export function prefetchAppData() {
         const categoryTotal = Number(result?.total || result?.count || 0);
         const categoryPages = Math.min(MAX_PAGES, Math.ceil(categoryTotal / PAGE_SIZE));
         const rest = Array.from({ length: Math.max(0, categoryPages - 1) }, (_, i) => i + 2);
-        await inBatches(rest, 2, async (page) => {
+        await inBatches(rest.slice(0, 1), 1, async (page) => {
           const q = { ...params, page };
           const data = await cache(makeQueryKey('posts', q), () => api.getPosts(q));
           if (Array.isArray(data?.posts)) allPosts.push(...data.posts);
@@ -95,7 +95,7 @@ export function prefetchAppData() {
       }
       // 详情页提前缓存：覆盖分页预取到的帖子，而不是只缓存首页前 20 条
       const uniquePosts = [...new Map(allPosts.map((post) => [String(post.id), post])).values()];
-      await inBatches(uniquePosts, 4, async (post) => {
+      await inBatches(uniquePosts.slice(0, 10), 2, async (post) => {
         await cache(`post:${post.id}`, () => api.getPost(post.id));
       });
       // 已登录用户的常用入口和最近会话预热；私密数据按当前账号隔离存储
@@ -134,6 +134,6 @@ export function prefetchAppData() {
     import('./pages/MessagesHub.jsx');
   };
   // 先完成首屏渲染，再用后台任务逐步补齐缓存
-  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) window.requestIdleCallback(() => run(), { timeout: 2500 });
-  else setTimeout(run, 1200);
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) window.requestIdleCallback(() => run(), { timeout: 8000 });
+  else setTimeout(run, 8000);
 }
