@@ -13,7 +13,6 @@ export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [nickname, setNickname] = useState('');
-  const [inviteCode, setInviteCode] = useState(new URLSearchParams(window.location.search).get('invite') || '');
   const [agreement, setAgreement] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -82,7 +81,7 @@ export default function Login() {
       } else {
         // 用户名（个性 ID）可选；填写了才校验长度
         if (username.trim() && username.trim().length < 3) { alert('用户名至少 3 位'); return; }
-        const res = await register(cleanEmail, password, nickname, username.trim(), null, inviteCode.trim());
+        const res = await register(cleanEmail, password, nickname, username.trim(), null);
         // 邮箱注册走 Supabase，默认开启确认邮件：未确认时不返回 token，提示查收邮件并切回登录
         if (res && !res.token) {
           alert(res.message || '注册成功，请前往邮箱点击确认链接完成验证后登录');
@@ -201,9 +200,6 @@ export default function Login() {
                   </div>
                   <div className="form-group">
                     <input className="form-input" placeholder="昵称" value={nickname} onChange={(e) => setNickname(e.target.value)} />
-                  </div>
-                  <div className="form-group">
-                    <input className="form-input" placeholder="邀请码（选填，填写邀请人的 UID）" value={inviteCode} onChange={(e) => setInviteCode(e.target.value.trim())} autoComplete="off" />
                   </div>
                 </>
               )}
