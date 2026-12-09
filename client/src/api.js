@@ -75,11 +75,11 @@ async function request(url, options = {}) {
 
 export const api = {
   // Auth
-  register: (email, password, nickname, username, geo, inviteCode = '') =>
+  register: (email, password, nickname, username, geo) =>
     request('/auth/register', {
       method: 'POST',
       body: JSON.stringify({
-        email, password, nickname, username, inviteCode,
+        email, password, nickname, username,
         agreement: true,
         latitude: geo ? geo.latitude : null,
         longitude: geo ? geo.longitude : null,
@@ -265,6 +265,7 @@ export const api = {
   // Coins（鹏币）
   getCoins: () => request('/coins'),
   getReferrals: () => request('/referrals'),
+  claimReferral: (inviteCode) => request('/referrals/claim', { method: 'POST', body: JSON.stringify({ inviteCode }) }),
   transferCoins: (to, amount, note = '', payPassword = '') =>
     request('/coins/transfer', {
       method: 'POST',
