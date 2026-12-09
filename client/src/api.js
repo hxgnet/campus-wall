@@ -121,6 +121,7 @@ export const api = {
     request('/auth/profile', { method: 'PUT', body: JSON.stringify(data) }),
   getUser: (id) => request(`/users/${id}`),
   getUserFollows: (id) => request(`/users/${id}/follows`),
+  getProfileInteractions: (uid) => request(`/profile/interactions/${uid}`),
   searchUsers: (q) => request(`/users/search?q=${encodeURIComponent(q)}`),
   followUser: (id) => request(`/users/${id}/follow`, { method: 'POST' }),
 
