@@ -770,7 +770,7 @@ app.post('/api/auth/bound-email', auth, async (req, res) => {
 
 app.put('/api/auth/profile', auth, async (req, res) => {
   const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
-  const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id'];
+  const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id', 'show_liked_posts', 'show_commented_posts'];
   const sets = [];
   const params = [];
   for (const f of fields) {
@@ -869,7 +869,7 @@ app.get('/api/users/:id', async (req, res) => {
                 douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
                 show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
                 show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
-                grade, department, tag, show_uid, custom_tag, tag_color
+                grade, department, tag, show_uid, show_liked_posts, show_commented_posts, custom_tag, tag_color
          FROM users WHERE uid = ?`
       ).get(req.params.id);
     } catch (schemaError) {
@@ -894,6 +894,7 @@ app.get('/api/users/:id', async (req, res) => {
       follower_count: followerCount, following_count: followingCount,
       grade: user.grade, department: user.department, tag: user.tag, role: user.role,
       custom_tag: user.custom_tag, tag_color: user.tag_color,
+      show_liked_posts: !!user.show_liked_posts, show_commented_posts: !!user.show_commented_posts,
     };
     const viewer = await getCurrentUser(req);
     const isSuperToken = req.headers['x-admin-token'] && req.headers['x-admin-token'] === SUPER_ADMIN_PASSWORD;
@@ -986,6 +987,40 @@ app.post('/api/users/:id/follow', auth, async (req, res) => {
 });
 
 // ---------- Posts ----------
+app.get('/api/profile/interactions/:uid', async (req, res) => {
+  try {
+    const owner = await db.prepare('SELECT id, uid, show_liked_posts, show_commented_posts FROM users WHERE uid = ?').get(req.params.uid);
+    if (!owner) return res.status(404).json({ error: '用户不存在' });
+    const viewer = await getCurrentUser(req);
+    const isOwner = !!viewer && viewer.uid === owner.uid;
+    const likedVisible = isOwner || !!owner.show_liked_posts;
+    const commentedVisible = isOwner || !!owner.show_commented_posts;
+    let liked = [];
+    let commented = [];
+    if (likedVisible) {
+      liked = await db.prepare(`SELECT DISTINCT ${PUBLIC_POST_FIELDS} FROM likes l
+        JOIN posts p ON p.id = l.post_id LEFT JOIN users u ON u.id = p.user_id
+        WHERE l.user_id = ? AND p.status = 'approved' AND p.is_anonymous = FALSE
+        ORDER BY p.id DESC LIMIT 50`).all(owner.id);
+    }
+    if (commentedVisible) {
+      commented = await db.prepare(`SELECT DISTINCT ${PUBLIC_POST_FIELDS} FROM comments c
+        JOIN posts p ON p.id = c.post_id LEFT JOIN users u ON u.id = p.user_id
+        WHERE c.user_id = ? AND p.status = 'approved' AND p.is_anonymous = FALSE
+        ORDER BY p.id DESC LIMIT 50`).all(owner.id);
+    }
+    for (const p of [...liked, ...commented]) {
+      p.images = p.images ? JSON.parse(p.images) : [];
+      p.media = parseMedia(p.media);
+      p.tags = p.tags ? JSON.parse(p.tags) : [];
+    }
+    res.json({ liked, commented, likedVisible, commentedVisible });
+  } catch (error) {
+    console.error('[profile interactions] failed:', error && error.stack || error);
+    res.status(500).json({ error: '互动记录暂时无法加载' });
+  }
+});
+
 app.get('/api/posts', async (req, res) => {
   const { category, page = 1, pageSize = 20, sort = 'new', q, userId } = req.query;
   const offset = (Number(page) - 1) * Number(pageSize);
@@ -996,6 +1031,12 @@ app.get('/api/posts', async (req, res) => {
   if (String(req.query.excludePinned || '') === '1') where += ' AND p.is_pinned = FALSE';
   // 匿名帖不出现在任何用户主页，避免通过主页反推作者（userId 为对外 uid）
   if (userId) { where += ' AND p.user_id = (SELECT id FROM users WHERE uid = ?) AND p.is_anonymous = FALSE'; params.push(userId); }
+  if (String(req.query.following || '') === '1') {
+    const viewer = await getCurrentUser(req);
+    if (!viewer) return res.status(401).json({ error: '登录后查看关注动态' });
+    where += ' AND p.user_id IN (SELECT following_id FROM follows WHERE follower_id = ?) AND p.is_anonymous = FALSE';
+    params.push(viewer.dbId);
+  }
   let orderBy = 'p.id DESC';
   if (sort === 'hot') orderBy = 'p.is_hot DESC, (p.likes + p.views * 0.1) DESC';
 
