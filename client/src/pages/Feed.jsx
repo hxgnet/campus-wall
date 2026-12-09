@@ -11,12 +11,13 @@ export default function Feed() {
   const navigate = useNavigate();
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('new');
+  const [feedMode, setFeedMode] = useState('all');
   const [showQR, setShowQR] = useState(false);
   const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
   const [loadingMore, setLoadingMore] = useState(false);
   const homeUrl = (typeof window !== 'undefined' ? window.location.origin : 'https://psxyq.pages.dev') + '/';
 
-  const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1 };
+  const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
   const feedKey = makeQueryKey('posts', feedParams);
   const feed = useCachedQuery(feedKey, () => api.getPosts(feedParams));
   const pinnedQuery = useCachedQuery('posts:pinned', () => api.getPinnedPosts());
@@ -102,7 +103,11 @@ export default function Feed() {
           </div>
         </div>
 
-        <div className="feed-toolbar">
+        <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
+          <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => { setFeedMode('all'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>🌐 推荐</button>
+          <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } setFeedMode('following'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>❤️ 关注</button>
+        </div>
+        <div className={`feed-toolbar feed-transition ${feedMode === 'following' ? 'following-mode' : ''}`}>
           <div className="toolbar-scroll">
             <button className={`sort-tab ${sort === 'new' ? 'active' : ''}`} onClick={() => setSort('new')}>🆕 最新</button>
             <button className={`sort-tab ${sort === 'hot' ? 'active' : ''}`} onClick={() => setSort('hot')}>🔥 最热</button>
@@ -137,7 +142,7 @@ export default function Feed() {
         <div className="feed-list">
           {loading && posts.length === 0 ? <div className="loading">加载中...</div> :
             posts.length === 0 ? (
-              <div className="empty"><div className="empty-icon">📭</div><div>还没有帖子，快来发第一条吧！</div></div>
+              <div className="empty"><div className="empty-icon">📭</div><div>{feedMode === 'following' ? '你关注的人还没有发布动态' : '还没有帖子，快来发第一条吧！'}</div></div>
             ) : posts.map((p) => <PostCard key={p.id} post={p} onLikeChange={onLikeChange} />)
           }
           {loadingMore && posts.length > 0 && <div className="loading">加载更多...</div>}
