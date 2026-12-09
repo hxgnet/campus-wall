@@ -5,9 +5,19 @@ import App from './App.jsx';
 import './index.css';
 import { getCachePreferences } from './queryCache.js';
 
-// 离线资源缓存：页面外壳、脚本样式与媒体先落到本机 Cache Storage。
+// APK/WebView 中禁用 Service Worker 对 JS/CSS 的旧缓存，并主动检查 SW 更新。
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(() => navigator.serviceWorker.controller?.postMessage({ type: 'SET_CACHE_PREFS', media: getCachePreferences().media })).catch(() => {}));
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+      await registration.update().catch(() => {});
+      await navigator.serviceWorker.ready;
+      navigator.serviceWorker.controller?.postMessage({
+        type: 'SET_CACHE_PREFS',
+        media: getCachePreferences().media,
+      });
+    } catch { /* 不支持或网络异常时继续正常加载应用 */ }
+  });
 }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
