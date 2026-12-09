@@ -25,7 +25,9 @@ export default function Wallet() {
   const { user } = useAuth();
   const uid = user?.uid || '';
   const [data, setData] = useState({ coins: 0, logs: [], sent: [], received: [] });
-  const [referrals, setReferrals] = useState({ invited: [], total: 0 });
+  const [referrals, setReferrals] = useState({ invited: [], total: 0, hasUsed: false });
+  const [inviteCode, setInviteCode] = useState('');
+  const [inviteBusy, setInviteBusy] = useState(false);
   const [showReward, setShowReward] = useState(false);
   const [weekly, setWeekly] = useState(null);
   const [weeklyBusy, setWeeklyBusy] = useState(false);
@@ -186,6 +188,24 @@ export default function Wallet() {
     finally { setTransferBusy(false); }
   };
 
+  const submitInviteCode = async () => {
+    const code = inviteCode.trim();
+    if (!code) { alert('请输入邀请人的 UID'); return; }
+    if (inviteBusy || referrals.hasUsed) return;
+    setInviteBusy(true);
+    try {
+      await api.claimReferral(code);
+      setInviteCode('');
+      const [nextReferrals, nextCoins] = await Promise.all([api.getReferrals(), api.getCoins()]);
+      setReferrals(nextReferrals);
+      setData(nextCoins);
+      alert('邀请码绑定成功！邀请双方获得的鹏币已到账。');
+    } catch (e) {
+      alert(e.message || '邀请码绑定失败');
+      api.getReferrals().then(setReferrals).catch(() => {});
+    } finally { setInviteBusy(false); }
+  };
+
   const copyUid = async () => {
     if (!uid) return;
     try {
@@ -287,9 +307,20 @@ export default function Wallet() {
         )}
         <div className="detail-card" style={{ marginBottom: 16 }}>
           <strong>🎁 邀请新人赚鹏币</strong>
-          <p className="anon-hint">分享你的 UID 作为邀请码。新人成功注册后，你和新人各自随机获得 10–100 鹏币。</p>
+          <p className="anon-hint">分享你的 UID 邀请新用户。新用户登录后可在钱包填写你的 UID；绑定成功后，邀请双方各自随机获得 10–100 鹏币。每个账号只能填写一次，绑定后不可更改。</p>
           <div className="uid-copy-row"><span>我的邀请码：<strong>{uid || '登录后查看'}</strong></span><button type="button" disabled={!uid} onClick={copyUid}>复制邀请码</button></div>
           <div className="anon-hint">已邀请 {referrals.total || 0} 人</div>
+          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+            <strong>填写他人的邀请码</strong>
+            {referrals.hasUsed ? (
+              <p className="anon-hint" style={{ marginTop: 8 }}>你已经使用过邀请码，不能再次填写。</p>
+            ) : (
+              <>
+                <input className="form-input" style={{ marginTop: 10 }} placeholder="输入邀请人的 UID" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} autoComplete="off" />
+                <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 10 }} disabled={inviteBusy || !inviteCode.trim()} onClick={submitInviteCode}>{inviteBusy ? '正在绑定…' : '确认使用邀请码'}</button>
+              </>
+            )}
+          </div>
           {(referrals.invited || []).slice(0, 10).map((r) => <div key={r.invited_uid} className="wallet-row-sub">{r.nickname || '新用户'} · 邀请双方分别获得 {r.referrer_reward}/{r.invited_reward} 鹏币 · {r.created_at}</div>)}
         </div>
 
