@@ -3965,3 +3965,31 @@ body.dark .weekly-checkin-day.pending {
 }
 body.dark .weekly-checkin-day.pending strong,
 body.dark .weekly-checkin-day.pending .weekly-checkin-day-state { color: #c1ced9; }
+
+
+/* 活动帖图片完整展示：保持原始比例，不裁切、不叠放 */
+.media-full-image {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 10px;
+}
+.media-full-image .media-image-link {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.media-full-image .media-image-link img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.media-full-image .media-save { z-index: 2; }
