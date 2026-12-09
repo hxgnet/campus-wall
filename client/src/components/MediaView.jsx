@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 
+const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
+
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
 export default function MediaView({ media, images, small = false, stacked = false, onImageClick }) {
   const [previewIndex, setPreviewIndex] = useState(null);
@@ -34,33 +37,19 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   if (!items.length) return null;
 
-  const saveMedia = async (e, url, type) => {
+  const saveMedia = (e, url, type) => {
     e.preventDefault();
     e.stopPropagation();
-    try {
-      // 先将媒体读取为 Blob，再触发下载；绝不使用 target=_blank，
-      // 避免 Android WebView 将图片导航到外部浏览器。
-      const response = await fetch(url, { credentials: 'same-origin' });
-      if (!response.ok) throw new Error('媒体下载请求失败');
-      const blob = await response.blob();
-      if (!blob.size) throw new Error('媒体文件为空');
-      const objectUrl = URL.createObjectURL(blob);
-      const ext = type === 'video'
-        ? ((blob.type.split('/')[1] || 'mp4').split(';')[0])
-        : ((blob.type.split('/')[1] || 'jpg').split(';')[0]);
-      const a = document.createElement('a');
-      a.href = objectUrl;
-      a.download = `pengshan-${Date.now()}.${ext}`;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
-    } catch (error) {
-      // 跨域存储未开放 CORS 时不跳转浏览器，保留站内预览供用户长按保存。
-      if (type === 'image') setLiveItem({ type: 'save-preview', url });
-      else alert('当前媒体服务器未允许直接下载，请联系管理员检查文件跨域下载设置。');
-    }
+    if (!url) return;
+    // 通过同源 API 代理下载，避免 Supabase 跨域 CORS 阻止 Blob 下载；响应带 attachment。
+    const a = document.createElement('a');
+    a.href = downloadUrl(url);
+    a.download = `pengshan-${Date.now()}.${type === 'video' ? 'mp4' : 'jpg'}`;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   };
 
   const renderImage = (m, imageIndex) => (
