@@ -1664,6 +1664,42 @@ module.exports.register = function register(ctx) {
     res.json(list);
   });
 
+  // ---------- 超级管理员发布校园活动 ----------
+  // 直接建立已审核的「活动」帖子，复用现有活动报名机制。
+  router.post('/admin/activities', superAuth, async (req, res) => {
+    const title = String(req.body.title || '').trim();
+    const description = String(req.body.description || '').trim();
+    const location = String(req.body.location || '').trim().slice(0, 120);
+    const startAt = String(req.body.startAt || '').trim();
+    const signupRequired = req.body.signupRequired === true || req.body.signupRequired === 'true' || req.body.signupRequired === 1;
+    const signupDeadline = signupRequired ? String(req.body.signupDeadline || '').trim() : null;
+    if (!title) return res.status(400).json({ error: '请填写活动标题' });
+    if (title.length > 100) return res.status(400).json({ error: '活动标题不能超过100字' });
+    if (!description) return res.status(400).json({ error: '请填写活动介绍' });
+    const category = await db.prepare(`SELECT name FROM categories WHERE name = '活动' AND is_activity = TRUE LIMIT 1`).get();
+    if (!category) return res.status(409).json({ error: '「活动」板块未启用，请先在板块管理中启用活动板块' });
+    if (signupRequired && (!signupDeadline || Number.isNaN(Date.parse(signupDeadline)))) {
+      return res.status(400).json({ error: '请填写有效的报名截止时间' });
+    }
+    const content = [`🎉 ${title}`, startAt ? `活动时间：${startAt.replace('T', ' ')}` : '', location ? `活动地点：${location}` : '', '', description].filter((line, i, arr) => line !== '' || (i > 0 && arr[i - 1] !== '')).join('\n').trim();
+    if (content.length > 3000) return res.status(400).json({ error: '活动介绍及附加信息总长度不能超过3000字' });
+    // 管理员密码登录可能没有绑定普通用户记录；此时以系统身份发布，不伪造用户身份。
+    const adminUser = req.adminUser || await db.prepare(`SELECT id, nickname FROM users WHERE role = 'super' ORDER BY id LIMIT 1`).get();
+    const publisherId = adminUser ? (adminUser.id || adminUser.dbId || null) : null;
+    const publisherName = adminUser && adminUser.nickname ? adminUser.nickname : '超级管理员';
+    const result = await db.prepare(
+      `INSERT INTO posts
+        (user_id, category, content, tags, nickname, images, media, quote_post_id,
+         activity_signup_required, activity_signup_deadline,
+         is_anonymous, status, is_staff, staff_role)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    ).run(publisherId, category.name, content, '[]', publisherName, '[]', '[]', null, signupRequired, signupDeadline, false, 'approved', true, 'super');
+    await logAdminAction(req, 'publish_activity', 'post', result.lastInsertRowid, title, JSON.stringify({
+      start_at: startAt, location, signup_required: signupRequired, signup_deadline: signupDeadline,
+    }));
+    res.json({ ok: true, id: result.lastInsertRowid, category: category.name, status: 'approved' });
+  });
+
   // ---------- 板块管理（超级管理员） ----------
   router.get('/admin/categories', superAuth, async (req, res) => {
     const list = await db.prepare(

@@ -413,6 +413,7 @@ export const api = {
   adminReadAlerts: () => request('/admin/alerts/read', { method: 'POST', headers: adminHeaders() }),
   adminConversations: (uid) => request(`/admin/conversations/${uid}`, { headers: adminHeaders() }),
   adminMessages: (uid, peerUid) => request(`/admin/messages/${uid}/${peerUid}`, { headers: adminHeaders() }),
+  createAdminActivity: (data) => request('/admin/activities', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
   adminGetGroups: (q = '') => request(`/admin/groups${q ? `?q=${encodeURIComponent(q)}` : ''}`, { headers: adminHeaders() }),
   adminGetGroup: (id) => request(`/admin/groups/${id}`, { headers: adminHeaders() }),
   adminUpdateGroup: (id, data) =>

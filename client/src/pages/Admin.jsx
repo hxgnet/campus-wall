@@ -40,6 +40,18 @@ export default function Admin() {
   const [msgPeer, setMsgPeer] = useState(null);
   const [msgList, setMsgList] = useState([]);
   const [msgLoading, setMsgLoading] = useState(false);
+  // 超管私信查看：按用户 -> 会话对象 -> 消息内容逐级查看
+  const [chatUsers, setChatUsers] = useState([]);
+  const [chatUserSearch, setChatUserSearch] = useState('');
+  const [chatSelectedUid, setChatSelectedUid] = useState('');
+  const [chatPeers, setChatPeers] = useState([]);
+  const [chatPeerUid, setChatPeerUid] = useState('');
+  const [chatPeerMessages, setChatPeerMessages] = useState([]);
+  const [chatPeerLoading, setChatPeerLoading] = useState(false);
+  // 超管活动发布
+  const [activityForm, setActivityForm] = useState({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '' });
+  const [activityBusy, setActivityBusy] = useState(false);
+  const [activityPosts, setActivityPosts] = useState([]);
   // 申请处理
   const [applications, setApplications] = useState([]);
   const [appFilter, setAppFilter] = useState('pending');
@@ -87,12 +99,6 @@ export default function Admin() {
   const [groupEdit, setGroupEdit] = useState({ name: '', uid: '', avatar: '', joinApproval: false, ownerUid: '' });
   const [groupAvatarBusy, setGroupAvatarBusy] = useState(false);
   const [userAvatarBusy, setUserAvatarBusy] = useState(false);
-  // 超管私信查看
-  const [chatUidA, setChatUidA] = useState('');
-  const [chatUidB, setChatUidB] = useState('');
-  const [chatLog, setChatLog] = useState(null);
-  const [chatLogLoading, setChatLogLoading] = useState(false);
-
   const load = async () => {
     if (tab === 'posts') {
       setLoading(true);
@@ -134,6 +140,14 @@ export default function Admin() {
       try { setWithdrawals(await api.adminGetWithdrawals(withdrawFilter)); } catch (e) { alert(e.message); }
     } else if (tab === 'groups') {
       try { setAdminGroups(await api.adminGetGroups(groupSearch)); } catch (e) { alert(e.message); }
+    } else if (tab === 'chatlogs') {
+      try { setChatUsers(await api.getUsers()); } catch (e) { alert(e.message); }
+    } else if (tab === 'activity') {
+      try {
+        const pair = await Promise.all([api.getAdminCategories(), api.getAdminPosts('all')]);
+        setCategories(pair[0]);
+        setActivityPosts((pair[1].posts || []).filter((p) => p.category === '活动').slice(0, 20));
+      } catch (e) { alert(e.message); }
     }
   };
 
@@ -501,16 +515,40 @@ export default function Admin() {
     finally { setUserAvatarBusy(false); }
   };
 
-  const loadChatLog = async (e) => {
-    e?.preventDefault();
-    const a = chatUidA.trim();
-    const b = chatUidB.trim();
-    if (!a || !b) { alert('请输入两个用户 UID'); return; }
-    setChatLogLoading(true);
-    setChatLog(null);
-    try { setChatLog(await api.adminMessages(a, b)); }
+  const selectChatUser = async (uid) => {
+    setChatSelectedUid(uid);
+    setChatPeerUid('');
+    setChatPeerMessages([]);
+    setChatPeers([]);
+    if (!uid) return;
+    try { setChatPeers(await api.adminConversations(uid)); }
     catch (err) { alert(err.message); }
-    finally { setChatLogLoading(false); }
+  };
+
+  const selectChatPeer = async (peerUid) => {
+    setChatPeerUid(peerUid);
+    setChatPeerMessages([]);
+    if (!peerUid || !chatSelectedUid) return;
+    setChatPeerLoading(true);
+    try { setChatPeerMessages(await api.adminMessages(chatSelectedUid, peerUid)); }
+    catch (err) { alert(err.message); }
+    finally { setChatPeerLoading(false); }
+  };
+
+  const publishActivity = async (e) => {
+    e.preventDefault();
+    if (!activityForm.title.trim()) { alert('请填写活动标题'); return; }
+    if (!activityForm.description.trim()) { alert('请填写活动介绍'); return; }
+    if (activityForm.signupRequired && !activityForm.signupDeadline) { alert('开启报名后，请设置报名截止时间'); return; }
+    setActivityBusy(true);
+    try {
+      const result = await api.createAdminActivity(activityForm);
+      alert('活动已发布，活动编号：' + result.id);
+      setActivityForm({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '' });
+      const data = await api.getAdminPosts('all');
+      setActivityPosts((data.posts || []).filter((p) => p.category === '活动').slice(0, 20));
+    } catch (err) { alert(err.message); }
+    finally { setActivityBusy(false); }
   };
 
   const markAlertsRead = async () => {
@@ -869,6 +907,7 @@ export default function Admin() {
               { k: 'identity', l: '🪪 实名信息' },
               { k: 'coins', l: '🪙 鹏币管理' },
               { k: 'withdrawals', l: '💸 提现审核' },
+              { k: 'activity', l: '🎉 活动发布' },
               { k: 'categories', l: '🗂️ 板块管理' },
               { k: 'alerts', l: '🛡️ 安全告警' },
               { k: 'bans', l: '⛔ 封禁名单' },
@@ -1162,6 +1201,56 @@ export default function Admin() {
           </>
         )}
 
+        {isSuper && tab === 'activity' && (
+          <>
+            <form className="admin-post" onSubmit={publishActivity}>
+              <h3 style={{ fontSize: 16, marginBottom: 8 }}>🎉 发布校园活动</h3>
+              <p className="muted" style={{ marginBottom: 12 }}>发布后会直接出现在用户端「近期活动」页面，并以已审核状态展示。</p>
+              <div className="form-group">
+                <label className="form-label">活动标题</label>
+                <input className="form-input" maxLength={100} placeholder="例如：校园迎新志愿者招募" value={activityForm.title} onChange={(e) => setActivityForm({ ...activityForm, title: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">活动时间</label>
+                <input className="form-input" type="datetime-local" value={activityForm.startAt} onChange={(e) => setActivityForm({ ...activityForm, startAt: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">活动地点</label>
+                <input className="form-input" maxLength={120} placeholder="填写活动地点（可选）" value={activityForm.location} onChange={(e) => setActivityForm({ ...activityForm, location: e.target.value })} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">活动介绍 / 参与方式</label>
+                <textarea className="form-textarea" rows={6} maxLength={2600} placeholder="详细介绍活动内容、参与条件、注意事项等" value={activityForm.description} onChange={(e) => setActivityForm({ ...activityForm, description: e.target.value })} />
+              </div>
+              <label className="anon-toggle" style={{ marginBottom: 12 }}>
+                <input type="checkbox" checked={activityForm.signupRequired} onChange={(e) => setActivityForm({ ...activityForm, signupRequired: e.target.checked })} />
+                <span>开启在线报名</span>
+              </label>
+              {activityForm.signupRequired && (
+                <div className="form-group">
+                  <label className="form-label">报名截止时间</label>
+                  <input className="form-input" type="datetime-local" value={activityForm.signupDeadline} onChange={(e) => setActivityForm({ ...activityForm, signupDeadline: e.target.value })} />
+                </div>
+              )}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                <span className="post-time">发布板块：🎉 活动 · {categories.some((c) => c.name === '活动' && c.is_activity) ? '已启用' : '请先在板块管理中启用活动板块'}</span>
+                <button type="submit" className="btn btn-primary" disabled={activityBusy || !categories.some((c) => c.name === '活动' && c.is_activity)}>{activityBusy ? '发布中...' : '立即发布活动'}</button>
+              </div>
+            </form>
+            <div className="admin-post">
+              <h3 style={{ fontSize: 15, marginBottom: 10 }}>最近发布的活动</h3>
+              {activityPosts.length === 0 ? <div className="empty"><div className="empty-icon">🎉</div><div>还没有活动帖子</div></div> : activityPosts.map((p) => (
+                <div key={p.id} style={{ padding: '9px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <strong>{String(p.content || '').split('\n')[0] || '活动'}</strong>
+                    <span className={'status-badge status-' + (p.status === 'approved' ? 'approved' : p.status === 'rejected' ? 'rejected' : 'pending')}>{p.status === 'approved' ? '已发布' : p.status === 'rejected' ? '已拒绝' : '待审核'}</span>
+                  </div>
+                  <div className="post-time">编号 #{p.id} · {p.created_at} · 报名{p.activity_signup_required ? '已开启' : '未开启'}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
         {isSuper && tab === 'categories' && (
           <>
             <form className="admin-post" onSubmit={addCategory}>
@@ -1219,53 +1308,62 @@ export default function Admin() {
         )}
 
         {tab === 'chatlogs' && isSuper && (
-          <>
-            <form onSubmit={loadChatLog} style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
-              <input
-                className="form-input"
-                style={{ flex: 1, minWidth: 130 }}
-                placeholder="用户 A 的 UID"
-                value={chatUidA}
-                onChange={(e) => setChatUidA(e.target.value)}
-              />
-              <input
-                className="form-input"
-                style={{ flex: 1, minWidth: 130 }}
-                placeholder="用户 B 的 UID"
-                value={chatUidB}
-                onChange={(e) => setChatUidB(e.target.value)}
-              />
-              <button className="btn btn-primary" type="submit" disabled={chatLogLoading}>
-                {chatLogLoading ? '查询中...' : '查看聊天记录'}
-              </button>
-            </form>
-            {chatLog === null ? (
-              <p className="muted">输入两个用户的 UID，即可查看双方完整私信记录（含撤回前的原始内容）。</p>
-            ) : chatLog.length === 0 ? (
-              <div className="empty"><div className="empty-icon">💬</div><div>两人之间暂无聊天记录</div></div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {chatLog.map((m) => {
-                  const text = m.recalled
-                    ? (m.original_content || (m.original_media ? '[图片/视频/语音/文件]' : '[消息]'))
-                    : (m.content || (m.media ? '[图片/视频/语音/文件]' : '[消息]'));
-                  return (
-                    <div key={m.id} style={{ background: 'var(--bg)', padding: '7px 9px', borderRadius: 8, fontSize: 13 }}>
-                      <div style={{ fontSize: 11, color: 'var(--text-light)' }}>
-                        {m.from_uid} → {m.to_uid} · {m.created_at}
-                        {m.recalled ? ` · 已撤回${m.recalled_at ? `（${m.recalled_at}）` : ''}` : ''}
-                      </div>
-                      <div style={m.recalled ? { color: 'var(--danger)' } : undefined}>
-                        {m.recalled ? `撤回前：${text}` : text}
-                      </div>
-                    </div>
-                  );
-                })}
+          <div className="admin-post">
+            <h3 style={{ fontSize: 16, marginBottom: 8 }}>🔎 用户私信记录</h3>
+            <p className="muted" style={{ marginBottom: 10 }}>先选择一个用户，再查看 TA 聊过的对象；选择聊天对象后展示双方完整私信。此处只读查看，不会将消息标记为已读。</p>
+            <input className="form-input" style={{ marginBottom: 8 }} placeholder="搜索用户昵称 / 用户名 / UID" value={chatUserSearch} onChange={(e) => setChatUserSearch(e.target.value)} />
+            <select className="form-input" value={chatSelectedUid} onChange={(e) => selectChatUser(e.target.value)}>
+              <option value="">请选择要查看的用户</option>
+              {chatUsers.filter((u) => {
+                const q = chatUserSearch.trim().toLowerCase();
+                return !q || [u.nickname, u.username, u.uid].some((v) => String(v || '').toLowerCase().includes(q));
+              }).map((u) => <option key={u.uid} value={u.uid}>{u.nickname || '未设置昵称'} · @{u.username || '—'} · UID {u.uid}</option>)}
+            </select>
+            {chatSelectedUid && (
+              <div className="admin-detail-section" style={{ marginTop: 14 }}>
+                <h4>与该用户聊过的人（{chatPeers.length}）</h4>
+                {chatPeers.length === 0 ? (
+                  <div className="empty"><div className="empty-icon">💬</div><div>该用户暂无私信会话</div></div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                    {chatPeers.map((peer) => (
+                      <button key={peer.uid} type="button" className="admin-post"
+                        style={{ width: '100%', textAlign: 'left', cursor: 'pointer', border: '1px solid var(--border)', background: chatPeerUid === peer.uid ? 'var(--primary-light)' : 'var(--card)' }}
+                        onClick={() => selectChatPeer(peer.uid)}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><strong>{peer.nickname || peer.uid}</strong><span className="post-time">{peer.unread ? '未读 ' + peer.unread : ''}</span></div>
+                        <div className="post-time">UID：{peer.uid} · 最近消息：{peer.last_time || '—'}</div>
+                        <div style={{ fontSize: 13, color: 'var(--text-light)', overflowWrap: 'anywhere' }}>{peer.last_content || '（媒体消息）'}</div>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
-          </>
+            {chatPeerUid && (
+              <div className="admin-detail-section" style={{ marginTop: 14 }}>
+                <h4>完整聊天记录 · {chatSelectedUid} ↔ {chatPeerUid}</h4>
+                {chatPeerLoading ? <div className="loading">正在加载聊天记录...</div> : chatPeerMessages.length === 0 ? (
+                  <div className="empty"><div className="empty-icon">📭</div><div>没有找到聊天内容</div></div>
+                ) : (
+                  <div style={{ maxHeight: 520, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 7 }}>
+                    {chatPeerMessages.map((m) => {
+                      const recalledText = m.original_content || (m.original_media ? '[图片 / 视频 / 语音 / 文件]' : '');
+                      const messageText = m.recalled ? (recalledText || '（已撤回的空消息）') : (m.content || (m.media ? '[图片 / 视频 / 语音 / 文件]' : '[非文本消息]'));
+                      const isSelectedUser = m.from_uid === chatSelectedUid;
+                      return (
+                        <div key={m.id} style={{ alignSelf: isSelectedUser ? 'flex-start' : 'flex-end', maxWidth: '92%', background: isSelectedUser ? 'var(--bg)' : 'var(--primary-light)', border: '1px solid var(--border)', padding: '8px 10px', borderRadius: 10, fontSize: 13, overflowWrap: 'anywhere' }}>
+                          <div style={{ fontSize: 11, color: 'var(--text-light)', marginBottom: 4 }}>{isSelectedUser ? '所选用户' : '聊天对象'} · {m.from_uid} → {m.to_uid} · {m.created_at}{m.recalled ? ' · 已撤回' : ''}</div>
+                          <div style={m.recalled ? { color: 'var(--danger)' } : undefined}>{m.recalled ? '撤回前内容：' + messageText : messageText}</div>
+                          {m.recalled && m.recalled_at && <div className="post-time">撤回时间：{m.recalled_at}</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         )}
-
         {tab === 'groups' && isSuper && (
           <>
             <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
