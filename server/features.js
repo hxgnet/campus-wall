@@ -444,7 +444,52 @@ module.exports.register = function register(ctx) {
        FROM referral_rewards r WHERE r.referrer_uid = ? ORDER BY r.id DESC LIMIT 100`
     ).all(req.user.uid);
     const total = await db.prepare('SELECT COUNT(*) AS total FROM referral_rewards WHERE referrer_uid = ?').get(req.user.uid);
-    res.json({ invited: rows, total: Number(total?.total || 0) });
+    const used = await db.prepare(
+      'SELECT invited_uid FROM referral_rewards WHERE invited_uid = ? UNION SELECT invited_uid FROM pending_referrals WHERE invited_uid = ? LIMIT 1'
+    ).get(req.user.uid, req.user.uid);
+    res.json({ invited: rows, total: Number(total?.total || 0), hasUsed: !!used });
+  });
+
+  // 登录后在钱包绑定邀请码；一个账号只能成功绑定一次，奖励在同一事务中发放。
+  router.post('/referrals/claim', auth, async (req, res) => {
+    const inviteCode = String(req.body?.inviteCode || '').trim();
+    if (!inviteCode) return res.status(400).json({ error: '请输入邀请人的 UID' });
+    if (inviteCode === req.user.uid) return res.status(400).json({ error: '不能填写自己的邀请码' });
+    const inviter = await db.prepare('SELECT id, uid FROM users WHERE uid = ?').get(inviteCode);
+    if (!inviter) return res.status(400).json({ error: '邀请码无效，请检查邀请人的 UID' });
+    const used = await db.prepare(
+      'SELECT invited_uid FROM referral_rewards WHERE invited_uid = ? UNION SELECT invited_uid FROM pending_referrals WHERE invited_uid = ? LIMIT 1'
+    ).get(req.user.uid, req.user.uid);
+    if (used) return res.status(409).json({ error: '每个账号只能使用一次邀请码，你已经使用过了' });
+
+    const referrerReward = crypto.randomInt(10, 101);
+    const invitedReward = crypto.randomInt(10, 101);
+    let granted = false;
+    await db.transaction(async (tx) => {
+      const claim = await tx.prepare(
+        `INSERT INTO referral_rewards (referrer_uid, invited_uid, referrer_reward, invited_reward)
+         VALUES (?, ?, ?, ?) ON CONFLICT (invited_uid) DO NOTHING RETURNING id`
+      ).run(inviter.uid, req.user.uid, referrerReward, invitedReward);
+      if (!claim.changes) return;
+      await tx.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(referrerReward, inviter.id);
+      await tx.prepare('UPDATE users SET coins = coins + ? WHERE uid = ?').run(invitedReward, req.user.uid);
+      const rb = await tx.prepare('SELECT coins FROM users WHERE id = ?').get(inviter.id);
+      const ib = await tx.prepare('SELECT coins FROM users WHERE uid = ?').get(req.user.uid);
+      await tx.prepare(
+        `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+         VALUES (?, ?, ?, 'referral_reward', ?, ?)`
+      ).run(inviter.uid, referrerReward, Number(rb.coins), '成功邀请新人奖励', req.user.uid);
+      await tx.prepare(
+        `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+         VALUES (?, ?, ?, 'referral_reward', ?, ?)`
+      ).run(req.user.uid, invitedReward, Number(ib.coins), '使用邀请码奖励', inviter.uid);
+      granted = true;
+    });
+    if (!granted) return res.status(409).json({ error: '你已经使用过邀请码' });
+    await notify(inviter.id, 'system', 'system', null, '你邀请的新用户已绑定邀请码，获得 ' + referrerReward + ' 鹏币奖励').catch(() => {});
+    const invited = await db.prepare('SELECT id FROM users WHERE uid = ?').get(req.user.uid);
+    if (invited) await notify(invited.id, 'system', 'system', null, '邀请码绑定成功，奖励已到账：' + invitedReward + ' 鹏币').catch(() => {});
+    res.json({ ok: true, referrerReward, invitedReward });
   });
 
   // 每周签到：周一重置；每周首次签到从第1次开始，后续按自然日连续推进，漏签需补签。
