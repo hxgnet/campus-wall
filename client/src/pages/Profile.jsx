@@ -29,7 +29,7 @@ const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '�
 export default function Profile() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser } = useAuth();
   const [ownPosts, setOwnPosts] = useState([]);
   const isMe = !!user && user.uid === id;
   const [editing, setEditing] = useState(false);
@@ -465,10 +465,11 @@ export default function Profile() {
               <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系</button>
               <button className="btn btn-secondary" onClick={() => navigate('/favorites')}>⭐ 收藏</button>
               <button className="btn btn-secondary" onClick={() => navigate('/apply')}>📨 申请</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/settings')}>⚙️ 设置与隐私</button>
               {(user.role === 'admin' || user.role === 'super') && (
                 <button className="btn btn-secondary" onClick={() => navigate('/admin')}>🛡️ 管理</button>
               )}
-              <button className="btn btn-secondary" onClick={() => { logout(); navigate('/'); }}>退出登录</button>
+              
             </div>
           </div>
         )}
