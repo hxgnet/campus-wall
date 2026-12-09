@@ -72,8 +72,8 @@ export function AuthProvider({ children }) {
 
   // 邮箱注册：Supabase 默认开启确认邮件 → 响应可能只有 {registered,message} 而无 token；
   // 若项目关闭了确认，则会直接返回 token 自动登录。
-  const register = async (email, password, nickname, username, geo, inviteCode = '') => {
-    const res = await api.register(email, password, nickname, username, geo, inviteCode);
+  const register = async (email, password, nickname, username, geo) => {
+    const res = await api.register(email, password, nickname, username, geo);
     if (res && res.token) {
       localStorage.setItem(TOKEN_KEY, res.token);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
