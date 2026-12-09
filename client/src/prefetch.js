@@ -52,7 +52,9 @@ export function prefetchAppData() {
     if (Date.now() - last < REFRESH_GAP) return;
     const cache = (key, fetcher) => {
       const raw = String(key);
-      const category = /^(posts|post:|categories|posts:)/.test(raw) ? 'posts'
+      let decoded = raw;
+      try { decoded = decodeURIComponent(raw); } catch {}
+      const category = decoded.includes('活动') ? 'activities' : /^(posts|post:|categories|posts:)/.test(raw) ? 'posts'
         : /^(hub:conversations|messages|conversation)/.test(raw) ? 'messages'
         : /^(hub:groups|group:|group-messages)/.test(raw) ? 'groups'
         : /^(activities|activity)/.test(raw) ? 'activities' : null;
