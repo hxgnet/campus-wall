@@ -43,6 +43,17 @@ function PostCard({ post, onLikeChange }) {
 
   return (
     <div className="post-card" onClick={() => navigate(`/post/${post.id}`)}>
+      {post.category === '活动' && (
+      <MediaView
+        media={post.media}
+        images={post.images}
+        stacked
+        fullImage
+        onImageClick={() => navigate(`/post/${post.id}`)}
+        onVideoClick={() => navigate(`/post/${post.id}`)}
+      />
+      )}
+
       <div className="post-meta">
         <span className={`post-cat cat-${post.category}`}>{post.category}</span>
         {post.is_staff && (
@@ -54,17 +65,6 @@ function PostCard({ post, onLikeChange }) {
         {post.activity_signup_required && <span className="anon-badge">需报名</span>}
         <span className="post-time">{post.created_at}</span>
       </div>
-
-      {post.category === '活动' && (
-      <MediaView
-        media={post.media}
-        images={post.images}
-        stacked
-        fullImage
-        onImageClick={() => navigate(`/post/${post.id}`)}
-        onVideoClick={() => navigate(`/post/${post.id}`)}
-      />
-      )}
 
       <div className="post-content">{post.content}</div>
 
