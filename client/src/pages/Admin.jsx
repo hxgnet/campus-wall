@@ -51,6 +51,9 @@ export default function Admin() {
   // 超管活动发布
   const [activityForm, setActivityForm] = useState({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '' });
   const [activityBusy, setActivityBusy] = useState(false);
+  const [activityImage, setActivityImage] = useState('');
+  const [paymentQrs, setPaymentQrs] = useState({ receive: '', pay: '' });
+  const [paymentQrBusy, setPaymentQrBusy] = useState('');
   const [activityPosts, setActivityPosts] = useState([]);
   // 申请处理
   const [applications, setApplications] = useState([]);
@@ -142,6 +145,8 @@ export default function Admin() {
       try { setAdminGroups(await api.adminGetGroups(groupSearch)); } catch (e) { alert(e.message); }
     } else if (tab === 'chatlogs') {
       try { setChatUsers(await api.getUsers()); } catch (e) { alert(e.message); }
+    } else if (tab === 'payment') {
+      try { setPaymentQrs(await api.getPaymentQrs()); } catch (e) { alert(e.message); }
     } else if (tab === 'activity') {
       try {
         const pair = await Promise.all([api.getAdminCategories(), api.getAdminPosts('all')]);
@@ -535,6 +540,9 @@ export default function Admin() {
     finally { setChatPeerLoading(false); }
   };
 
+  const uploadActivityImage = async (file) => { if (!file) return; setActivityBusy(true); try { const up = await api.uploadAdminImage(file); setActivityImage(up.url); } catch (err) { alert(err.message); } finally { setActivityBusy(false); } };
+  const uploadPaymentQr = async (type, file) => { if (!file) return; setPaymentQrBusy(type); try { const up = await api.uploadAdminImage(file); await api.savePaymentQr(type, up.url); setPaymentQrs((v) => ({ ...v, [type]: up.url })); alert('二维码已更新'); } catch (err) { alert(err.message); } finally { setPaymentQrBusy(''); } };
+
   const publishActivity = async (e) => {
     e.preventDefault();
     if (!activityForm.title.trim()) { alert('请填写活动标题'); return; }
@@ -542,9 +550,10 @@ export default function Admin() {
     if (activityForm.signupRequired && !activityForm.signupDeadline) { alert('开启报名后，请设置报名截止时间'); return; }
     setActivityBusy(true);
     try {
-      const result = await api.createAdminActivity(activityForm);
+      const result = await api.createAdminActivity({ ...activityForm, image: activityImage || null });
       alert('活动已发布，活动编号：' + result.id);
       setActivityForm({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '' });
+      setActivityImage('');
       const data = await api.getAdminPosts('all');
       setActivityPosts((data.posts || []).filter((p) => p.category === '活动').slice(0, 20));
     } catch (err) { alert(err.message); }
@@ -908,6 +917,7 @@ export default function Admin() {
               { k: 'coins', l: '🪙 鹏币管理' },
               { k: 'withdrawals', l: '💸 提现审核' },
               { k: 'activity', l: '🎉 活动发布' },
+              { k: 'payment', l: '💳 收付款码' },
               { k: 'categories', l: '🗂️ 板块管理' },
               { k: 'alerts', l: '🛡️ 安全告警' },
               { k: 'bans', l: '⛔ 封禁名单' },
@@ -1219,6 +1229,11 @@ export default function Admin() {
                 <input className="form-input" maxLength={120} placeholder="填写活动地点（可选）" value={activityForm.location} onChange={(e) => setActivityForm({ ...activityForm, location: e.target.value })} />
               </div>
               <div className="form-group">
+                <label className="form-label">活动封面图（可选）</label>
+                <input className="form-input" type="file" accept="image/*" onChange={(e) => uploadActivityImage(e.target.files?.[0])} />
+                {activityImage && <div style={{ marginTop: 8 }}><img src={activityImage} alt="活动封面预览" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 10 }} /><button type="button" className="btn btn-secondary" style={{ marginTop: 6 }} onClick={() => setActivityImage('')}>移除封面</button></div>}
+              </div>
+              <div className="form-group">
                 <label className="form-label">活动介绍 / 参与方式</label>
                 <textarea className="form-textarea" rows={6} maxLength={2600} placeholder="详细介绍活动内容、参与条件、注意事项等" value={activityForm.description} onChange={(e) => setActivityForm({ ...activityForm, description: e.target.value })} />
               </div>
@@ -1250,6 +1265,20 @@ export default function Admin() {
               ))}
             </div>
           </>
+        )}
+        {isSuper && tab === 'payment' && (
+          <div className="admin-post">
+            <h3 style={{ fontSize: 16, marginBottom: 8 }}>💳 钱包收款码 / 付款码</h3>
+            <p className="muted" style={{ marginBottom: 14 }}>分别上传两张二维码图片，保存后同步显示在用户钱包页面，可随时替换。</p>
+            {['receive', 'pay'].map((type) => (
+              <div key={type} style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 12, marginBottom: 14 }}>
+                <strong>{type === 'receive' ? '收款码' : '付款码'}</strong>
+                {paymentQrs[type] ? <img src={paymentQrs[type]} alt={type === 'receive' ? '收款码' : '付款码'} style={{ display: 'block', width: 190, maxWidth: '100%', margin: '10px auto', borderRadius: 8 }} /> : <div className="empty">尚未上传</div>}
+                <input className="form-input" type="file" accept="image/*" disabled={!!paymentQrBusy} onChange={(e) => uploadPaymentQr(type, e.target.files?.[0])} />
+                {paymentQrBusy === type && <p className="muted">上传并保存中...</p>}
+              </div>
+            ))}
+          </div>
         )}
         {isSuper && tab === 'categories' && (
           <>
