@@ -15,6 +15,8 @@ const TYPE_LABEL = {
   withdraw: '提现',
   withdraw_refund: '提现退回',
   referral_reward: '邀请奖励',
+  checkin_reward: '签到奖励',
+  checkin_makeup: '补签支出',
 };
 
 export default function Wallet() {
@@ -24,6 +26,9 @@ export default function Wallet() {
   const [data, setData] = useState({ coins: 0, logs: [], sent: [], received: [] });
   const [referrals, setReferrals] = useState({ invited: [], total: 0 });
   const [showReward, setShowReward] = useState(false);
+  const [weekly, setWeekly] = useState(null);
+  const [weeklyBusy, setWeeklyBusy] = useState(false);
+  const [paymentQrs, setPaymentQrs] = useState({ receive: '', pay: '' });
   const [showAgreement, setShowAgreement] = useState(false);
   // 支付密码
   const [paySet, setPaySet] = useState(null);
@@ -35,6 +40,8 @@ export default function Wallet() {
 
   useEffect(() => {
     api.getPayPasswordStatus().then((r) => setPaySet(!!r.set)).catch(() => setPaySet(false));
+    api.getWeeklyCheckin().then(setWeekly).catch(() => {});
+    api.getPaymentQrs().then(setPaymentQrs).catch(() => {});
   }, []);
 
   const copyUid = async () => {
@@ -81,6 +88,21 @@ export default function Wallet() {
     return () => { alive = false; clearTimeout(timer); };
   }, []);
 
+  const doWeeklyCheckin = async () => {
+    setWeeklyBusy(true);
+    try { setWeekly(await api.weeklyCheckin()); alert('签到成功，鹏币已到账'); }
+    catch (e) { alert(e.message); api.getWeeklyCheckin().then(setWeekly).catch(() => {}); }
+    finally { setWeeklyBusy(false); }
+  };
+  const doWeeklyMakeup = async () => {
+    const pwd = await appPrompt('补签需要消耗15鹏币，请输入6位支付密码', '');
+    if (pwd === null) return;
+    setWeeklyBusy(true);
+    try { setWeekly(await api.makeupWeeklyCheckin(pwd)); alert('补签成功，已扣除15鹏币'); api.getCoins().then(setData).catch(() => {}); }
+    catch (e) { alert(e.message); api.getWeeklyCheckin().then(setWeekly).catch(() => {}); }
+    finally { setWeeklyBusy(false); }
+  };
+
   let history = data.logs || [];
   if (!history.length) {
     history = [
@@ -107,6 +129,20 @@ export default function Wallet() {
           </button>
         </div>
 
+        {weekly && (
+          <div className="detail-card" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <strong>📅 每周顺序签到</strong><span className="post-time">本周 {weekly.weekKey} 起 · 周一重置</span>
+            </div>
+            <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>周一至周五每天奖励10鹏币，周六、周日每天奖励20鹏币。必须按日期顺序签到，补签每次消耗15鹏币。</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 5, marginBottom: 12 }}>
+              {['一','二','三','四','五','六','日'].map((day, i) => { const rec = (weekly.records || []).find((x) => Number(x.day_index) === i + 1); const isToday = weekly.dayIndex === i + 1; return <div key={day} style={{ textAlign: 'center', padding: '8px 2px', borderRadius: 9, background: rec ? 'var(--success-bg, #e8f7ee)' : isToday ? 'var(--primary-light, #eef3ff)' : 'var(--bg-secondary, #f5f5f5)', border: isToday ? '1px solid var(--primary)' : '1px solid transparent', fontSize: 12 }}><div>周{day}</div><strong>{rec ? '✓' : i < 5 ? '+10' : '+20'}</strong><div style={{ fontSize: 10 }}>{rec ? (rec.kind === 'makeup' ? '补签' : '已签') : '未签'}</div></div>; })}
+            </div>
+            <div className="anon-hint" style={{ textAlign: 'left', marginBottom: 10 }}>当前鹏币：{weekly.coins} · {weekly.canMakeup ? '下一步需补签 ' + weekly.nextDate : weekly.canCheckin ? '今天可签到' : '今日已签到或等待签到日'}</div>
+            {weekly.canCheckin && <button className="btn btn-primary btn-block" disabled={weeklyBusy} onClick={doWeeklyCheckin}>{weeklyBusy ? '处理中...' : '立即签到'}</button>}
+            {weekly.canMakeup && <button className="btn btn-secondary btn-block" disabled={weeklyBusy} onClick={doWeeklyMakeup}>{weeklyBusy ? '处理中...' : '补签 ' + weekly.nextDate + '（消耗15鹏币）'}</button>}
+          </div>
+        )}
         <div className="detail-card" style={{ marginBottom: 16 }}>
           <strong>🎁 邀请新人赚鹏币</strong>
           <p className="anon-hint">分享你的 UID 作为邀请码。新人成功注册后，你和新人各自随机获得 10–100 鹏币。</p>
@@ -154,6 +190,15 @@ export default function Wallet() {
           </div>
         </div>
 
+        {(paymentQrs.receive || paymentQrs.pay) && (
+          <div className="detail-card" style={{ marginBottom: 16 }}>
+            <strong>💳 收付款二维码</strong>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 12, marginTop: 12 }}>
+              {paymentQrs.receive && <div style={{ textAlign: 'center' }}><div className="anon-hint">收款码</div><img src={paymentQrs.receive} alt="收款码" style={{ width: '100%', maxWidth: 190, borderRadius: 8 }} /></div>}
+              {paymentQrs.pay && <div style={{ textAlign: 'center' }}><div className="anon-hint">付款码</div><img src={paymentQrs.pay} alt="付款码" style={{ width: '100%', maxWidth: 190, borderRadius: 8 }} /></div>}
+            </div>
+          </div>
+        )}
         <div className="wallet-pay-card">
           <div>
             <strong>支付密码</strong>
