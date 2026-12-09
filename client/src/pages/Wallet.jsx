@@ -95,8 +95,13 @@ export default function Wallet() {
       navigate('/login?redirect=' + encodeURIComponent(window.location.pathname + window.location.search), { replace: true });
       return;
     }
-    if (targetUid !== uid) acceptPaymentQr(window.location.href);
-    else alert('这是你自己的收款码，无需向自己付款。');
+    if (targetUid !== uid) {
+      acceptPaymentQr(window.location.href);
+      const amount = params.get('amount') || '';
+      const note = params.get('note') || '';
+      if (/^\\d{1,6}$/.test(amount) && Number(amount) > 0) setTransferAmount(amount);
+      if (note) setTransferNote(note.slice(0, 60));
+    } else alert('这是你自己的收款码，无需向自己付款。');
     window.history.replaceState({}, '', '/wallet');
   }, [uid]);
 
@@ -210,6 +215,32 @@ export default function Wallet() {
       alert('已请求系统保存收款码。如果没有出现保存界面，请检查 WebIntoApp 的“下载/存储权限”设置并重新打包 APK。');
     } catch (error) {
       alert('无法保存收款码：' + (error.message || '请检查 APK 下载权限'));
+    }
+  };
+
+  const createTransferLink = async () => {
+    const target = transferTo.trim();
+    const amount = Number(transferAmount);
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(target)) { alert('请先填写正确的收款用户 ID'); return; }
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) { alert('请填写有效的转账数量'); return; }
+    const link = new URL('/pay', window.location.origin);
+    link.searchParams.set('to', target);
+    link.searchParams.set('amount', String(amount));
+    if (transferNote.trim()) link.searchParams.set('note', transferNote.trim().slice(0, 60));
+    const url = link.toString();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: '鹏墙鹏币转账', text: `请通过鹏墙向该账号支付 ${amount} 鹏币`, url });
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        alert('转账链接已复制，可以发送给对方。');
+      } else {
+        await appPrompt('复制并分享此转账链接', url);
+      }
+    } catch (error) {
+      if (error?.name !== 'AbortError') {
+        try { await appPrompt('复制并分享此转账链接', url); } catch {}
+      }
     }
   };
 
@@ -375,6 +406,7 @@ export default function Wallet() {
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-primary" onClick={() => setShowReceiveQr(true)} disabled={!uid}>我的收款码</button>
             <button type="button" className="btn btn-secondary" onClick={() => setShowScanner(true)}>扫一扫付款</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { setTransferTo(''); setTransferAmount(''); setTransferNote(''); setTransferPwd(''); setPayeeProfile(null); setShowTransfer(true); }}>链接转账</button>
           </div>
         </div>
         <div className="wallet-recharge">
@@ -503,7 +535,8 @@ export default function Wallet() {
               <div className="form-group"><label className="form-label">付款数量</label><input className="form-input" type="number" min="1" max="100000" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} placeholder="输入鹏币数量" /></div>
               <div className="form-group"><label className="form-label">备注（选填）</label><input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} /></div>
               <div className="form-group"><label className="form-label">支付密码</label><input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6位数字" /></div>
-              <p className="anon-hint">当前余额：{data.coins} 鹏币</p>
+              <button type="button" className="btn btn-secondary btn-block" style={{ marginBottom: 12 }} onClick={createTransferLink}>🔗 生成并分享转账链接</button>
+              <p className="anon-hint">链接只会预填收款人、金额和备注；打开后仍需登录并输入支付密码确认，不会自动扣款。当前余额：{data.coins} 鹏币</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)} disabled={transferBusy}>取消</button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={transferBusy}>{transferBusy ? '付款中...' : '确认付款'}</button>
