@@ -3703,3 +3703,11 @@ table {
 @media (max-width:420px) { .hero-activity { grid-template-columns:auto minmax(0,1fr); } .hero-activity-meta { grid-column:2; margin-top:-4px; } }
 .image-modal-stage { overflow:hidden; touch-action:none; }
 .image-modal-stage img.image-swap { transform-origin:center center; transition:transform .12s ease-out; user-select:none; -webkit-user-drag:none; }
+
+
+/* 活动封面作为首页品牌主视觉背景轮播 */
+.hero-card { background-size:cover; background-position:center; background-repeat:no-repeat; transition:background-color .35s ease; }
+.hero-card::before { z-index:0; pointer-events:none; }
+.hero-card::after { z-index:0; }
+.hero-card > * { position:relative; z-index:1; }
+.hero-activity { border-color:rgba(255,255,255,.34); background:rgba(4,25,35,.34); backdrop-filter:blur(5px); }
