@@ -36,8 +36,18 @@ export default function Feed() {
   const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
   const activities = activitiesQuery.data?.posts || [];
   const activeActivity = activities[activityIndex] || activities[0] || null;
+  const activityMedia = activeActivity?.media;
   const activityImage = activeActivity
-    ? ((activeActivity.media || []).find((m) => m.type === 'image' && m.url)?.url || activeActivity.images?.[0] || null)
+    ? (
+        (Array.isArray(activityMedia)
+          ? activityMedia.find((m) => typeof m === 'string' || ((m?.type === 'image' || m?.type === 'photo' || !m?.type) && (m?.url || m?.src)))
+          : null)
+          ? (() => {
+              const item = activityMedia.find((m) => typeof m === 'string' || ((m?.type === 'image' || m?.type === 'photo' || !m?.type) && (m?.url || m?.src)));
+              return typeof item === 'string' ? item : (item.url || item.src);
+            })()
+          : (Array.isArray(activeActivity.images) ? activeActivity.images[0] : null)
+      )
     : null;
   const loading = feed.loading;
 
@@ -100,25 +110,40 @@ export default function Feed() {
 
         <PinnedCarousel posts={pinned} onOpen={(id) => navigate(`/post/${id}`)} />
 
-        <div className="hero-card" style={activityImage ? { backgroundImage: `linear-gradient(90deg, rgba(4,35,48,.88), rgba(4,35,48,.48)), url("${activityImage}")` } : undefined}>
-          <div className="hero-kicker">SHISHI PENGSHAN EXPERIMENTAL SCHOOL</div>
-          <div className="hero-title">鹏山校园墙</div>
-          <div className="hero-slogan">以青春之我，建青春之鹏山 · 今天，校园由你发声</div>
-          <div className="hero-chips">
-            <span className="hero-chip">志趣高远</span>
-            <span className="hero-chip">精神豪迈</span>
-            <span className="hero-chip">追求自由</span>
-            <span className="hero-chip">超越自我</span>
-          </div>
-          {activeActivity && (
-            <button type="button" className="hero-activity" onClick={() => navigate(`/post/${activeActivity.id}`)} aria-label="查看近期活动">
-              <span className="hero-activity-label">🎉 近期活动</span>
-              <span className="hero-activity-content">{activeActivity.content?.slice(0, 72) || '点击查看活动详情'}</span>
-              <span className="hero-activity-meta">{activeActivity.activity_signup_required ? '需报名' : '查看详情'}{activeActivity.signup_count ? ` · ${activeActivity.signup_count} 人报名` : ''}</span>
-              {activities.length > 1 && <span className="hero-activity-count">{activityIndex + 1}/{activities.length}</span>}
-            </button>
+        <section
+          className="activity-carousel"
+          style={activityImage ? { backgroundImage: `linear-gradient(90deg, rgba(4,25,38,.82), rgba(4,25,38,.22)), url("${activityImage}")` } : undefined}
+          onClick={() => activeActivity && navigate(`/post/${activeActivity.id}`)}
+          role={activeActivity ? 'button' : undefined}
+          tabIndex={activeActivity ? 0 : undefined}
+          onKeyDown={(event) => {
+            if (activeActivity && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              navigate(`/post/${activeActivity.id}`);
+            }
+          }}
+          aria-label={activeActivity ? '查看当前近期活动' : '近期活动'}
+        >
+          <div className="activity-carousel-shade" />
+          {activeActivity ? (
+            <div className="activity-carousel-content" key={activeActivity.id}>
+              <span className="activity-carousel-kicker">🎉 校园近期活动</span>
+              <h2>{activeActivity.title || activeActivity.content?.split('\\n')[0]?.slice(0, 32) || '校园活动'}</h2>
+              <p>{activeActivity.title ? (activeActivity.content || '点击查看活动详情') : (activeActivity.content?.slice(0, 100) || '点击查看活动详情')}</p>
+              <span className="activity-carousel-link">{activeActivity.activity_signup_required ? '活动报名 / 查看详情' : '查看活动详情'} <b>→</b></span>
+              {activities.length > 1 && (
+                <div className="activity-carousel-indicators" aria-label={`第 ${activityIndex + 1} 个，共 ${activities.length} 个活动`}>
+                  {activities.map((activity, index) => <i key={activity.id} className={index === activityIndex ? 'active' : ''} />)}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="activity-carousel-empty">
+              <span>🎉 校园近期活动</span>
+              <strong>暂无活动，敬请期待</strong>
+            </div>
           )}
-        </div>
+        </section>
 
         <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
           <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => { setFeedMode('all'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>🌐 推荐</button>
