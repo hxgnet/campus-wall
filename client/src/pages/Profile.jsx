@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -72,6 +73,10 @@ export default function Profile() {
   const [interactionTab, setInteractionTab] = useState('liked');
   const [interactions, setInteractions] = useState({ liked: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
+  const [showProfileShare, setShowProfileShare] = useState(false);
+  const [profileQrImage, setProfileQrImage] = useState('');
+  const profileQrRef = useRef(null);
+  const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
 
   const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
 
@@ -231,6 +236,41 @@ export default function Profile() {
     } catch {
       alert(`复制失败，请手动复制：${text}`);
     }
+  };
+
+  const saveProfileQr = () => {
+    try {
+      const svg = profileQrRef.current?.querySelector?.('svg');
+      if (!svg) { alert('二维码还未准备好，请稍后重试'); return; }
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
+      const objectUrl = URL.createObjectURL(blob);
+      const image = new Image();
+      image.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 720; canvas.height = 720;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('无法生成二维码图片');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 720, 720);
+          ctx.drawImage(image, 0, 0, 720, 720);
+          setProfileQrImage(canvas.toDataURL('image/png'));
+        } catch (e) { alert(e.message || '二维码生成失败'); }
+        finally { URL.revokeObjectURL(objectUrl); }
+      };
+      image.onerror = () => { URL.revokeObjectURL(objectUrl); alert('二维码生成失败，请重试'); };
+      image.src = objectUrl;
+    } catch (e) { alert(e.message || '二维码生成失败'); }
+  };
+
+  const copyProfileUrl = async () => {
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(profileUrl);
+      else {
+        const input = document.createElement('textarea'); input.value = profileUrl;
+        document.body.appendChild(input); input.select(); document.execCommand('copy'); input.remove();
+      }
+      alert('主页网址已复制，可以分享给好友');
+    } catch { alert('复制失败，请手动复制：' + profileUrl); }
   };
 
   const addFriend = async () => {
@@ -458,11 +498,10 @@ export default function Profile() {
                   </button>
                 </div>
               )}
-              {user && (
-                <div style={{ marginTop: 10 }}>
-                  <button className="btn btn-secondary" onClick={() => setForwarding(true)}>📤 转发该主页</button>
-                </div>
-              )}
+              <div style={{ marginTop: 10, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowProfileShare(true)}>🔗 主页二维码 / 网址</button>
+                {user && <button className="btn btn-secondary" onClick={() => setForwarding(true)}>📤 转发该主页</button>}
+              </div>
             </div>
           )}
         </div>
@@ -578,6 +617,31 @@ export default function Profile() {
         ))}
       </div>
 
+      {showProfileShare && (
+        <Portal><div className="modal-overlay" onClick={() => setShowProfileShare(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">分享个人主页</div>
+            <div className="modal-sub">扫描二维码即可打开该用户的校园墙主页</div>
+            <div ref={profileQrRef} style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
+              <QRCodeSVG value={profileUrl} size={240} level="H" includeMargin />
+            </div>
+            <div style={{ margin: '10px 0', padding: 10, borderRadius: 8, background: 'var(--bg-secondary)', fontSize: 12, wordBreak: 'break-all' }}>{profileUrl}</div>
+            <button type="button" className="btn btn-primary btn-block" onClick={copyProfileUrl}>复制主页网址</button>
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={saveProfileQr}>保存主页二维码</button>
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setShowProfileShare(false)}>关闭</button>
+          </div>
+        </div></Portal>
+      )}
+      {profileQrImage && (
+        <Portal><div className="modal-overlay" onClick={() => setProfileQrImage('')}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-title">保存主页二维码</div>
+            <div className="modal-sub">长按图片，在系统菜单中选择“保存图片”</div>
+            <img src={profileQrImage} alt="个人主页二维码" style={{ display: 'block', width: '100%', maxWidth: 320, margin: '0 auto', background: '#fff', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
+            <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 12 }} onClick={() => setProfileQrImage('')}>完成</button>
+          </div>
+        </div></Portal>
+      )}
       {forwarding && <ForwardModal share={{ type: 'profile', id: profile.uid }} onClose={() => setForwarding(false)} />}
 
       {followModal && (
