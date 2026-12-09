@@ -1,10 +1,8 @@
 import { NavLink } from 'react-router-dom';
-import { useTheme } from '../ThemeContext.jsx';
 import { useEffect, useRef } from 'react';
 import BrandMark from './BrandMark.jsx';
 
 export default function Header() {
-  const { dark, toggle, motion, toggleMotion } = useTheme();
   const headerRef = useRef(null);
 
   useEffect(() => {
@@ -30,8 +28,7 @@ export default function Header() {
         <nav className="nav-links">
           <div className="nav-inner">
             <NavLink to="/about">校园介绍</NavLink>
-            <button className="theme-toggle" onClick={toggleMotion} aria-label="切换过渡动画" title={motion ? '关闭过渡动画' : '开启过渡动画'}>{motion ? '🎬' : '⏸️'}</button>
-            <button className="theme-toggle" onClick={toggle} aria-label="切换主题">{dark ? '☀️' : '🌙'}</button>
+            <NavLink to="/settings">⚙️ 设置</NavLink>
           </div>
         </nav>
       </div>
