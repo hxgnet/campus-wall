@@ -94,6 +94,9 @@ export function setCachePreference(name, enabled) {
 }
 function cacheCategory(key) {
   const value = String(key || '');
+  let decoded = value;
+  try { decoded = decodeURIComponent(value); } catch {}
+  if (decoded.includes('活动')) return 'activities';
   if (/^(posts|post:|categories|posts:)/.test(value)) return 'posts';
   if (/^(profile|profile-follows)/.test(value)) return 'profiles';
   if (/^(hub:conversations|messages|conversation)/.test(value)) return 'messages';
