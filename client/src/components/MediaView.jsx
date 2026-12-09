@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
@@ -8,7 +8,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const [previewIndex, setPreviewIndex] = useState(null);
   const [liveItem, setLiveItem] = useState(null);
   const [zoom, setZoom] = useState(1);
-  const [pinchDistance, setPinchDistance] = useState(0);
+  const pinchDistance = useRef(0);
   const items = (media && media.length)
     ? media
     : (images || []).map((url) => ({ type: 'image', url }));
@@ -118,9 +118,9 @@ export default function MediaView({ media, images, small = false, stacked = fals
     setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
   };
   const currentImage = previewIndex === null ? null : imageItems[previewIndex];
-  useEffect(() => { setZoom(1); setPinchDistance(0); }, [previewIndex]);
+  useEffect(() => { setZoom(1); pinchDistance.current = 0; }, [previewIndex]);
   const touchDistance = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-  const handlePreviewTouchStart = (e) => { if (e.touches.length === 2) setPinchDistance(touchDistance(e.touches)); };
+  const handlePreviewTouchStart = (e) => { if (e.touches.length === 2) pinchDistance.current = touchDistance(e.touches); };
   const handlePreviewTouchMove = (e) => {
     if (e.touches.length !== 2 || !pinchDistance) return;
     const nextDistance = touchDistance(e.touches);
@@ -168,7 +168,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
           aria-label="图片预览"
           onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}
         >
-          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onTouchStart={handlePreviewTouchStart} onTouchMove={handlePreviewTouchMove} onTouchEnd={() => setPinchDistance(0)} onDoubleClick={() => setZoom((value) => value > 1 ? 1 : 2.5)}>
+          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onTouchStart={handlePreviewTouchStart} onTouchMove={handlePreviewTouchMove} onTouchEnd={() => { pinchDistance.current = 0; }} onDoubleClick={() => setZoom((value) => value > 1 ? 1 : 2.5)}>
             <img key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} style={{ transform: `scale(${zoom})` }} />
           </div>
           {canBrowse && (
