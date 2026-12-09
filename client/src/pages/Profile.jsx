@@ -17,6 +17,11 @@ const PRIVATE_FIELDS = [
   { key: 'wechat', label: '微信' },
   { key: 'qq', label: 'QQ' },
   { key: 'phone', label: '手机号' },
+  { key: 'kuaishou_id', label: '🔥 快手 ID' },
+  { key: 'douyin_id', label: '🎵 抖音号' },
+  { key: 'bilibili_id', label: '📺 哔哩哔哩 UID' },
+  { key: 'xiaohongshu_id', label: '📕 小红书号' },
+  { key: 'weibo_id', label: '🌐 微博 ID' },
 ];
 
 const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '已驳回' };
@@ -30,14 +35,17 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [nickname, setNickname] = useState('');
   const [bio, setBio] = useState('');
+  const [profileGender, setProfileGender] = useState('');
   const [friendStatus, setFriendStatus] = useState('none');
   const [blocked, setBlocked] = useState(false);
   const [extra, setExtra] = useState({
     real_name: '', class_name: '', address: '', email: '', wechat: '', qq: '', phone: '',
+    kuaishou_id: '', douyin_id: '', bilibili_id: '', xiaohongshu_id: '', weibo_id: '',
   });
   const [showFields, setShowFields] = useState({
     show_real_name: false, show_class_name: false, show_address: false,
     show_email: false, show_wechat: false, show_qq: false, show_phone: false, show_uid: false,
+    show_kuaishou_id: false, show_douyin_id: false, show_bilibili_id: false, show_xiaohongshu_id: false, show_weibo_id: false,
   });
   const [grade, setGrade] = useState('');
   const [department, setDepartment] = useState('');
@@ -85,6 +93,7 @@ export default function Profile() {
     if (!u) return;
     setNickname(u.nickname || '');
     setBio(u.bio || '');
+    setProfileGender(u.profile_gender || '');
     setBlocked(!!u.blocked_by_me);
     setFollowed(!!u.is_following);
   }, [profile, id]);
@@ -107,6 +116,8 @@ export default function Profile() {
         wechat: me.wechat || '',
         qq: me.qq || '',
         phone: me.phone || '',
+        kuaishou_id: me.kuaishou_id || '', douyin_id: me.douyin_id || '',
+        bilibili_id: me.bilibili_id || '', xiaohongshu_id: me.xiaohongshu_id || '', weibo_id: me.weibo_id || '',
       });
       setShowFields({
         show_real_name: !!me.show_real_name,
@@ -117,7 +128,10 @@ export default function Profile() {
         show_qq: !!me.show_qq,
         show_phone: !!me.show_phone,
         show_uid: !!me.show_uid,
+        show_kuaishou_id: !!me.show_kuaishou_id, show_douyin_id: !!me.show_douyin_id,
+        show_bilibili_id: !!me.show_bilibili_id, show_xiaohongshu_id: !!me.show_xiaohongshu_id, show_weibo_id: !!me.show_weibo_id,
       });
+      setProfileGender(me.profile_gender || '');
       setGrade(me.grade != null ? String(me.grade) : '');
       setDepartment(me.department || '');
       setGradeSetByAdmin(!!me.grade_set_by_admin);
@@ -170,13 +184,13 @@ export default function Profile() {
 
   const saveProfile = async () => {
     try {
-      const payload = { nickname, bio, ...extra, ...showFields };
+      const payload = { nickname, bio, profile_gender: profileGender, ...extra, ...showFields };
       payload.department = department || null;
       if (grade.trim() !== '') payload.grade = Number(grade);
       else payload.grade = null;
       await api.updateProfile(payload);
       if (isMe) updateUser({ ...user, nickname, bio });
-      setProfile({ ...profile, nickname, bio, department: department || null, grade: grade.trim() !== '' ? Number(grade) : null, show_uid: showFields.show_uid });
+      setProfile({ ...profile, nickname, bio, profile_gender: profileGender, ...extra, ...showFields, department: department || null, grade: grade.trim() !== '' ? Number(grade) : null, show_uid: showFields.show_uid });
       if (department !== (profile.department || '')) {
         setGradeSetByAdmin(false);
         setProfile((p) => ({ ...p, tag: null, department: department || null, grade_set_by_admin: false }));
@@ -283,10 +297,16 @@ export default function Profile() {
             {isMe && <input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} />}
           </label>
           {editing ? (
-            <div>
+            <Portal><div className="modal-overlay" onClick={() => setEditing(false)}><div className="modal-card" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-title">编辑个人资料</div>
+              <div>
               <input className="form-input" style={{ marginBottom: 8, textAlign: 'center' }} value={nickname} onChange={(e) => setNickname(e.target.value)} />
               <input className="form-input" style={{ marginBottom: 8 }} placeholder="个性签名" value={bio} onChange={(e) => setBio(e.target.value)} />
               <div className="profile-field" style={{ marginBottom: 12 }}>
+                <label>性别</label>
+                <select className="form-input" value={profileGender} onChange={(e) => setProfileGender(e.target.value)}>
+                  <option value="">请选择</option><option value="男">男</option><option value="女">女</option><option value="保密">保密</option>
+                </select>
                 <label>所属学部</label>
                 <select className="form-input" value={department} onChange={(e) => setDepartment(e.target.value)}>
                   <option value="">请选择</option>
@@ -319,7 +339,8 @@ export default function Profile() {
               <p className="anon-hint">每个字段可单独选择是否公开；未公开的字段仅管理员核查时可见。</p>
               <button className="btn btn-primary" style={{ marginRight: 8 }} onClick={saveProfile}>保存</button>
               <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
-            </div>
+              </div>
+            </div></Portal>
           ) : (
             <div>
               <h2 style={{ margin: '8px 0 4px' }}>
@@ -331,6 +352,7 @@ export default function Profile() {
                 )}
               </h2>
               {profile.bio && <p style={{ color: 'var(--text-light)', fontSize: 14 }}>{profile.bio}</p>}
+              {profile.profile_gender && <div className="profile-tags"><span className="profile-tag tag-grade">{profile.profile_gender === '男' ? '♂ 男' : profile.profile_gender === '女' ? '♀ 女' : '⚧ 保密'}</span></div>}
               {((profile.grade != null) || profile.tag || profile.department || profile.role === 'admin' || profile.role === 'super') && (
                 <div className="profile-tags">
                   {profile.role === 'super' && <span className="profile-tag tag-super">🛡️ 超级管理员</span>}
