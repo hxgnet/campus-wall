@@ -414,6 +414,11 @@ export const api = {
   adminConversations: (uid) => request(`/admin/conversations/${uid}`, { headers: adminHeaders() }),
   adminMessages: (uid, peerUid) => request(`/admin/messages/${uid}/${peerUid}`, { headers: adminHeaders() }),
   createAdminActivity: (data) => request('/admin/activities', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
+  getPaymentQrs: () => request('/payment-qrs'),
+  savePaymentQr: (type, url) => request('/admin/payment-qrs', { method: 'POST', body: JSON.stringify({ type, url }), headers: adminHeaders() }),
+  getWeeklyCheckin: () => request('/checkins/weekly'),
+  weeklyCheckin: () => request('/checkins/weekly', { method: 'POST' }),
+  makeupWeeklyCheckin: (payPassword) => request('/checkins/weekly/makeup', { method: 'POST', body: JSON.stringify({ payPassword }) }),
   adminGetGroups: (q = '') => request(`/admin/groups${q ? `?q=${encodeURIComponent(q)}` : ''}`, { headers: adminHeaders() }),
   adminGetGroup: (id) => request(`/admin/groups/${id}`, { headers: adminHeaders() }),
   adminUpdateGroup: (id, data) =>
