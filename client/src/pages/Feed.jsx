@@ -35,28 +35,24 @@ export default function Feed() {
   const pinned = pinnedQuery.data || [];
   const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
   const activities = activitiesQuery.data?.posts || [];
-  const activeActivity = activities[activityIndex] || activities[0] || null;
+  // 第 0 张恢复鹏山校园墙品牌页，其余位置轮播活动。
+  const carouselCount = activities.length + 1;
+  const activeActivity = activityIndex > 0 ? activities[activityIndex - 1] : null;
   const activityMedia = activeActivity?.media;
+  const mediaItem = Array.isArray(activityMedia)
+    ? activityMedia.find((m) => typeof m === 'string' || ((m?.type === 'image' || m?.type === 'photo' || !m?.type) && (m?.url || m?.src)))
+    : null;
   const activityImage = activeActivity
-    ? (
-        (Array.isArray(activityMedia)
-          ? activityMedia.find((m) => typeof m === 'string' || ((m?.type === 'image' || m?.type === 'photo' || !m?.type) && (m?.url || m?.src)))
-          : null)
-          ? (() => {
-              const item = activityMedia.find((m) => typeof m === 'string' || ((m?.type === 'image' || m?.type === 'photo' || !m?.type) && (m?.url || m?.src)));
-              return typeof item === 'string' ? item : (item.url || item.src);
-            })()
-          : (Array.isArray(activeActivity.images) ? activeActivity.images[0] : null)
-      )
+    ? (typeof mediaItem === 'string' ? mediaItem : (mediaItem?.url || mediaItem?.src || activeActivity.images?.[0] || null))
     : null;
   const loading = feed.loading;
 
   useEffect(() => { setActivityIndex(0); }, [activities.length]);
   useEffect(() => {
-    if (activities.length < 2) return undefined;
-    const timer = window.setInterval(() => setActivityIndex((i) => (i + 1) % activities.length), 4200);
+    if (carouselCount < 2) return undefined;
+    const timer = window.setInterval(() => setActivityIndex((i) => (i + 1) % carouselCount), 5000);
     return () => window.clearInterval(timer);
-  }, [activities.length]);
+  }, [carouselCount]);
   const hasMore = feed.data ? posts.length < Number(feed.data.total || 0) : true;
 
   const loadMore = async () => {
@@ -111,8 +107,8 @@ export default function Feed() {
         <PinnedCarousel posts={pinned} onOpen={(id) => navigate(`/post/${id}`)} />
 
         <section
-          className="activity-carousel"
-          style={activityImage ? { backgroundImage: `linear-gradient(90deg, rgba(4,25,38,.82), rgba(4,25,38,.22)), url("${activityImage}")` } : undefined}
+          className={`activity-carousel ${activeActivity ? 'activity-slide' : 'brand-slide'}`}
+          style={activeActivity && activityImage ? { backgroundImage: `linear-gradient(90deg, rgba(4,25,38,.82), rgba(4,25,38,.22)), url("${activityImage}")` } : undefined}
           onClick={() => activeActivity && navigate(`/post/${activeActivity.id}`)}
           role={activeActivity ? 'button' : undefined}
           tabIndex={activeActivity ? 0 : undefined}
@@ -122,25 +118,31 @@ export default function Feed() {
               navigate(`/post/${activeActivity.id}`);
             }
           }}
-          aria-label={activeActivity ? '查看当前近期活动' : '近期活动'}
+          aria-label={activeActivity ? '查看当前近期活动' : '鹏山校园墙首页'}
         >
           <div className="activity-carousel-shade" />
           {activeActivity ? (
             <div className="activity-carousel-content" key={activeActivity.id}>
-              <span className="activity-carousel-kicker">🎉 校园近期活动</span>
+              <span className="activity-carousel-kicker">🎉 近期活动</span>
               <h2>{activeActivity.title || activeActivity.content?.split('\\n')[0]?.slice(0, 32) || '校园活动'}</h2>
-              <p>{activeActivity.title ? (activeActivity.content || '点击查看活动详情') : (activeActivity.content?.slice(0, 100) || '点击查看活动详情')}</p>
+              <p>{(activeActivity.content || '点击查看活动详情').slice(0, 100)}</p>
               <span className="activity-carousel-link">{activeActivity.activity_signup_required ? '活动报名 / 查看详情' : '查看活动详情'} <b>→</b></span>
-              {activities.length > 1 && (
-                <div className="activity-carousel-indicators" aria-label={`第 ${activityIndex + 1} 个，共 ${activities.length} 个活动`}>
-                  {activities.map((activity, index) => <i key={activity.id} className={index === activityIndex ? 'active' : ''} />)}
-                </div>
-              )}
             </div>
           ) : (
-            <div className="activity-carousel-empty">
-              <span>🎉 校园近期活动</span>
-              <strong>暂无活动，敬请期待</strong>
+            <div className="brand-slide-content" key="pengshan-home">
+              <div className="brand-slide-kicker">SHISHI PENGSHAN EXPERIMENTAL SCHOOL</div>
+              <div className="brand-slide-title">鹏山校园墙</div>
+              <div className="brand-slide-slogan">以青春之我，建青春之鹏山 · 今天，校园由你发声</div>
+              <div className="brand-slide-chips">
+                <span>志趣高远</span><span>精神豪迈</span><span>追求自由</span><span>超越自我</span>
+              </div>
+            </div>
+          )}
+          {carouselCount > 1 && (
+            <div className="activity-carousel-indicators" aria-label={activeActivity ? `活动 ${activityIndex}，共 ${activities.length} 个` : '鹏山校园墙首页'}>
+              {Array.from({ length: carouselCount }, (_, index) => (
+                <i key={index} className={index === activityIndex ? 'active' : ''} />
+              ))}
             </div>
           )}
         </section>
