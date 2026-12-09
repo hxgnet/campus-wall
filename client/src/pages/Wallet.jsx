@@ -327,7 +327,7 @@ export default function Wallet() {
             <div className="modal-title">我的鹏币收款码</div>
             <div className="modal-sub">让对方使用校园墙钱包「扫一扫付款」扫描</div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <QRCodeSVG value={\`PENG_BI_RECEIVE:\${uid}\`} size={220} level="H" includeMargin />
+              <QRCodeSVG value={"PENG_BI_RECEIVE:" + uid} size={220} level="H" includeMargin />
             </div>
             <p className="anon-hint" style={{ textAlign: 'center' }}>收款账户：{uid}</p>
             <button className="btn btn-primary btn-block" onClick={() => setShowReceiveQr(false)}>关闭</button>
