@@ -8,7 +8,9 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const [previewIndex, setPreviewIndex] = useState(null);
   const [liveItem, setLiveItem] = useState(null);
   const [zoom, setZoom] = useState(1);
-  const pinchDistance = useRef(0);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [videoPreview, setVideoPreview] = useState(null);
+  const gesture = useRef(null);
   const items = (media && media.length)
     ? media
     : (images || []).map((url) => ({ type: 'image', url }));
@@ -23,9 +25,9 @@ export default function MediaView({ media, images, small = false, stacked = fals
   }, [previewIndex, imageItems.length]);
 
   useEffect(() => {
-    if (previewIndex === null) return undefined;
+    if (previewIndex === null && !videoPreview) return undefined;
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setPreviewIndex(null);
+      if (e.key === 'Escape') { setPreviewIndex(null); setVideoPreview(null); }
       if (!canBrowse) return;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
@@ -35,9 +37,9 @@ export default function MediaView({ media, images, small = false, stacked = fals
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [previewIndex, canBrowse, imageItems.length]);
+  }, [previewIndex, videoPreview, canBrowse, imageItems.length]);
 
-  if (!items.length) return null;
+  
 
   const saveMedia = (e, url, type) => {
     e.preventDefault();
@@ -100,7 +102,8 @@ export default function MediaView({ media, images, small = false, stacked = fals
     if (m.type === 'video') {
       return (
         <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
-          <video src={m.url} controls preload="metadata" className="media-video" />
+          <video src={m.url} controls preload="metadata" playsInline className="media-video" />
+          <button type="button" className="media-open-video" onClick={() => setVideoPreview(m)}>⛶ 放大播放</button>
           <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video')}>⬇ 保存</button>
         </div>
       );
@@ -118,15 +121,56 @@ export default function MediaView({ media, images, small = false, stacked = fals
     setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
   };
   const currentImage = previewIndex === null ? null : imageItems[previewIndex];
-  useEffect(() => { setZoom(1); pinchDistance.current = 0; }, [previewIndex]);
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    gesture.current = null;
+  }, [previewIndex]);
   const touchDistance = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
-  const handlePreviewTouchStart = (e) => { if (e.touches.length === 2) pinchDistance.current = touchDistance(e.touches); };
-  const handlePreviewTouchMove = (e) => {
-    if (e.touches.length !== 2 || !pinchDistance) return;
-    const nextDistance = touchDistance(e.touches);
-    setZoom((value) => Math.max(1, Math.min(4, value * nextDistance / pinchDistance)));
-    setPinchDistance(nextDistance);
+  const handlePreviewTouchStart = (e) => {
+    if (e.touches.length === 2) {
+      gesture.current = {
+        mode: 'pinch',
+        distance: touchDistance(e.touches),
+        zoom,
+        pan: { ...pan },
+      };
+    } else if (e.touches.length === 1) {
+      gesture.current = {
+        mode: 'pan',
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+        pan: { ...pan },
+      };
+    }
   };
+  const handlePreviewTouchMove = (e) => {
+    if (!gesture.current) return;
+    if (e.cancelable) e.preventDefault();
+    if (e.touches.length === 2) {
+      const start = gesture.current;
+      if (start.mode !== 'pinch') {
+        gesture.current = { mode: 'pinch', distance: touchDistance(e.touches), zoom, pan: { ...pan } };
+        return;
+      }
+      const nextZoom = Math.max(1, Math.min(5, start.zoom * touchDistance(e.touches) / Math.max(1, start.distance)));
+      setZoom(nextZoom);
+      if (nextZoom <= 1) setPan({ x: 0, y: 0 });
+    } else if (e.touches.length === 1 && zoom > 1) {
+      const start = gesture.current;
+      if (start.mode !== 'pan') {
+        gesture.current = { mode: 'pan', x: e.touches[0].clientX, y: e.touches[0].clientY, pan: { ...pan } };
+        return;
+      }
+      setPan({
+        x: start.pan.x + e.touches[0].clientX - start.x,
+        y: start.pan.y + e.touches[0].clientY - start.y,
+      });
+    }
+  };
+  const resetImageView = () => { setZoom(1); setPan({ x: 0, y: 0 }); };
+
+  if (!items.length) return null;
 
   return (
     <>
@@ -168,8 +212,8 @@ export default function MediaView({ media, images, small = false, stacked = fals
           aria-label="图片预览"
           onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}
         >
-          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onTouchStart={handlePreviewTouchStart} onTouchMove={handlePreviewTouchMove} onTouchEnd={() => { pinchDistance.current = 0; }} onDoubleClick={() => setZoom((value) => value > 1 ? 1 : 2.5)}>
-            <img key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} style={{ transform: `scale(${zoom})` }} />
+          <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onTouchStart={handlePreviewTouchStart} onTouchMove={handlePreviewTouchMove} onTouchEnd={() => { gesture.current = null; }} onDoubleClick={() => { if (zoom > 1) resetImageView(); else setZoom(2.5); }}>
+            <img draggable="false" key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />
           </div>
           {canBrowse && (
             <>
@@ -180,6 +224,12 @@ export default function MediaView({ media, images, small = false, stacked = fals
           )}
           <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
           <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
+        </div>
+      )}
+      {videoPreview && (
+        <div className="video-modal" role="dialog" aria-modal="true" aria-label="视频播放" onClick={() => setVideoPreview(null)}>
+          <video src={videoPreview.url} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} />
+          <button type="button" className="image-modal-close" aria-label="关闭视频" onClick={(e) => { e.stopPropagation(); setVideoPreview(null); }}>×</button>
         </div>
       )}
       {liveItem?.type === 'save-preview' && (
