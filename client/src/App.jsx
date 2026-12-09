@@ -116,6 +116,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/wallet" element={<Wallet />} />
+          <Route path="/pay" element={<Wallet />} />
           <Route path="/withdraw" element={<Withdraw />} />
           <Route path="/apply" element={<Apply />} />
           <Route path="/admin" element={<Admin />} />
