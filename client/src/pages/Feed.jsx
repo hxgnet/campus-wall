@@ -35,6 +35,10 @@ export default function Feed() {
   const pinned = pinnedQuery.data || [];
   const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
   const activities = activitiesQuery.data?.posts || [];
+  const activeActivity = activities[activityIndex] || activities[0] || null;
+  const activityImage = activeActivity
+    ? ((activeActivity.media || []).find((m) => m.type === 'image' && m.url)?.url || activeActivity.images?.[0] || null)
+    : null;
   const loading = feed.loading;
 
   useEffect(() => { setActivityIndex(0); }, [activities.length]);
@@ -96,7 +100,7 @@ export default function Feed() {
 
         <PinnedCarousel posts={pinned} onOpen={(id) => navigate(`/post/${id}`)} />
 
-        <div className="hero-card">
+        <div className="hero-card" style={activityImage ? { backgroundImage: `linear-gradient(90deg, rgba(4,35,48,.88), rgba(4,35,48,.48)), url("${activityImage}")` } : undefined}>
           <div className="hero-kicker">SHISHI PENGSHAN EXPERIMENTAL SCHOOL</div>
           <div className="hero-title">鹏山校园墙</div>
           <div className="hero-slogan">以青春之我，建青春之鹏山 · 今天，校园由你发声</div>
@@ -106,17 +110,14 @@ export default function Feed() {
             <span className="hero-chip">追求自由</span>
             <span className="hero-chip">超越自我</span>
           </div>
-          {activities.length > 0 && (() => {
-            const activity = activities[activityIndex] || activities[0];
-            return (
-              <button type="button" className="hero-activity" onClick={() => navigate(`/post/${activity.id}`)} aria-label="查看近期活动">
-                <span className="hero-activity-label">🎉 近期活动</span>
-                <span className="hero-activity-content">{activity.content?.slice(0, 72) || '点击查看活动详情'}</span>
-                <span className="hero-activity-meta">{activity.activity_signup_required ? '需报名' : '查看详情'}{activity.signup_count ? ` · ${activity.signup_count} 人报名` : ''}</span>
-                {activities.length > 1 && <span className="hero-activity-count">{activityIndex + 1}/{activities.length}</span>}
-              </button>
-            );
-          })()}
+          {activeActivity && (
+            <button type="button" className="hero-activity" onClick={() => navigate(`/post/${activeActivity.id}`)} aria-label="查看近期活动">
+              <span className="hero-activity-label">🎉 近期活动</span>
+              <span className="hero-activity-content">{activeActivity.content?.slice(0, 72) || '点击查看活动详情'}</span>
+              <span className="hero-activity-meta">{activeActivity.activity_signup_required ? '需报名' : '查看详情'}{activeActivity.signup_count ? ` · ${activeActivity.signup_count} 人报名` : ''}</span>
+              {activities.length > 1 && <span className="hero-activity-count">{activityIndex + 1}/{activities.length}</span>}
+            </button>
+          )}
         </div>
 
         <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
