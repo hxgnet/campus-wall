@@ -3806,3 +3806,92 @@ table {
 .hero-card::after { z-index:0; }
 .hero-card > * { position:relative; z-index:1; }
 .hero-activity { border-color:rgba(255,255,255,.34); background:rgba(4,25,35,.34); backdrop-filter:blur(5px); }
+
+
+/* 每周签到：兼容深色主题，确保状态、奖励数字和说明文字清晰 */
+.weekly-checkin-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.weekly-checkin-desc { text-align: left; margin: 8px 0 12px; line-height: 1.65; }
+.weekly-checkin-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 12px;
+}
+.weekly-checkin-day {
+  min-width: 0;
+  text-align: center;
+  padding: 8px 2px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: #f1f4f7;
+  color: #263746;
+  font-size: 12px;
+}
+.weekly-checkin-day strong {
+  display: block;
+  margin: 4px 0;
+  color: #176b83;
+  font-size: 15px;
+}
+.weekly-checkin-day-state { font-size: 10px; color: #536575; }
+.weekly-checkin-day.done {
+  background: #e3f5e9;
+  border-color: #a7d9b7;
+  color: #175b32;
+}
+.weekly-checkin-day.done strong, .weekly-checkin-day.done .weekly-checkin-day-state { color: #175b32; }
+.weekly-checkin-day.makeup {
+  background: #fff1d9;
+  border-color: #e9c47e;
+  color: #80500a;
+}
+.weekly-checkin-day.makeup strong, .weekly-checkin-day.makeup .weekly-checkin-day-state { color: #80500a; }
+.weekly-checkin-day.today {
+  background: #e1f0ff;
+  border-color: #438ec8;
+  color: #124d7b;
+}
+.weekly-checkin-day.today strong, .weekly-checkin-day.today .weekly-checkin-day-state { color: #124d7b; }
+.weekly-checkin-day.pending { background: #f0f2f5; color: #485563; }
+.weekly-checkin-day.pending strong, .weekly-checkin-day.pending .weekly-checkin-day-state { color: #485563; }
+body.dark .weekly-checkin-day {
+  background: #263441;
+  border-color: #3b4b5a;
+  color: #e7eef5;
+}
+body.dark .weekly-checkin-day strong { color: #8bd5f0; }
+body.dark .weekly-checkin-day-state { color: #c1ced9; }
+body.dark .weekly-checkin-day.done {
+  background: #173d30;
+  border-color: #347b5b;
+  color: #d9f8e5;
+}
+body.dark .weekly-checkin-day.done strong,
+body.dark .weekly-checkin-day.done .weekly-checkin-day-state { color: #a8efc3; }
+body.dark .weekly-checkin-day.makeup {
+  background: #49371d;
+  border-color: #8d682d;
+  color: #fff0cf;
+}
+body.dark .weekly-checkin-day.makeup strong,
+body.dark .weekly-checkin-day.makeup .weekly-checkin-day-state { color: #ffd98b; }
+body.dark .weekly-checkin-day.today {
+  background: #193b58;
+  border-color: #438fc5;
+  color: #e0f2ff;
+}
+body.dark .weekly-checkin-day.today strong,
+body.dark .weekly-checkin-day.today .weekly-checkin-day-state { color: #9ed8ff; }
+body.dark .weekly-checkin-day.pending {
+  background: #202d39;
+  border-color: #344453;
+  color: #d0d9e2;
+}
+body.dark .weekly-checkin-day.pending strong,
+body.dark .weekly-checkin-day.pending .weekly-checkin-day-state { color: #c1ced9; }
