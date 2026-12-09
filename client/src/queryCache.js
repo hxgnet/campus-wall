@@ -7,6 +7,63 @@ const MAX_ITEM_SIZE = 1500 * 1024;
 const MAX_TOTAL_SIZE = 8 * 1024 * 1024;
 const MAX_ENTRIES = 400;
 const memory = new Map();
+const DB_NAME = 'campus-wall-local';
+const DB_STORE = 'queries';
+let dbPromise;
+function openCacheDB() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (!dbPromise) dbPromise = new Promise((resolve) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE, { keyPath: 'key' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+  });
+  return dbPromise;
+}
+async function readIDB(full) {
+  const db = await openCacheDB();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get(full);
+      req.onsuccess = () => resolve(validEntry(req.result?.entry) ? req.result.entry : null);
+      req.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+async function writeIDB(full, entry) {
+  const db = await openCacheDB();
+  if (!db) return;
+  try {
+    await new Promise((resolve) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      tx.objectStore(DB_STORE).put({ key: full, entry });
+      tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
+    });
+  } catch { /* IndexedDB unavailable or quota reached */ }
+}
+async function deleteIDB(prefix) {
+  const db = await openCacheDB();
+  if (!db) return;
+  try {
+    await new Promise((resolve) => {
+      const tx = db.transaction(DB_STORE, 'readwrite');
+      const store = tx.objectStore(DB_STORE);
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) return;
+        if (!prefix || cursor.key.includes(':' + prefix)) cursor.delete();
+        cursor.continue();
+      };
+      tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
+    });
+  } catch { /* ignore */ }
+}
+
 const inflight = new Map();
 let generation = 0;
 let writesSincePrune = 0;
@@ -108,6 +165,7 @@ function writeEntry(scope, key, data, persist = true) {
   const full = fullKey(scope, key);
   memory.set(full, entry);
   if (!persist) return;
+  writeIDB(full, entry);
   try {
     const raw = JSON.stringify(entry);
     if (raw.length > MAX_ITEM_SIZE) return;
@@ -151,6 +209,7 @@ export function invalidateQueries(prefix = '') {
   for (const key of inflight.keys()) {
     if (matchesPrefix(key, prefix)) inflight.delete(key);
   }
+  deleteIDB(prefix);
   try {
     const keys = [];
     for (let i = 0; i < localStorage.length; i += 1) {
@@ -179,10 +238,15 @@ export function prefetchQuery(key, fetcher, options = {}) {
   if (!scope) return Promise.resolve(null);
   const { persist = true, maxAge = 10 * 60 * 1000 } = options;
   const entry = readEntry(scope, key);
-  if (entry && Date.now() - entry.updatedAt < maxAge) {
-    return Promise.resolve(entry.data);
-  }
-  return sharedFetch(scope, key, fetcher, persist).catch(() => null);
+  if (entry && Date.now() - entry.updatedAt < maxAge) return Promise.resolve(entry.data);
+  return (async () => {
+    const durable = entry || await readIDB(fullKey(scope, key));
+    if (durable) {
+      memory.set(fullKey(scope, key), durable);
+      if (Date.now() - durable.updatedAt < maxAge) return durable.data;
+    }
+    return sharedFetch(scope, key, fetcher, persist);
+  })().catch(() => null);
 }
 
 export function useCachedQuery(key, fetcher, options = {}) {
@@ -216,19 +280,20 @@ export function useCachedQuery(key, fetcher, options = {}) {
       setResult({ key, scope, data: null, loading: false, validating: false, error: null });
       return () => { active = false; };
     }
-    const snapshot = readEntry(scope, key);
+    let snapshot = readEntry(scope, key);
     const previous = resultRef.current;
     const previousData = previous && previous.key === key && previous.scope === scope ? previous.data : null;
     const initialData = snapshot ? snapshot.data : previousData;
     const startGeneration = generation;
-    setResult({
-      key,
-      scope,
-      data: initialData,
-      loading: initialData === null || initialData === undefined,
-      validating: true,
-      error: null,
-    });
+    setResult({ key, scope, data: initialData, loading: initialData === null || initialData === undefined, validating: true, error: null });
+    if (!snapshot && initialData == null && scope) {
+      readIDB(fullKey(scope, key)).then((durable) => {
+        if (!active || !durable || startGeneration !== generation) return;
+        memory.set(fullKey(scope, key), durable);
+        setResult((prev) => prev && prev.key === key && prev.scope === scope && prev.data == null
+          ? { key, scope, data: durable.data, loading: false, validating: true, error: null } : prev);
+      });
+    }
     sharedFetch(scope, key, fetcherRef.current, persist)
       .then((data) => {
         if (!active) return;
