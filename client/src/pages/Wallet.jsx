@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
+import { QRCodeCanvas } from 'qrcode.react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -37,7 +37,6 @@ export default function Wallet() {
   const [payeeProfile, setPayeeProfile] = useState(null);
   const receiveQrRef = useRef(null);
   const [receiveQrImage, setReceiveQrImage] = useState('');
-  const [qrFormat, setQrFormat] = useState('png');
   const [avatarQrSrc, setAvatarQrSrc] = useState('');
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferTo, setTransferTo] = useState('');
@@ -188,74 +187,55 @@ export default function Wallet() {
   };
 
   const PAYMENT_CORNER_MARK = 'data:image/webp;base64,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';
+  // 使用二维码原生 Canvas 导出 PNG，避免 SVG 序列化及 WebView 文件分享导致闪退。
   const saveReceiveQr = () => {
     try {
-      const svg = receiveQrRef.current?.querySelector?.('svg');
-      if (!svg) { alert('收款码还未准备好，请稍后重试'); return; }
-      const source = new XMLSerializer().serializeToString(svg);
-      const svgBlob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
-      const objectUrl = URL.createObjectURL(svgBlob);
-      const image = new Image();
-      image.onload = () => {
-        try {
-          // 720×720 位图：二维码本体占 660px，右下角保留独立标识区，不遮挡定位点和编码模块。
-          const canvas = document.createElement('canvas');
-          canvas.width = 720;
-          canvas.height = 720;
-          const context = canvas.getContext('2d');
-          if (!context) throw new Error('无法生成图片');
-          context.fillStyle = '#ffffff';
-          context.fillRect(0, 0, canvas.width, canvas.height);
-          context.drawImage(image, 0, 0, 660, 660);
-          const mark = new Image();
-          mark.onload = () => {
-            context.drawImage(mark, 666, 666, 46, 46);
-            const mime = qrFormat === 'jpg' ? 'image/jpeg' : 'image/png';
-            setReceiveQrImage(canvas.toDataURL(mime, 0.94));
-          };
-          mark.onerror = () => {
-            const mime = qrFormat === 'jpg' ? 'image/jpeg' : 'image/png';
-            setReceiveQrImage(canvas.toDataURL(mime, 0.94));
-          };
-          mark.src = PAYMENT_CORNER_MARK;
-        } catch (error) {
-          alert(error.message || '收款码图片生成失败');
-        } finally { URL.revokeObjectURL(objectUrl); }
+      const qrCanvas = receiveQrRef.current?.querySelector?.('canvas');
+      if (!qrCanvas) { alert('收款码还未准备好，请稍后重试'); return; }
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 720;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('无法生成图片');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, 720, 720);
+      context.drawImage(qrCanvas, 0, 0, 660, 660);
+      const mark = new Image();
+      mark.onload = () => {
+        context.fillStyle = '#ffffff';
+        context.beginPath();
+        context.roundRect(660, 660, 60, 60, 8);
+        context.fill();
+        context.drawImage(mark, 668, 668, 44, 44);
+        setReceiveQrImage(canvas.toDataURL('image/png'));
       };
-      image.onerror = () => { URL.revokeObjectURL(objectUrl); alert('收款码图片生成失败，请重试'); };
-      image.src = objectUrl;
+      mark.onerror = () => setReceiveQrImage(canvas.toDataURL('image/png'));
+      mark.src = PAYMENT_CORNER_MARK;
     } catch (error) {
-      alert(error.message || '无法生成收款码图片');
+      alert(error.message || '收款码图片生成失败');
     }
   };
 
-  const exportQrImage = async () => {
+  const exportQrImage = () => {
     if (!receiveQrImage) { alert('请先生成收款码图片'); return; }
-    const extension = qrFormat === 'jpg' ? 'jpg' : 'png';
-    const mime = qrFormat === 'jpg' ? 'image/jpeg' : 'image/png';
     try {
-      const response = await fetch(receiveQrImage);
-      if (!response.ok) throw new Error('收款码图片读取失败');
-      const blob = await response.blob();
-      const file = new File([blob], `鹏墙-我的收款码.${extension}`, { type: mime });
-      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
-        await navigator.share({ files: [file], title: '鹏墙-我的收款码', text: '我的鹏墙收款码' });
-        return;
-      }
+      const binary = atob(receiveQrImage.split(',')[1] || '');
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: 'image/png' });
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = objectUrl;
-      link.download = `鹏墙-我的收款码.${extension}`;
+      link.download = '鹏墙-我的收款码.png';
       link.style.position = 'fixed';
       link.style.left = '-10000px';
       document.body.appendChild(link);
       link.click();
       link.remove();
-      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-      alert('已尝试保存位图图片。如未保存，请在系统分享面板选择“保存到相册/文件”。');
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+      alert('已生成 PNG 收款码，请在系统下载提示或文件管理中查看。');
     } catch (error) {
-      if (error?.name === 'AbortError') return;
-      alert('保存收款码失败：' + (error.message || '请检查 APK 的文件分享/下载权限'));
+      alert('保存收款码失败：' + (error.message || '请重试'));
     }
   };
 
@@ -570,17 +550,15 @@ export default function Wallet() {
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
               <div style={{ position: 'relative', width: 260, height: 260, background: '#fff' }}>
                 <div ref={receiveQrRef}>
-                  <QRCodeSVG value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin imageSettings={avatarQrSrc ? { src: avatarQrSrc, width: 52, height: 52, excavate: true } : undefined} />
+                  <QRCodeCanvas value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin imageSettings={avatarQrSrc ? { src: avatarQrSrc, width: 52, height: 52, excavate: true } : undefined} />
                 </div>
                 <img src={PAYMENT_CORNER_MARK} alt="" style={{ position: 'absolute', width: 34, height: 34, right: 0, bottom: 0, objectFit: 'cover', borderRadius: 4 }} />
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0' }}>{user?.avatar ? <img src={user.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(user?.nickname || '我')[0]}</div>}<div><strong>{user?.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款账户 · {uid}</div></div></div>
             <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-              <button type="button" className={qrFormat === 'png' ? 'btn btn-primary' : 'btn btn-secondary'} style={{ flex: 1 }} onClick={() => setQrFormat('png')}>PNG</button>
-              <button type="button" className={qrFormat === 'jpg' ? 'btn btn-primary' : 'btn btn-secondary'} style={{ flex: 1 }} onClick={() => setQrFormat('jpg')}>JPG</button>
             </div>
-            <button className="btn btn-primary btn-block" style={{ marginTop: 8 }} onClick={saveReceiveQr}>生成 {qrFormat.toUpperCase()} 收款码图片</button>
+            <button className="btn btn-primary btn-block" style={{ marginTop: 8 }} onClick={saveReceiveQr}>生成 PNG 收款码图片</button>
             <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setShowReceiveQr(false)}>关闭</button>
           </div>
         </div></Portal>
@@ -589,9 +567,9 @@ export default function Wallet() {
         <Portal><div className="modal-overlay" onClick={() => setReceiveQrImage('')}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">保存收款码图片</div>
-            <div className="modal-sub">当前格式：{qrFormat.toUpperCase()} 位图图片。二维码中间为你的头像，右下角带有上传的标识图。</div>
+            <div className="anon-hint" style={{ textAlign: 'center', margin: '8px 0' }}>图片格式：PNG（高清无损）</div>
             <img src={receiveQrImage} alt="我的鹏币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff' }} />
-            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={exportQrImage}>⬇ 保存 {qrFormat.toUpperCase()} 到手机 / 分享图片</button>
+            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={exportQrImage}>⬇ 下载 PNG 到手机</button>
             <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setReceiveQrImage('')}>完成</button>
           </div>
         </div></Portal>
