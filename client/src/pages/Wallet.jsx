@@ -549,7 +549,7 @@ export default function Wallet() {
               <div className="form-group"><label className="form-label">备注（选填）</label><input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} /></div>
               <div className="form-group"><label className="form-label">支付密码</label><input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6位数字" /></div>
               <button type="button" className="btn btn-secondary btn-block" style={{ marginBottom: 12 }} onClick={createTransferLink}>🔗 生成并分享转账链接</button>
-              <p className="anon-hint">链接只会预填收款人、金额和备注；打开后仍需登录并输入支付密码确认，不会自动扣款。当前余额：{data.coins} 鹏币</p>
+              <p className="anon-hint">链接只会预填收款人、金额和备注；打开后仍需登录并输入支付密码确认，不会自动扣款。手续费 1%（不足 1 鹏币按 1 鹏币收取），由付款方额外承担；收款方收到完整金额。预计手续费：{transferAmount && Number(transferAmount) > 0 ? Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币；预计总扣款：{transferAmount && Number(transferAmount) > 0 ? Number(transferAmount) + Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币。当前余额：{data.coins} 鹏币</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)} disabled={transferBusy}>取消</button>
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }} disabled={transferBusy}>{transferBusy ? '付款中...' : '确认付款'}</button>
