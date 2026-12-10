@@ -38,28 +38,54 @@ export function drawQrWithCornerLogo(sourceCanvas, outputSize = 720) {
 }
 
 export function downloadPngBase64(dataUrl, filename) {
-  if (!String(dataUrl || '').startsWith('data:image/png;base64,')) throw new Error('图片不是有效的 PNG 数据');
-  const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+  const prefix = 'data:image/png;base64,';
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith(prefix)) {
+    throw new Error('图片不是有效的 PNG Base64 数据');
+  }
+
+  // 1. Base64 解码为原始二进制字节
+  let binary;
+  try {
+    binary = atob(dataUrl.slice(prefix.length));
+  } catch {
+    throw new Error('PNG Base64 解码失败');
+  }
+  if (binary.length < 8) throw new Error('PNG 图片数据不完整');
+
+  // 2. 校验 PNG 文件签名，防止把其他格式伪装成 PNG
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (!signature.every((value, index) => binary.charCodeAt(index) === value)) throw new Error('PNG 文件签名校验失败');
-  const safeName = String(filename || 'pengshan-qr.png').replace(/[\\/\r\n"]/g, '_').replace(/\.png$/i, '') + '.png';
-  // 不再下载 blob: URL（Android WebView 经常因此丢失文件名），改为同源 POST，
-  // 由 Worker 返回带 Content-Disposition 的真实 image/png 附件响应。
-  const form = document.createElement('form');
-  form.method = 'POST';
-  form.action = `${import.meta.env.VITE_API_BASE || '/api'}/media/download-png`;
-  form.target = '_self';
-  form.style.display = 'none';
-  const dataInput = document.createElement('input');
-  dataInput.type = 'hidden';
-  dataInput.name = 'data';
-  dataInput.value = dataUrl;
-  const nameInput = document.createElement('input');
-  nameInput.type = 'hidden';
-  nameInput.name = 'filename';
-  nameInput.value = safeName;
-  form.append(dataInput, nameInput);
-  document.body.appendChild(form);
-  form.submit();
-  window.setTimeout(() => form.remove(), 30000);
+  if (!signature.every((value, index) => binary.charCodeAt(index) === value)) {
+    throw new Error('PNG 文件签名校验失败');
+  }
+
+  // 3. 将解码后的字节逐段写入 Uint8Array，恢复真正的 PNG 文件内容
+  const bytes = new Uint8Array(binary.length);
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < binary.length; offset += chunkSize) {
+    const end = Math.min(offset + chunkSize, binary.length);
+    for (let i = offset; i < end; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+  }
+
+  // 4. 生成 MIME 类型明确的 PNG Blob，再以 .png 文件名下载
+  const pngBlob = new Blob([bytes], { type: 'image/png' });
+  if (pngBlob.size !== bytes.length || pngBlob.type !== 'image/png') {
+    throw new Error('PNG 文件还原失败');
+  }
+  const safeName = String(filename || 'pengshan-qr.png')
+    .replace(/[\\\\/\\r\\n"]/g, '_')
+    .replace(/\\.(png|jpe?g|webp)$/i, '') + '.png';
+  const objectUrl = URL.createObjectURL(pngBlob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = safeName;
+  link.type = 'image/png';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  // 延迟释放，给 Android WebView 的下载监听器留出读取文件的时间
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
 }
