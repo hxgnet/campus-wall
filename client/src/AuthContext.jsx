@@ -6,6 +6,20 @@ const AuthContext = createContext(null);
 
 const TOKEN_KEY = 'token';
 const USER_KEY = 'user_info';
+const ACCOUNTS_KEY = 'campus_saved_accounts_v1';
+
+function readSavedAccounts() {
+  try { const value = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); return Array.isArray(value) ? value : []; }
+  catch { return []; }
+}
+function persistAccount(token, user) {
+  if (!token || !user?.uid) return readSavedAccounts();
+  const accounts = readSavedAccounts().filter(item => item.uid !== user.uid);
+  accounts.unshift({ uid: user.uid, nickname: user.nickname || '校园墙用户', avatar: user.avatar || '', token, user, savedAt: Date.now() });
+  const next = accounts.slice(0, 8);
+  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
+  return next;
+}
 const ACCOUNTS_KEY = 'campus-wall:saved-accounts:v1';
 function readSavedAccounts() { try { const v = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
 function rememberAccount(token, user) { if (!token || !user?.uid) return; const list = readSavedAccounts().filter(x => String(x.uid) !== String(user.uid)); list.unshift({ uid:user.uid, nickname:user.nickname || user.username || '校园墙用户', username:user.username || '', avatar:user.avatar || '', token, savedAt:Date.now() }); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list.slice(0,10))); }
@@ -23,6 +37,7 @@ function readCachedUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? readCachedUser() : null));
   const [loading, setLoading] = useState(true);
+  const [accounts, setAccounts] = useState(readSavedAccounts);
 
   // 后台静默校验 / 刷新当前用户。
   // 关键：只有 401（token 确认失效）才清除登录态；
@@ -33,6 +48,7 @@ export function AuthProvider({ children }) {
         const u = await api.me();
         const previous = readCachedUser();
         localStorage.setItem(USER_KEY, JSON.stringify(u));
+        setAccounts(persistAccount(localStorage.getItem(TOKEN_KEY), u));
         if (previous?.uid !== u.uid) clearQueryCache();
         setUser(u);
         return;
@@ -131,6 +147,40 @@ export function AuthProvider({ children }) {
     catch (err) { if (err?.status === 401) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(readSavedAccounts().filter(x => String(x.uid) !== String(uid)))); localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); setUser(null); } throw err; }
   };
   const removeSavedAccount = (uid) => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(readSavedAccounts().filter(x => String(x.uid) !== String(uid))));
+
+
+  const switchAccount = async (uid) => {
+    const target = readSavedAccounts().find(item => item.uid === uid);
+    if (!target) throw new Error('这个账号未保存在本机');
+    localStorage.setItem(TOKEN_KEY, target.token);
+    localStorage.setItem(USER_KEY, JSON.stringify(target.user));
+    clearQueryCache();
+    setUser(target.user);
+    setAccounts(readSavedAccounts());
+    try {
+      const fresh = await api.me();
+      localStorage.setItem(USER_KEY, JSON.stringify(fresh));
+      setAccounts(persistAccount(target.token, fresh));
+      setUser(fresh);
+      return fresh;
+    } catch (err) {
+      if (err?.status === 401) {
+        const next = readSavedAccounts().filter(item => item.uid !== uid);
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
+        setAccounts(next);
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        setUser(null);
+      }
+      throw err;
+    }
+  };
+
+  const removeSavedAccount = (uid) => {
+    const next = readSavedAccounts().filter(item => item.uid !== uid);
+    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
+    setAccounts(next);
+  };
 
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
