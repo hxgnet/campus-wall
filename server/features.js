@@ -25,7 +25,7 @@ module.exports.register = function register(ctx) {
   // ---------- 活动报名 ----------
   router.post('/posts/:id/signup', auth, async (req, res) => {
     const post = await db.prepare(
-      `SELECT id, category, activity_signup_required, activity_signup_deadline, status FROM posts WHERE id = ?`
+      `SELECT id, category, activity_signup_required, activity_signup_deadline, activity_signup_requirements, status FROM posts WHERE id = ?`
     ).get(req.params.id);
     if (!post) return res.status(404).json({ error: '帖子不存在' });
     if (!post.activity_signup_required) return res.status(400).json({ error: '该活动无需报名' });
@@ -33,9 +33,10 @@ module.exports.register = function register(ctx) {
     if (post.activity_signup_deadline && new Date(post.activity_signup_deadline.replace(' ', 'T')) < new Date()) {
       return res.status(400).json({ error: '报名已截止' });
     }
-    await db.prepare(
-      `INSERT INTO activity_signups (post_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING`
-    ).run(post.id, req.user.dbId);
+    let requirements = []; try { requirements = JSON.parse(post.activity_signup_requirements || '[]'); } catch {}
+    const files = Array.isArray(req.body.files) ? req.body.files.filter(v => v && typeof v.url === 'string' && v.url.length < 2048).slice(0, 20) : [];
+    if (files.length < requirements.length) return res.status(400).json({ error: `报名材料不足，请上传：${requirements.slice(files.length).join('、')}` });
+    await db.prepare(`INSERT INTO activity_signups (post_id, user_id, files) VALUES (?, ?, ?) ON CONFLICT (post_id, user_id) DO UPDATE SET files = EXCLUDED.files`).run(post.id, req.user.dbId, JSON.stringify(files));
     const count = (await db.prepare(`SELECT COUNT(*) AS c FROM activity_signups WHERE post_id = ?`).get(post.id)).c;
     res.json({ ok: true, signedUp: true, count });
   });
@@ -1780,6 +1781,7 @@ module.exports.register = function register(ctx) {
     const startAt = String(req.body.startAt || '').trim();
     const signupRequired = req.body.signupRequired === true || req.body.signupRequired === 'true' || req.body.signupRequired === 1;
     const signupDeadline = signupRequired ? String(req.body.signupDeadline || '').trim() : null;
+    const signupRequirements = signupRequired && Array.isArray(req.body.signupRequirements) ? req.body.signupRequirements.map(v => String(v || '').trim()).filter(Boolean).slice(0, 10) : [];
     if (!title) return res.status(400).json({ error: '请填写活动标题' });
     if (title.length > 100) return res.status(400).json({ error: '活动标题不能超过100字' });
     if (!description) return res.status(400).json({ error: '请填写活动介绍' });
@@ -1799,15 +1801,40 @@ module.exports.register = function register(ctx) {
     const result = await db.prepare(
       `INSERT INTO posts
         (user_id, category, content, tags, nickname, images, media, quote_post_id,
-         activity_signup_required, activity_signup_deadline,
+         activity_signup_required, activity_signup_deadline, activity_signup_requirements,
          is_anonymous, status, is_staff, staff_role)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
-    ).run(publisherId, category.name, content, '[]', publisherName, JSON.stringify(image ? [image] : []), '[]', null, signupRequired, signupDeadline, false, 'approved', true, 'super');
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    ).run(publisherId, category.name, content, '[]', publisherName, JSON.stringify(image ? [image] : []), '[]', null, signupRequired, signupDeadline, JSON.stringify(signupRequirements), false, 'approved', true, 'super');
     await logAdminAction(req, 'publish_activity', 'post', result.lastInsertRowid, title, JSON.stringify({
       start_at: startAt, location, image: image || null, signup_required: signupRequired, signup_deadline: signupDeadline,
     }));
     res.json({ ok: true, id: result.lastInsertRowid, category: category.name, status: 'approved' });
   });
+
+
+  router.get('/admin/moderation-settings', superAuth, async (req,res) => {
+    const rows=await db.prepare(`SELECT key,value FROM app_meta WHERE key IN ('force_delete_penalty_enabled','force_delete_penalty_points')`).all();
+    const v=Object.fromEntries(rows.map(r=>[r.key,r.value]));
+    res.json({enabled:v.force_delete_penalty_enabled!=='false',points:Math.max(0,Number(v.force_delete_penalty_points??10)||0)});
+  });
+  router.put('/admin/moderation-settings', superAuth, async (req,res) => {
+    const enabled=req.body.enabled===true; const points=Math.max(0,Math.min(100,Math.floor(Number(req.body.points)||0)));
+    await db.prepare(`INSERT INTO app_meta(key,value) VALUES('force_delete_penalty_enabled',?) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`).run(String(enabled));
+    await db.prepare(`INSERT INTO app_meta(key,value) VALUES('force_delete_penalty_points',?) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`).run(String(points));
+    await logAdminAction(req,'update_moderation_settings','settings','force_delete','',JSON.stringify({enabled,points}));
+    res.json({enabled,points});
+  });
+  router.get('/admin/announcements', superAuth, async (req,res) => res.json(await db.prepare(`SELECT * FROM announcements ORDER BY id DESC LIMIT 100`).all()));
+  router.post('/admin/announcements', superAuth, async (req,res) => {
+    const title=String(req.body.title||'').trim().slice(0,100); const content=String(req.body.content||'').trim().slice(0,3000); const image=req.body.image?String(req.body.image).trim():null;
+    if(!title||!content)return res.status(400).json({error:'公告标题和内容不能为空'});
+    if(image&&!image.startsWith('/uploads/')&&!/^https:\/\//i.test(image))return res.status(400).json({error:'公告图片地址无效'});
+    const r=await db.prepare(`INSERT INTO announcements(title,content,image) VALUES(?,?,?) RETURNING id`).run(title,content,image);
+    await logAdminAction(req,'publish_announcement','announcement',r.lastInsertRowid,title,'');
+    res.json({ok:true,id:r.lastInsertRowid});
+  });
+  router.put('/admin/announcements/:id', superAuth, async (req,res) => { await db.prepare(`UPDATE announcements SET active=? WHERE id=?`).run(req.body.active===true,req.params.id);res.json({ok:true}); });
+  router.delete('/admin/announcements/:id', superAuth, async (req,res) => { await db.prepare(`DELETE FROM announcements WHERE id=?`).run(req.params.id);res.json({ok:true}); });
 
   // ---------- 板块管理（超级管理员） ----------
   router.get('/admin/categories', superAuth, async (req, res) => {
