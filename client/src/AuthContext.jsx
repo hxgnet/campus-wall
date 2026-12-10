@@ -6,23 +6,9 @@ const AuthContext = createContext(null);
 
 const TOKEN_KEY = 'token';
 const USER_KEY = 'user_info';
-const ACCOUNTS_KEY = 'campus_saved_accounts_v1';
-
-function readSavedAccounts() {
-  try { const value = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); return Array.isArray(value) ? value : []; }
-  catch { return []; }
-}
-function persistAccount(token, user) {
-  if (!token || !user?.uid) return readSavedAccounts();
-  const accounts = readSavedAccounts().filter(item => item.uid !== user.uid);
-  accounts.unshift({ uid: user.uid, nickname: user.nickname || '校园墙用户', avatar: user.avatar || '', token, user, savedAt: Date.now() });
-  const next = accounts.slice(0, 8);
-  localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
-  return next;
-}
 const ACCOUNTS_KEY = 'campus-wall:saved-accounts:v1';
 function readSavedAccounts() { try { const v = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } }
-function rememberAccount(token, user) { if (!token || !user?.uid) return; const list = readSavedAccounts().filter(x => String(x.uid) !== String(user.uid)); list.unshift({ uid:user.uid, nickname:user.nickname || user.username || '校园墙用户', username:user.username || '', avatar:user.avatar || '', token, savedAt:Date.now() }); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list.slice(0,10))); }
+function rememberAccount(token, user) { if (!token || !user?.uid) return readSavedAccounts(); const list = readSavedAccounts().filter(x => String(x.uid) !== String(user.uid)); list.unshift({ uid:user.uid, nickname:user.nickname || user.username || '校园墙用户', username:user.username || '', avatar:user.avatar || '', token, savedAt:Date.now() }); const next=list.slice(0,10); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next)); return next; }
 
 // 从本地缓存恢复用户：APP 重启后先立即渲染缓存，不依赖网络，避免「每次进都要重新登录」的观感
 function readCachedUser() {
@@ -37,6 +23,7 @@ function readCachedUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? readCachedUser() : null));
   const [loading, setLoading] = useState(true);
+  const [accounts, setAccounts] = useState(readSavedAccounts);
   const [accounts, setAccounts] = useState(readSavedAccounts);
 
   // 后台静默校验 / 刷新当前用户。
@@ -84,7 +71,7 @@ export function AuthProvider({ children }) {
     const res = await api.login(email, password);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-    rememberAccount(res.token, res.user);
+    setAccounts(rememberAccount(res.token, res.user));
     clearQueryCache();
     setUser(res.user);
     return res.user;
@@ -143,44 +130,11 @@ export function AuthProvider({ children }) {
     localStorage.setItem(TOKEN_KEY, target.token);
     localStorage.setItem(USER_KEY, JSON.stringify({ uid:target.uid, nickname:target.nickname, username:target.username, avatar:target.avatar }));
     clearQueryCache(); setUser({ uid:target.uid, nickname:target.nickname, username:target.username, avatar:target.avatar });
-    try { const fresh = await api.me(); localStorage.setItem(USER_KEY, JSON.stringify(fresh)); rememberAccount(target.token, fresh); setUser(fresh); return fresh; }
-    catch (err) { if (err?.status === 401) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(readSavedAccounts().filter(x => String(x.uid) !== String(uid)))); localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); setUser(null); } throw err; }
+    try { const fresh = await api.me(); localStorage.setItem(USER_KEY, JSON.stringify(fresh)); setAccounts(rememberAccount(target.token, fresh)); setUser(fresh); return fresh; }
+    catch (err) { if (err?.status === 401) { const next=readSavedAccounts().filter(x => String(x.uid) !== String(uid)); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next)); setAccounts(next); localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); setUser(null); } throw err; }
   };
-  const removeSavedAccount = (uid) => localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(readSavedAccounts().filter(x => String(x.uid) !== String(uid))));
+  const removeSavedAccount = (uid) => { const next=readSavedAccounts().filter(x => String(x.uid) !== String(uid)); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next)); setAccounts(next); };
 
-
-  const switchAccount = async (uid) => {
-    const target = readSavedAccounts().find(item => item.uid === uid);
-    if (!target) throw new Error('这个账号未保存在本机');
-    localStorage.setItem(TOKEN_KEY, target.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(target.user));
-    clearQueryCache();
-    setUser(target.user);
-    setAccounts(readSavedAccounts());
-    try {
-      const fresh = await api.me();
-      localStorage.setItem(USER_KEY, JSON.stringify(fresh));
-      setAccounts(persistAccount(target.token, fresh));
-      setUser(fresh);
-      return fresh;
-    } catch (err) {
-      if (err?.status === 401) {
-        const next = readSavedAccounts().filter(item => item.uid !== uid);
-        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
-        setAccounts(next);
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
-        setUser(null);
-      }
-      throw err;
-    }
-  };
-
-  const removeSavedAccount = (uid) => {
-    const next = readSavedAccounts().filter(item => item.uid !== uid);
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
-    setAccounts(next);
-  };
 
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
@@ -205,7 +159,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, registerIdentity, registerLocation, migratePassword, logout, deleteAccount, updateUser, refreshUser, switchAccount, removeSavedAccount, getSavedAccounts: readSavedAccounts, loading }}>
+    <AuthContext.Provider value={{ user, accounts, login, register, registerIdentity, registerLocation, migratePassword, logout, deleteAccount, updateUser, refreshUser, switchAccount, removeSavedAccount, getSavedAccounts: readSavedAccounts, loading }}>
       {children}
     </AuthContext.Provider>
   );
