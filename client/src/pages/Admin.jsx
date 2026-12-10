@@ -143,7 +143,7 @@ export default function Admin() {
     if (tab === 'posts') {
       setLoading(true);
       try {
-        const data = await loadAdminCached(`posts:${filter}:${role}`, setPosts, async () => (await api.getAdminPosts(filter)).posts);
+        await loadAdminCached(`posts:${filter}:${role}`, setPosts, async () => (await api.getAdminPosts(filter)).posts);
       } catch (e) {
         alert(e.message);
         api.adminLogout();
@@ -183,7 +183,7 @@ export default function Admin() {
       try { setChatUsers(await api.getUsers()); } catch (e) { alert(e.message); }
     } else if (tab === 'notify') {
       try {
-        const [items, settings] = await Promise.all([
+        const [, settings] = await Promise.all([
           loadAdminCached(`announcements:${role}`, setAnnouncements, () => api.getAdminAnnouncements()),
           api.getModerationSettings(),
         ]);
@@ -191,7 +191,7 @@ export default function Admin() {
       } catch (e) { alert(e.message); }
     } else if (tab === 'activity') {
       try {
-        const pair = await Promise.all([
+        await Promise.all([
           loadAdminCached(`categories:${role}`, setCategories, () => api.getAdminCategories()),
           loadAdminCached(`activity-posts:${role}`, setActivityPosts, async () => ((await api.getAdminPosts('all')).posts || []).filter((p) => p.category === '活动').slice(0, 20)),
         ]);
