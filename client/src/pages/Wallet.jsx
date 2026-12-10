@@ -183,7 +183,6 @@ export default function Wallet() {
         const codes = await detector.detect(bitmap);
         const raw = String(codes?.[0]?.rawValue || '').trim();
         if (!acceptPaymentQr(raw)) throw new Error('未识别到有效的校园墙鹏币收款码');
-3wWdh5SuEKJ7uYKVkeY9fbSmOEPUpgDZeBmLl+TT9MMwdmlO1/NyZeQL8QmintTt9zTRni3gAAAA';
   const saveReceiveQr = async () => {
     try { const qrCanvas=receiveQrRef.current?.querySelector?.('canvas'); if(!qrCanvas){alert('收款码还未准备好，请稍后重试');return;} setReceiveQrImage(await drawQrWithCornerLogo(qrCanvas)); }
     catch(error){alert(error.message||'收款码图片生成失败');}
