@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
+import { PAYMENT_CORNER_MARK, drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -608,8 +608,9 @@ export default function Profile() {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">分享个人主页</div>
             <div className="modal-sub">扫描二维码即可打开该用户的校园墙主页</div>
-            <div ref={profileQrRef} style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
+            <div ref={profileQrRef} style={{ position: 'relative', display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
               <QRCodeCanvas value={profileUrl} size={240} level="H" includeMargin />
+              <img src={PAYMENT_CORNER_MARK} alt="" style={{ position: 'absolute', width: 16, height: 16, right: 10, bottom: 10, objectFit: 'cover' }} />
             </div>
             <div style={{ margin: '10px 0', padding: 10, borderRadius: 8, background: 'var(--bg-secondary)', fontSize: 12, wordBreak: 'break-all' }}>{profileUrl}</div>
             <button type="button" className="btn btn-primary btn-block" onClick={copyProfileUrl}>复制主页网址</button>
