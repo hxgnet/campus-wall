@@ -57,6 +57,8 @@ export default function Admin() {
   const [activityBusy, setActivityBusy] = useState(false);
   const [activityImage, setActivityImage] = useState('');
   const [activityPosts, setActivityPosts] = useState([]);
+  const [activitySignups, setActivitySignups] = useState(null);
+  const [activitySignupsTitle, setActivitySignupsTitle] = useState('');
   // 申请处理
   const [applications, setApplications] = useState([]);
   const [appFilter, setAppFilter] = useState('pending');
@@ -1259,6 +1261,7 @@ export default function Admin() {
                     <span className={'status-badge status-' + (p.status === 'approved' ? 'approved' : p.status === 'rejected' ? 'rejected' : 'pending')}>{p.status === 'approved' ? '已发布' : p.status === 'rejected' ? '已拒绝' : '待审核'}</span>
                   </div>
                   <div className="post-time">编号 #{p.id} · {p.created_at} · 报名{p.activity_signup_required ? '已开启' : '未开启'}</div>
+                  {p.activity_signup_required && <button type="button" className="btn btn-secondary" style={{marginTop:6}} onClick={async()=>{try{setActivitySignups(await api.getActivitySignups(p.id));setActivitySignupsTitle(String(p.content||'活动').split('\n')[0]);}catch(e){alert(e.message);}}}>查看报名材料</button>}
                 </div>
               ))}
             </div>
@@ -1689,6 +1692,7 @@ export default function Admin() {
       </div>
       {modalImg && <div className="image-modal" onClick={() => setModalImg(null)}><img src={modalImg} alt="" /></div>}
 
+      {activitySignups && <Portal><div className="modal-overlay" onClick={()=>setActivitySignups(null)}><div className="modal-box" style={{maxHeight:'85vh',overflowY:'auto'}} onClick={e=>e.stopPropagation()}><div className="admin-detail-head"><h3>{activitySignupsTitle} · 报名材料</h3><button className="btn btn-secondary" onClick={()=>setActivitySignups(null)}>关闭</button></div>{activitySignups.length===0?<p>暂无报名用户</p>:activitySignups.map(row=><div key={row.id} style={{padding:'10px 0',borderBottom:'1px solid var(--border)'}}><strong>{row.nickname||row.username||row.uid}（{row.uid}）</strong><div className="post-time">{row.created_at}</div>{(row.files||[]).map((file,i)=><div key={i}><a href={file.url} target="_blank" rel="noreferrer">{file.name||'报名材料 '+(i+1)}</a></div>)}</div>)}</div></div></Portal>}
       {voucher && (
         <Portal><div className="modal-overlay" onClick={() => setVoucher(null)}>
           <div className="modal-box" style={{ maxHeight: '86vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
