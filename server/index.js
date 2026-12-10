@@ -1942,10 +1942,12 @@ app.delete('/api/admin/posts/:id', superAuth, async (req, res) => {
     await notify(post.user_id, 'system', 'system', null,
       `你的帖子已被删除，理由：${reason || '违反社区规范'}（原帖内容：${(post.content || '') .slice(0, 40)}）`);
   };
-  const settings = await db.prepare(`SELECT key,value FROM app_meta WHERE key IN ('force_delete_penalty_enabled','force_delete_penalty_points')`).all();
-  const setting = Object.fromEntries(settings.map(r=>[r.key,r.value]));
-  const penaltyEnabled = setting.force_delete_penalty_enabled !== 'false';
-  const penaltyPoints = Math.max(0,Number(setting.force_delete_penalty_points ?? 10)||0);
+  const rawPenaltyPoints = req.body && req.body.penaltyPoints;
+  const penaltyPoints = Number(rawPenaltyPoints);
+  if (!Number.isInteger(penaltyPoints) || penaltyPoints < 0 || penaltyPoints > 100) {
+    return res.status(400).json({ error: '信誉分扣除数量必须是 0–100 的整数' });
+  }
+  const penaltyEnabled = penaltyPoints > 0;
   if (post.user_id) {
     const penalty = penaltyEnabled && penaltyPoints > 0 ? await penalizeAndMaybeBan(post.user_id, penaltyPoints) : null;
     await logAlert(`超级管理员删除帖子 #${post.id}（分类：${post.category}，作者：${authorName}）`);
@@ -1957,7 +1959,7 @@ app.delete('/api/admin/posts/:id', superAuth, async (req, res) => {
     });
     await notifyAuthor();
     await logAdminAction(req, 'delete_post', 'post', post.id, reason, (post.content || '').slice(0, 60));
-    return res.json({ ok: true, message: '帖子及关联数据已删除', reputation: penalty ? penalty.reputation : null, penalty_enabled: penaltyEnabled, penalty_points: penaltyEnabled ? penaltyPoints : 0 });
+    return res.json({ ok: true, message: '帖子及关联数据已删除', reputation: penalty ? penalty.reputation : null, penalty_enabled: penaltyEnabled, penalty_points: penaltyPoints });
   }
   await db.transaction(async (tx) => {
     await tx.prepare(`DELETE FROM reports WHERE post_id = ? OR comment_id IN (SELECT id FROM comments WHERE post_id = ?)`).run(req.params.id, req.params.id);
