@@ -40,21 +40,26 @@ export function drawQrWithCornerLogo(sourceCanvas, outputSize = 720) {
 export function downloadPngBase64(dataUrl, filename) {
   if (!String(dataUrl || '').startsWith('data:image/png;base64,')) throw new Error('图片不是有效的 PNG 数据');
   const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (!signature.every((value, index) => bytes[index] === value)) throw new Error('PNG 文件签名校验失败');
-  const blob = new Blob([bytes], { type: 'image/png' });
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = objectUrl;
-  link.download = filename.toLowerCase().endsWith('.png') ? filename : filename + '.png';
-  link.type = 'image/png';
-  link.style.position = 'fixed';
-  link.style.left = '-10000px';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // 给 Android WebView 足够时间接管下载，避免过早释放 Blob URL。
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  if (!signature.every((value, index) => binary.charCodeAt(index) === value)) throw new Error('PNG 文件签名校验失败');
+  const safeName = String(filename || 'pengshan-qr.png').replace(/[\\/\r\n"]/g, '_').replace(/\.png$/i, '') + '.png';
+  // 不再下载 blob: URL（Android WebView 经常因此丢失文件名），改为同源 POST，
+  // 由 Worker 返回带 Content-Disposition 的真实 image/png 附件响应。
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = `${import.meta.env.VITE_API_BASE || '/api'}/media/download-png`;
+  form.target = '_self';
+  form.style.display = 'none';
+  const dataInput = document.createElement('input');
+  dataInput.type = 'hidden';
+  dataInput.name = 'data';
+  dataInput.value = dataUrl;
+  const nameInput = document.createElement('input');
+  nameInput.type = 'hidden';
+  nameInput.name = 'filename';
+  nameInput.value = safeName;
+  form.append(dataInput, nameInput);
+  document.body.appendChild(form);
+  form.submit();
+  window.setTimeout(() => form.remove(), 30000);
 }
