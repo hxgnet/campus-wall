@@ -5,6 +5,39 @@ import Portal from '../components/Portal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
 
+const ADMIN_CACHE_PREFIX = 'campus_admin_cache_v1:';
+const ADMIN_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+function readAdminCache(key) {
+  try {
+    const raw = localStorage.getItem(ADMIN_CACHE_PREFIX + key);
+    if (!raw) return null;
+    const item = JSON.parse(raw);
+    if (!item || Date.now() - item.savedAt > ADMIN_CACHE_MAX_AGE) {
+      localStorage.removeItem(ADMIN_CACHE_PREFIX + key);
+      return null;
+    }
+    return item.value;
+  } catch { return null; }
+}
+function writeAdminCache(key, value) {
+  try {
+    localStorage.setItem(ADMIN_CACHE_PREFIX + key, JSON.stringify({ savedAt: Date.now(), value }));
+  } catch {}
+}
+async function loadAdminCached(key, setter, loader) {
+  const cached = readAdminCache(key);
+  if (cached !== null) setter(cached);
+  const fresh = await loader();
+  setter(fresh);
+  writeAdminCache(key, fresh);
+  return fresh;
+}
+function clearAdminCache() {
+  try {
+    Object.keys(localStorage).filter((key) => key.startsWith(ADMIN_CACHE_PREFIX)).forEach((key) => localStorage.removeItem(key));
+  } catch {}
+}
+
 export default function Admin() {
   const [loggedIn, setLoggedIn] = useState(api.isAdmin());
   const [role, setRole] = useState(sessionStorage.getItem('admin_role') || '');
@@ -110,8 +143,7 @@ export default function Admin() {
     if (tab === 'posts') {
       setLoading(true);
       try {
-        const data = await api.getAdminPosts(filter);
-        setPosts(data.posts);
+        const data = await loadAdminCached(`posts:${filter}:${role}`, setPosts, async () => (await api.getAdminPosts(filter)).posts);
       } catch (e) {
         alert(e.message);
         api.adminLogout();
@@ -120,7 +152,7 @@ export default function Admin() {
     } else if (tab === 'reports') {
       try { setReports(await api.getReports(reportStatus)); } catch (e) { alert(e.message); }
     } else if (tab === 'categories') {
-      try { setCategories(await api.getAdminCategories()); } catch (e) { alert(e.message); }
+      try { await loadAdminCached(`categories:${role}`, setCategories, () => api.getAdminCategories()); } catch (e) { alert(e.message); }
     } else if (tab === 'logs') {
       try { setLogs(await api.getAdminLogs()); } catch (e) { alert(e.message); }
     } else if (tab === 'deletion') {
@@ -150,12 +182,19 @@ export default function Admin() {
     } else if (tab === 'chatlogs') {
       try { setChatUsers(await api.getUsers()); } catch (e) { alert(e.message); }
     } else if (tab === 'notify') {
-      try { const [items, settings] = await Promise.all([api.getAdminAnnouncements(), api.getModerationSettings()]); setAnnouncements(items); setModerationSettings(settings); } catch (e) { alert(e.message); }
+      try {
+        const [items, settings] = await Promise.all([
+          loadAdminCached(`announcements:${role}`, setAnnouncements, () => api.getAdminAnnouncements()),
+          api.getModerationSettings(),
+        ]);
+        setModerationSettings(settings);
+      } catch (e) { alert(e.message); }
     } else if (tab === 'activity') {
       try {
-        const pair = await Promise.all([api.getAdminCategories(), api.getAdminPosts('all')]);
-        setCategories(pair[0]);
-        setActivityPosts((pair[1].posts || []).filter((p) => p.category === '活动').slice(0, 20));
+        const pair = await Promise.all([
+          loadAdminCached(`categories:${role}`, setCategories, () => api.getAdminCategories()),
+          loadAdminCached(`activity-posts:${role}`, setActivityPosts, async () => ((await api.getAdminPosts('all')).posts || []).filter((p) => p.category === '活动').slice(0, 20)),
+        ]);
       } catch (e) { alert(e.message); }
     }
   };
@@ -174,7 +213,7 @@ export default function Admin() {
   useEffect(() => {
     if (loggedIn) {
       load();
-      api.getAdminStats().then(setStats).catch(() => {});
+      loadAdminCached(`stats:${role}`, setStats, () => api.getAdminStats()).catch(() => {});
     }
   }, [loggedIn, filter, tab, appFilter, reportStatus, delFilter, stickerFilter, withdrawFilter]);
 
@@ -194,7 +233,7 @@ export default function Admin() {
     }
   };
 
-  const logout = () => { api.adminLogout(); setLoggedIn(false); setPassword(''); setRole(''); setTab('posts'); };
+  const logout = () => { api.adminLogout(); clearAdminCache(); setLoggedIn(false); setPassword(''); setRole(''); setTab('posts'); };
 
   useEffect(() => {
     if (loggedIn) api.getAdminCategories().then(setCategories).catch(() => {});
