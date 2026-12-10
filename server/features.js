@@ -298,7 +298,10 @@ module.exports.register = function register(ctx) {
             `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
           ).run(price, req.user.dbId, price);
           if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
-          await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(price, pack.user_id);
+          const platformFee = Math.max(1, Math.ceil(price * 0.10));
+          const sellerIncome = price - platformFee;
+          await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(sellerIncome, pack.user_id);
+          await tx.prepare(`INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?) ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`).run(String(platformFee));
           await tx.prepare(
             `INSERT INTO sticker_purchases (pack_id, user_id, price) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`
           ).run(pack.id, req.user.dbId, price);
@@ -311,7 +314,8 @@ module.exports.register = function register(ctx) {
           await tx.prepare(
             `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
              VALUES (?, ?, ?, 'sticker_income', ?, ?)`
-          ).run(pack.author_uid, price, authorBalance, `表情包《${pack.name}》被下载`, req.user.uid);
+          ).run(pack.author_uid, sellerIncome, authorBalance, `表情包《${pack.name}》售出，平台手续费 ${platformFee} 鹏币`, req.user.uid);
+          await tx.prepare(`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid) VALUES ('PLATFORM', ?, ?, 'marketplace_tax', ?, ?)`).run(platformFee, platformFee, `商品《${pack.name}》平台手续费`, req.user.uid);
         });
         existing = true;
         await notify(pack.user_id, 'system', req.user.uid, null,
@@ -547,6 +551,7 @@ module.exports.register = function register(ctx) {
   });
   router.get('/coins', auth, async (req, res) => {
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
+    const tax = await db.prepare(`SELECT COALESCE(value, '0') AS amount FROM app_meta WHERE key = 'marketplace_tax_coins'`).get();
     const logs = await db.prepare(
       `SELECT l.*,
               (SELECT nickname FROM users WHERE uid = l.peer_uid) AS peer_nickname
@@ -602,14 +607,14 @@ module.exports.register = function register(ctx) {
   });
 
   // ---------- 鹏币提现（200 鹏币 = 1 元，人工打款） ----------
-  const WITHDRAW_RATE = 200;
+  const WITHDRAW_RATE = 100;
 
   router.post('/coins/withdraw', auth, async (req, res) => {
     const coins = Number(req.body.amount);
     const account = String(req.body.account || '').trim();
     const realName = String(req.body.realName || '').trim().slice(0, 20);
-    if (!Number.isInteger(coins) || coins < 200) return res.status(400).json({ error: '最低提现 200 鹏币' });
-    if (coins % WITHDRAW_RATE !== 0) return res.status(400).json({ error: '提现金额需为 200 的整数倍' });
+    if (!Number.isInteger(coins) || coins < 100) return res.status(400).json({ error: '最低提现 100 鹏币' });
+    
     if (coins > 1000000) return res.status(400).json({ error: '单笔最高提现 1000000 鹏币' });
     if (!/^[A-Za-z0-9_-]{4,40}$/.test(account) && !/^1\d{10}$/.test(account)) {
       return res.status(400).json({ error: '请填写正确的微信号或手机号' });
@@ -632,7 +637,10 @@ module.exports.register = function register(ctx) {
     const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
     const orderNo = `WD${stamp}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const verifyCode = crypto.randomBytes(4).toString('hex').toUpperCase().replace(/(.{4})(.{4})/, '$1-$2');
-    const amountCny = (coins / WITHDRAW_RATE).toFixed(2);
+    const grossCents = Math.round((coins / WITHDRAW_RATE) * 100);
+    const feeCents = Math.max(1, Math.ceil(grossCents * 0.01));
+    const amountCny = ((grossCents - feeCents) / 100).toFixed(2);
+    const feeCny = (feeCents / 100).toFixed(2);
 
     let balance = 0;
     try {
@@ -642,14 +650,14 @@ module.exports.register = function register(ctx) {
         ).run(coins, req.user.dbId, coins);
         if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
         await tx.prepare(
-          `INSERT INTO coin_withdrawals (user_id, uid, order_no, verify_code, coins, amount_cny, account, real_name, email)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).run(req.user.dbId, req.user.uid, orderNo, verifyCode, coins, amountCny, account, realName, boundEmail);
+          `INSERT INTO coin_withdrawals (user_id, uid, order_no, verify_code, coins, amount_cny, fee_cny, account, real_name, email)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(req.user.dbId, req.user.uid, orderNo, verifyCode, coins, amountCny, feeCny, account, realName, boundEmail);
         balance = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
            VALUES (?, ?, ?, 'withdraw', ?)`
-        ).run(req.user.uid, -coins, Number(balance), `提现 ${coins} 鹏币（${amountCny} 元），单号 ${orderNo}`);
+        ).run(req.user.uid, -coins, Number(balance), `提现 ${coins} 鹏币，到账 ¥${amountCny}，手续费 ¥${feeCny}，单号 ${orderNo}`);
       });
     } catch (e) {
       if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足' });
@@ -657,12 +665,12 @@ module.exports.register = function register(ctx) {
     }
 
     await notify(req.user.dbId, 'system', 'system', null,
-      `提现申请已提交：${coins} 鹏币（¥${amountCny}），单号 ${orderNo}，预计 4 个工作日内处理`).catch(() => {});
+      `提现申请已提交：${coins} 鹏币，到账 ¥${amountCny}（手续费 ¥${feeCny}），单号 ${orderNo}，预计 4 个工作日内处理`).catch(() => {});
     res.json({
       ok: true,
       coins: Number(balance),
       withdrawal: {
-        order_no: orderNo, verify_code: verifyCode, coins, amount_cny: amountCny,
+        order_no: orderNo, verify_code: verifyCode, coins, amount_cny: amountCny, fee_cny: feeCny,
         account, real_name: realName, email: boundEmail, status: 'pending',
       },
     });
@@ -789,6 +797,7 @@ module.exports.register = function register(ctx) {
       holders: Number(agg.holders || 0),
       total_in: Number(flow.total_in || 0),
       total_out: Number(flow.total_out || 0),
+      marketplace_tax_coins: Number(tax?.amount || 0),
       logs,
       top,
     });
