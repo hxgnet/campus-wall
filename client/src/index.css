@@ -4052,3 +4052,34 @@ body.dark .weekly-checkin-day.pending .weekly-checkin-day-state { color: #c1ced9
   pointer-events: none;
   will-change: transform;
 }
+
+
+/* 首页公告：横向循环播放 */
+.announcement-marquee {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  min-width: 0;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  cursor: pointer;
+}
+.announcement-marquee strong { flex: 0 0 auto; color: var(--primary); white-space: nowrap; }
+.announcement-marquee span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+  animation: announcementTicker 18s linear infinite;
+}
+@keyframes announcementTicker {
+  0% { transform: translateX(70%); }
+  100% { transform: translateX(-100%); }
+}
+.announcement-popup { width: min(92vw, 520px); max-height: 82vh; overflow-y: auto; }
+.announcement-popup p { line-height: 1.7; overflow-wrap: anywhere; }
