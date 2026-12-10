@@ -25,12 +25,14 @@ const formatBytes = (bytes) => {
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
   const { dark, toggle, motion, toggleMotion } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
   const [cacheInfo, setCacheInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
+  const [savedAccounts, setSavedAccounts] = useState(() => getSavedAccounts());
+  const [switchingUid, setSwitchingUid] = useState('');
 
   const refreshCache = async () => {
     setCacheInfo(await getLocalCacheInfo());
@@ -58,6 +60,18 @@ export default function Settings() {
     await refreshCache();
     setBusy(false);
   };
+  const changeAccount = async (uid) => {
+    if (String(uid) === String(user?.uid)) return;
+    setSwitchingUid(String(uid));
+    try { await switchAccount(uid); setSavedAccounts(getSavedAccounts()); navigate('/'); }
+    catch (err) { alert(err.message || '切换账号失败'); setSavedAccounts(getSavedAccounts()); }
+    finally { setSwitchingUid(''); }
+  };
+  const forgetAccount = async (uid) => {
+    const ok = await appConfirm('仅从本设备快捷列表移除此账号，不会注销账号或删除服务器数据。', { okText: '移除' });
+    if (!ok) return; removeSavedAccount(uid); setSavedAccounts(getSavedAccounts());
+  };
+
   const signOut = async () => {
     const ok = await appConfirm('退出当前账号？本地缓存会保留在此设备，之后可在设置中清理。', { okText: '退出登录' });
     if (!ok) return;
@@ -108,6 +122,22 @@ export default function Settings() {
             <p className="settings-row-desc" style={{ margin: '0 0 10px' }}>开启后，应用会在空闲时后台预取内容并保存到本机。关闭只会停止后续主动缓存，不会自动删除已有缓存。实际占用受系统存储配额限制，浏览器或系统也可能回收部分缓存。</p>
             <button type="button" className="btn btn-danger" style={{ width: '100%' }} disabled={busy} onClick={clearAll}>{busy ? '正在清理…' : '清理全部本地缓存'}</button>
             <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 8 }} onClick={refreshCache}>↻ 刷新缓存占用</button>
+          </div>
+        </div>
+
+        <div className="settings-section">
+          <div className="settings-section-title">快捷切换账号</div>
+          <div style={{ padding: '12px 15px' }}>
+            <div className="settings-row-desc" style={{ marginBottom: 10 }}>最多保存 10 个已登录账号。点击即可切换，首次使用其他账号请先登录一次。</div>
+            {savedAccounts.length ? savedAccounts.map((account) => (
+              <div key={account.uid} className="settings-row">
+                <img src={account.avatar || '/favicon.ico'} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                <span className="settings-row-main"><span className="settings-row-title">{account.nickname || account.username || '校园墙用户'}{String(account.uid) === String(user?.uid) ? '（当前）' : ''}</span><span className="settings-row-desc">UID：{account.uid}</span></span>
+                {String(account.uid) !== String(user?.uid) && <><button type="button" className="reply-link" disabled={!!switchingUid} onClick={() => changeAccount(account.uid)}>{switchingUid === String(account.uid) ? '切换中…' : '切换'}</button><button type="button" className="reply-link settings-danger" disabled={!!switchingUid} onClick={() => forgetAccount(account.uid)}>移除</button></>}
+              </div>
+            )) : <div className="settings-row-desc">暂未保存账号。登录后会自动加入快捷列表。</div>}
+            <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 10 }} onClick={() => navigate('/login')}>＋ 登录 / 添加其他账号</button>
+            <p className="settings-row-desc" style={{ margin: '10px 0 0' }}>快捷切换会在本设备保存登录令牌，不保存密码。请勿在他人共用的设备上启用；移除账号只清除本机快捷入口。</p>
           </div>
         </div>
 
