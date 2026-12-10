@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
+import { QRCodeCanvas } from 'qrcode.react';
+import { drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
@@ -238,28 +239,13 @@ export default function Profile() {
     }
   };
 
-  const saveProfileQr = () => {
-    try {
-      const svg = profileQrRef.current?.querySelector?.('svg');
-      if (!svg) { alert('二维码还未准备好，请稍后重试'); return; }
-      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
-      const objectUrl = URL.createObjectURL(blob);
-      const image = new Image();
-      image.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 720; canvas.height = 720;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) throw new Error('无法生成二维码图片');
-          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 720, 720);
-          ctx.drawImage(image, 0, 0, 720, 720);
-          setProfileQrImage(canvas.toDataURL('image/png'));
-        } catch (e) { alert(e.message || '二维码生成失败'); }
-        finally { URL.revokeObjectURL(objectUrl); }
-      };
-      image.onerror = () => { URL.revokeObjectURL(objectUrl); alert('二维码生成失败，请重试'); };
-      image.src = objectUrl;
-    } catch (e) { alert(e.message || '二维码生成失败'); }
+  const saveProfileQr = async () => {
+    try { const qrCanvas=profileQrRef.current?.querySelector?.('canvas'); if(!qrCanvas){alert('二维码还未准备好，请稍后重试');return;} setProfileQrImage(await drawQrWithCornerLogo(qrCanvas)); }
+    catch(error){alert(error.message||'主页二维码生成失败');}
+  };
+  const downloadProfileQr = () => {
+    if(!profileQrImage){alert('请先生成二维码图片');return;}
+    try{downloadPngBase64(profileQrImage,`pengshan-profile-${id}.png`);}catch(error){alert('保存主页二维码失败：'+(error.message||'请重试'));}
   };
 
   const copyProfileUrl = async () => {
@@ -623,7 +609,7 @@ export default function Profile() {
             <div className="modal-title">分享个人主页</div>
             <div className="modal-sub">扫描二维码即可打开该用户的校园墙主页</div>
             <div ref={profileQrRef} style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <QRCodeSVG value={profileUrl} size={240} level="H" includeMargin />
+              <QRCodeCanvas value={profileUrl} size={240} level="H" includeMargin />
             </div>
             <div style={{ margin: '10px 0', padding: 10, borderRadius: 8, background: 'var(--bg-secondary)', fontSize: 12, wordBreak: 'break-all' }}>{profileUrl}</div>
             <button type="button" className="btn btn-primary btn-block" onClick={copyProfileUrl}>复制主页网址</button>
@@ -638,7 +624,7 @@ export default function Profile() {
             <div className="modal-title">保存主页二维码</div>
             <div className="modal-sub">二维码已生成，可直接下载 PNG 保存到手机</div>
             <img src={profileQrImage} alt="个人主页二维码" style={{ display: 'block', width: '100%', maxWidth: 320, margin: '0 auto', background: '#fff', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
-            <a className="btn btn-primary btn-block" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginTop: 12 }} href={profileQrImage} download={`pengshan-profile-${id}.png`}>⬇ 下载二维码 PNG</a>
+            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={downloadProfileQr}>⬇ 下载二维码 PNG</button>
             <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setProfileQrImage('')}>完成</button>
           </div>
         </div></Portal>
