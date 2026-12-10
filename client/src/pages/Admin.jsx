@@ -31,6 +31,10 @@ export default function Admin() {
   const [userDetail, setUserDetail] = useState(null);
   const [userDetailLoading, setUserDetailLoading] = useState(false);
   const [notifyContent, setNotifyContent] = useState('');
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [announcements, setAnnouncements] = useState([]);
+  const [moderationSettings, setModerationSettings] = useState({ enabled: true, points: 10 });
+  const [moderationSaving, setModerationSaving] = useState(false);
   const [notifyAll, setNotifyAll] = useState(true);
   const [notifyUids, setNotifyUids] = useState('');
   const [notifyResult, setNotifyResult] = useState('');
@@ -49,7 +53,7 @@ export default function Admin() {
   const [chatPeerMessages, setChatPeerMessages] = useState([]);
   const [chatPeerLoading, setChatPeerLoading] = useState(false);
   // 超管活动发布
-  const [activityForm, setActivityForm] = useState({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '' });
+  const [activityForm, setActivityForm] = useState({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '', signupRequirementsText: '' });
   const [activityBusy, setActivityBusy] = useState(false);
   const [activityImage, setActivityImage] = useState('');
   const [activityPosts, setActivityPosts] = useState([]);
@@ -143,6 +147,8 @@ export default function Admin() {
       try { setAdminGroups(await api.adminGetGroups(groupSearch)); } catch (e) { alert(e.message); }
     } else if (tab === 'chatlogs') {
       try { setChatUsers(await api.getUsers()); } catch (e) { alert(e.message); }
+    } else if (tab === 'notify') {
+      try { const [items, settings] = await Promise.all([api.getAdminAnnouncements(), api.getModerationSettings()]); setAnnouncements(items); setModerationSettings(settings); } catch (e) { alert(e.message); }
     } else if (tab === 'activity') {
       try {
         const pair = await Promise.all([api.getAdminCategories(), api.getAdminPosts('all')]);
@@ -283,7 +289,7 @@ export default function Admin() {
   };
 
   const forceDelete = async (id) => {
-    if (!await appConfirm('确定强制删除该帖子？此操作不可恢复，将同时清理图片、评论、点赞、收藏、举报与相关通知，并扣除作者 10 点信誉分。')) return;
+    if (!await appConfirm(`确定强制删除该帖子？此操作不可恢复。当前规则：${moderationSettings.enabled ? `扣除 ${moderationSettings.points} 点信誉分` : '不扣信誉分'}。`)) return;
     const input = await appPrompt('请填写删除理由（用户会在通知中看到）', '违反社区规范');
     if (input === null) return;
     const reason = input.trim() || '违反社区规范';
@@ -545,9 +551,10 @@ export default function Admin() {
     if (activityForm.signupRequired && !activityForm.signupDeadline) { alert('开启报名后，请设置报名截止时间'); return; }
     setActivityBusy(true);
     try {
-      const result = await api.createAdminActivity({ ...activityForm, image: activityImage || null });
+      const signupRequirements = activityForm.signupRequirementsText.split(/[，,\n]/).map(v => v.trim()).filter(Boolean);
+      const result = await api.createAdminActivity({ ...activityForm, signupRequirements, image: activityImage || null });
       alert('活动已发布，活动编号：' + result.id);
-      setActivityForm({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '' });
+      setActivityForm({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '', signupRequirementsText: '' });
       setActivityImage('');
       const data = await api.getAdminPosts('all');
       setActivityPosts((data.posts || []).filter((p) => p.category === '活动').slice(0, 20));
@@ -564,26 +571,23 @@ export default function Admin() {
 
   const sendNotify = async (e) => {
     e.preventDefault();
-    if (!notifyContent.trim()) { alert('请输入通知内容'); return; }
-    const uids = notifyUids.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
-    if (!notifyAll && uids.length === 0) { alert('请输入接收用户 uid'); return; }
+    if (!announcementTitle.trim() || !notifyContent.trim()) { alert('请填写公告标题和内容'); return; }
     setNotifySending(true);
     try {
-      const payload = {
-        content: notifyContent.trim(),
-        image: notifyImage || null,
-        badgeText: notifyBadge.trim() || null,
-        badgeColor: notifyBadgeColor || null,
-        ...(notifyAll ? { all: true } : { all: false, uids }),
-      };
-      const r = await api.notifyUsers(payload);
-      setNotifyResult(`已发送给 ${r.sent} 位用户`);
+      await api.createAnnouncement({ title: announcementTitle.trim(), content: notifyContent.trim(), image: notifyImage || null });
+      setNotifyResult('公告已发布，首页将循环展示，并在用户首次看到时弹窗一次。');
+      setAnnouncementTitle('');
       setNotifyContent('');
       setNotifyImage('');
-      setNotifyBadge('');
-      if (!notifyAll) setNotifyUids('');
+      setAnnouncements(await api.getAdminAnnouncements());
     } catch (err) { alert(err.message); }
     finally { setNotifySending(false); }
+  };
+  const saveModerationSettings = async () => {
+    setModerationSaving(true);
+    try { setModerationSettings(await api.saveModerationSettings(moderationSettings)); alert('强制删帖扣分规则已保存'); }
+    catch (e) { alert(e.message); }
+    finally { setModerationSaving(false); }
   };
 
   const handleReport = async (id, status) => {
@@ -1236,10 +1240,10 @@ export default function Admin() {
                 <span>开启在线报名</span>
               </label>
               {activityForm.signupRequired && (
-                <div className="form-group">
-                  <label className="form-label">报名截止时间</label>
-                  <input className="form-input" type="datetime-local" value={activityForm.signupDeadline} onChange={(e) => setActivityForm({ ...activityForm, signupDeadline: e.target.value })} />
-                </div>
+                <>
+                  <div className="form-group"><label className="form-label">报名截止时间</label><input className="form-input" type="datetime-local" value={activityForm.signupDeadline} onChange={(e) => setActivityForm({ ...activityForm, signupDeadline: e.target.value })} /></div>
+                  <div className="form-group"><label className="form-label">报名必须上传的材料（每行一项，可选）</label><textarea className="form-textarea" rows={3} placeholder="例如：学生证照片\n报名申请表\n家长同意书" value={activityForm.signupRequirementsText} onChange={e=>setActivityForm({...activityForm,signupRequirementsText:e.target.value})}/></div>
+                </>
               )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                 <span className="post-time">发布板块：🎉 活动 · {categories.some((c) => c.name === '活动' && c.is_activity) ? '已启用' : '请先在板块管理中启用活动板块'}</span>
@@ -1658,13 +1662,15 @@ export default function Admin() {
         )}
 
         {isSuper && tab === 'notify' && (
+          <>
           <form className="admin-post" onSubmit={sendNotify}>
-            <h3 style={{ fontSize: 15, marginBottom: 10 }}>📢 发送通知</h3>
+            <h3 style={{ fontSize: 15, marginBottom: 10 }}>📢 发布首页公告</h3>
+            <div className="form-group"><input className="form-input" maxLength={100} placeholder="公告标题" value={announcementTitle} onChange={(e) => setAnnouncementTitle(e.target.value)} /></div>
             <div className="form-group">
-              <textarea className="form-textarea" placeholder="输入通知内容..." value={notifyContent} onChange={(e) => setNotifyContent(e.target.value)} />
+              <textarea className="form-textarea" placeholder="输入公告内容，将在首页循环展示..." value={notifyContent} onChange={(e) => setNotifyContent(e.target.value)} />
             </div>
             <div className="form-group">
-              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>通知图片（可选，展示在通知卡片中）</label>
+              <label style={{ fontSize: 12, color: 'var(--text-light)', display: 'block', marginBottom: 4 }}>公告图片（可选）</label>
               <input type="file" accept="image/*" onChange={onNotifyImage} />
               {notifyImage && (
                 <div style={{ marginTop: 8, position: 'relative', display: 'inline-block' }}>
@@ -1673,28 +1679,12 @@ export default function Admin() {
                 </div>
               )}
             </div>
-            <div className="form-group" style={{ display: 'grid', gridTemplateColumns: '1fr 120px', gap: 10 }}>
-              <input className="form-input" placeholder="大标签文字（如：紧急通知）" value={notifyBadge} onChange={(e) => setNotifyBadge(e.target.value)} />
-              <input className="form-input" type="color" value={notifyBadgeColor} onChange={(e) => setNotifyBadgeColor(e.target.value)} style={{ padding: 2, height: 42 }} />
-            </div>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 10, fontSize: 14 }}>
-              <label className="anon-toggle">
-                <input type="radio" checked={notifyAll} onChange={() => setNotifyAll(true)} />
-                <span>全部用户</span>
-              </label>
-              <label className="anon-toggle">
-                <input type="radio" checked={!notifyAll} onChange={() => setNotifyAll(false)} />
-                <span>指定用户</span>
-              </label>
-            </div>
-            {!notifyAll && (
-              <div className="form-group">
-                <input className="form-input" placeholder="输入 uid，逗号或空格分隔" value={notifyUids} onChange={(e) => setNotifyUids(e.target.value)} />
-              </div>
-            )}
-            <button type="submit" className="btn btn-primary" disabled={notifySending}>{notifySending ? '发送中...' : '发送'}</button>
+            <button type="submit" className="btn btn-primary" disabled={notifySending}>{notifySending ? '发布中...' : '发布公告'}</button>
             {notifyResult && <p className="anon-hint" style={{ color: 'var(--success)' }}>{notifyResult}</p>}
           </form>
+          <div className="admin-post"><h3>历史公告</h3>{announcements.map(item => <div key={item.id} style={{padding:'10px 0',borderBottom:'1px solid var(--border)'}}><strong>{item.title}</strong><p>{item.content}</p><small>{item.active ? '展示中' : '已停用'} · {item.created_at}</small><div className="admin-actions"><button className="btn-secondary" onClick={async()=>{await api.toggleAnnouncement(item.id,!item.active);setAnnouncements(await api.getAdminAnnouncements());}}>{item.active?'停用':'重新启用'}</button><button className="btn-danger" onClick={async()=>{if(await appConfirm('确定删除该公告？')){await api.deleteAnnouncement(item.id);setAnnouncements(await api.getAdminAnnouncements());}}}>删除</button></div></div>)}</div>
+          <div className="admin-post"><h3>强制删帖信誉扣分规则</h3><label className="anon-toggle"><input type="checkbox" checked={moderationSettings.enabled} onChange={e=>setModerationSettings(v=>({...v,enabled:e.target.checked}))}/><span>强制删帖时扣除信誉分</span></label><div className="form-group"><label className="form-label">扣分数量（0–100）</label><input className="form-input" type="number" min="0" max="100" value={moderationSettings.points} onChange={e=>setModerationSettings(v=>({...v,points:Number(e.target.value)}))}/></div><button className="btn btn-primary" disabled={moderationSaving} onClick={saveModerationSettings}>{moderationSaving?'保存中...':'保存规则'}</button></div>
+          </>
         )}
       </div>
       {modalImg && <div className="image-modal" onClick={() => setModalImg(null)}><img src={modalImg} alt="" /></div>}
