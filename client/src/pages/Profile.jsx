@@ -76,8 +76,27 @@ export default function Profile() {
   const [interactionsLoading, setInteractionsLoading] = useState(false);
   const [showProfileShare, setShowProfileShare] = useState(false);
   const [profileQrImage, setProfileQrImage] = useState('');
+  const [profileAvatarQrSrc, setProfileAvatarQrSrc] = useState('');
   const profileQrRef = useRef(null);
   const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
+
+  // 将用户头像转成 data URL，保证二维码预览和 PNG 导出都能稳定嵌入头像。
+  useEffect(() => {
+    let alive = true;
+    setProfileAvatarQrSrc('');
+    if (!profile?.avatar) return undefined;
+    fetch(profile.avatar, { mode: 'cors', credentials: 'same-origin' })
+      .then((response) => { if (!response.ok) throw new Error('头像读取失败'); return response.blob(); })
+      .then((blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      }))
+      .then((dataUrl) => { if (alive) setProfileAvatarQrSrc(String(dataUrl)); })
+      .catch(() => { if (alive) setProfileAvatarQrSrc(''); });
+    return () => { alive = false; };
+  }, [profile?.avatar]);
 
   const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
 
@@ -609,7 +628,7 @@ export default function Profile() {
             <div className="modal-title">分享个人主页</div>
             <div className="modal-sub">扫描二维码即可打开该用户的校园墙主页</div>
             <div ref={profileQrRef} style={{ position: 'relative', display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <QRCodeCanvas value={profileUrl} size={240} level="H" includeMargin />
+              <QRCodeCanvas value={profileUrl} size={240} level="H" includeMargin imageSettings={profileAvatarQrSrc ? { src: profileAvatarQrSrc, width: 56, height: 56, excavate: true } : undefined} />
               <img src={PAYMENT_CORNER_MARK} alt="" style={{ position: 'absolute', width: 16, height: 16, right: 10, bottom: 10, objectFit: 'cover' }} />
             </div>
             <div style={{ margin: '10px 0', padding: 10, borderRadius: 8, background: 'var(--bg-secondary)', fontSize: 12, wordBreak: 'break-all' }}>{profileUrl}</div>
