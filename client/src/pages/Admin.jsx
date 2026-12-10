@@ -919,7 +919,7 @@ export default function Admin() {
               { k: 'categories', l: '🗂️ 板块管理' },
               { k: 'alerts', l: '🛡️ 安全告警' },
               { k: 'bans', l: '⛔ 封禁名单' },
-              { k: 'notify', l: '📢 通知群发' },
+              { k: 'notify', l: '📢 公告发布' },
               { k: 'logs', l: '📜 操作记录' },
             ] : []),
           ].map((t) => (
