@@ -1772,6 +1772,14 @@ module.exports.register = function register(ctx) {
     res.json(list);
   });
 
+  router.get('/admin/activities/:id/signups', superAuth, async (req,res) => {
+    const post = await db.prepare(`SELECT id,category,activity_signup_required FROM posts WHERE id=?`).get(req.params.id);
+    if (!post || post.category !== '活动' || !post.activity_signup_required) return res.status(404).json({error:'活动或报名记录不存在'});
+    const rows = await db.prepare(`SELECT s.id,s.created_at,s.files,u.uid,u.nickname,u.username FROM activity_signups s JOIN users u ON u.id=s.user_id WHERE s.post_id=? ORDER BY s.id DESC`).all(post.id);
+    rows.forEach(r => { try { r.files = JSON.parse(r.files || '[]'); } catch { r.files=[]; } });
+    res.json(rows);
+  });
+
   // ---------- 超级管理员发布校园活动 ----------
   // 直接建立已审核的「活动」帖子，复用现有活动报名机制。
   router.post('/admin/activities', superAuth, async (req, res) => {
