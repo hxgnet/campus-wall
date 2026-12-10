@@ -618,6 +618,7 @@ const MIGRATIONS = `
   CREATE INDEX IF NOT EXISTS idx_coin_withdrawals_user ON coin_withdrawals (user_id, id DESC);
   CREATE INDEX IF NOT EXISTS idx_coin_withdrawals_status ON coin_withdrawals (status, id DESC);
   ALTER TABLE coin_withdrawals ADD COLUMN IF NOT EXISTS email TEXT DEFAULT '';
+  ALTER TABLE coin_withdrawals ADD COLUMN IF NOT EXISTS fee_cny NUMERIC(12,2) NOT NULL DEFAULT 0;
 
   -- 一次性系统设置标记（如金币收回）
   CREATE TABLE IF NOT EXISTS app_meta (
