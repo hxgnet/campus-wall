@@ -5,7 +5,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
-import { appPrompt } from '../components/AppDialog.jsx';
+import { appPrompt, appConfirm } from '../components/AppDialog.jsx';
 
 const TYPE_LABEL = {
   admin_grant: '超管发放',
@@ -37,12 +37,15 @@ export default function Wallet() {
   const [payeeProfile, setPayeeProfile] = useState(null);
   const receiveQrRef = useRef(null);
   const [receiveQrImage, setReceiveQrImage] = useState('');
+  const [qrFormat, setQrFormat] = useState('png');
+  const [avatarQrSrc, setAvatarQrSrc] = useState('');
   const [showTransfer, setShowTransfer] = useState(false);
   const [transferTo, setTransferTo] = useState('');
   const [transferAmount, setTransferAmount] = useState('');
   const [transferNote, setTransferNote] = useState('');
   const [transferPwd, setTransferPwd] = useState('');
   const [transferBusy, setTransferBusy] = useState(false);
+  const [payeeLoading, setPayeeLoading] = useState(false);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const scanFrameRef = useRef(null);
@@ -59,6 +62,24 @@ export default function Wallet() {
     api.getPayPasswordStatus().then((r) => setPaySet(!!r.set)).catch(() => setPaySet(false));
     api.getWeeklyCheckin().then(setWeekly).catch(() => {});
   }, []);
+
+  // 将头像预先转为 data URL，确保二维码导出为 PNG/JPG 时不会因跨域图片污染画布。
+  useEffect(() => {
+    let alive = true;
+    setAvatarQrSrc('');
+    if (!user?.avatar) return undefined;
+    fetch(user.avatar, { mode: 'cors', credentials: 'same-origin' })
+      .then((response) => { if (!response.ok) throw new Error('头像读取失败'); return response.blob(); })
+      .then((blob) => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      }))
+      .then((dataUrl) => { if (alive) setAvatarQrSrc(String(dataUrl)); })
+      .catch(() => { if (alive) setAvatarQrSrc(''); });
+    return () => { alive = false; };
+  }, [user?.avatar]);
 
   const acceptPaymentQr = (rawValue) => {
     const raw = String(rawValue || '').trim();
@@ -166,10 +187,8 @@ export default function Wallet() {
     } catch (e) { alert(e.message || '图片解码失败'); }
   };
 
+  const PAYMENT_CORNER_MARK = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAEAAQADASIAAhEBAxEB/8QAHAABAQACAwEBAAAAAAAAAAAAAAcFBgMECAIB/8QASBAAAQMCAgUEDA0CBwEBAAAAAQACAwQFBhESITFBUQcTYbIUIiM2UnFygZGhscEVJDI1QkNUVWJzdJPRF/AWM1NkouHxgtL/xAAUAQEAAAAAAAAAAAAAAAAAAAAA/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AmyIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIqnhPA1sls0FZcojUTVDA8NLiGsadmzfksJjPBBtTDXWwPkox/mRk5ui6elvsQaOiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiAiIgIiICIiCpcn2K4p6aGz1rgyeMaMDydUg3N8Y9a39zQ5pa4AgjIg715vaS1wc0kEHMEblVsD4zFxay23OQCsAyjlP1vQfxe1Bg8cYMNuc+5WyMmjJzliH1XSPw+xaIvSLmhzS1wBBGRB3qU44wYbc59ytkZNGTnLEPqukfh9iDREREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBfcUUk0gjiY6R52NaMyfMtuwngeovLWVdaXU1CdbdXby+LgOlVK12egtEIjoaWOEb3AZud4ztKCOUuDL/AFTQ5lukY075SGeonNdk4CxHFk9tK0uGsaMzcx61aUQapha8XJrWW7EFLNBVDVHO9vay9Bds0vatqc0OaWuAIIyIO9Ms9q/UEox3g5ttDrlbWEUpPdYh9WTvH4fYtEXo+WNk0T45Wh8bwWuaRmCDuUWxphl9guGnCC6gnOcTvAPgn+9iDWUREBERAX6WkAEg5HYclnMGUFPcsT0dPVgOhJc4sOx2QJA9StdTbqOro3Us9NE+AjR0C0ZAdHBB53RZvFNglw/dX07s3U783QyeE3h4xvWEQEREBERAREQEREBERAREQEREBbhgLDAvVaausZnQ07tbTskd4Pi4rUY2OkkbGwZucQ0AbyVf7FbI7PZ6aijA7mztz4TjrJ9KDINaGtDWgAAZADctRxPjmksr3UtK0VdY3U4A9pGek8egL6x9iN1ltraelfo1lVmGuG1jd7vHuH/SjZJcSSSSdZJQbBX40v1c8k1z4GnYyDtAPRr9a6UeIr1E7SZdazPpmcfasWiDebLyj3Cle1lzY2sh2F7QGyD0aiqZarrR3ekbU0MzZYztG9p4EbivPSqPJN83XH81vsQUFdO6W6nu1vlo6tmlFIMulp3EdIXzeqqShs1bVQ5c5DC6RuezMDNcVgvVPfbZHWU5yJ1SRk62O3goInfrNUWK5yUdSM8tcbwNT27iFjFdsVYfhxBbHQuyZUx5uhk8E8D0FQ+rpZqKqlpqmMxzRO0XNO4oOFERBsOBO/G3eU7qFXFQ7AnfjbvKd1CrigxGJbHDf7U+lkybKO2ik8B38cVC62kmoauWlqWGOaJxa5p3FeigQdhB3alpHKJhoXCiNzpGfGqdvdGgf5jB7x7EElREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBbhgLDAvVaausZnQ07tbTskd4Pi4rUY2OkkbGwZucQ0AbyVf7FbI7PZ6aijA7mztz4TjrJ9KDINaGtDWgAAZADctRxPjmksr3UtK0VdY3U4A9pGek8egL6x9iN1ltraelfo1lVmGuG1jd7vHuH/SjZJcSSSSdZJQbBX40v1c8k1z4GnYyDtAPRr9a6UeIr1E7SZdazPpmcfasWiDebLyj3Cle1lzY2sh2F7QGyD0aiqZarrR3ekbU0MzZYztG9p4EbivPSqPJN83XH81vsQUFdO6W6nu1vlo6tmlFIMulp3EdIXzeqqShs1bVQ5c5DC6RuezMDNcVgvVPfbZHWU5yJ1SRk62O3goInfrNUWK5yUdSM8tcbwNT27iFjFdsVYfhxBbHQuyZUx5uhk8E8D0FQ+rpZqKqlpqmMxzRO0XNO4oOFERBsOBO/G3eU7qFXFQ7AnfjbvKd1CrigxGJbHDf7U+lkybKO2ik8B38cVC62kmoauWlqWGOaJxa5p3FeigQdhB3alpHKJhoXCiNzpGfGqdvdGgf5jB7x7EElREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBULA2C+yDHc7rH3H5UMDh8v8Thw4DeutyeYYiukrrlWtD6aB+jHGdj3jXmegalWNQHABA1AcAFMsdY057nLXaZe5/JmnaflcWtPDiUx1jTnuctdpl7n8madp+Vxa08OJU7QEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERBu2CMYwWKmloq6OR0Dn84x8YzLSRrBHDUubFmPjcqZ1FaWyQwP1SSu1OcOAG4LQ0QEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQEREBERAREQf//Z';
   const saveReceiveQr = () => {
-    // Android WebView 对 <a download> + Blob URL 的下载处理不稳定，
-    // 部分套壳 APK 会在系统“另存为”确认后直接退出。改为生成 PNG 预览，
-    // 由用户长按图片调用系统图片保存菜单，不触发 WebView 下载器。
     try {
       const svg = receiveQrRef.current?.querySelector?.('svg');
       if (!svg) { alert('收款码还未准备好，请稍后重试'); return; }
@@ -179,15 +198,26 @@ export default function Wallet() {
       const image = new Image();
       image.onload = () => {
         try {
+          // 720×720 位图：二维码本体占 660px，右下角保留独立标识区，不遮挡定位点和编码模块。
           const canvas = document.createElement('canvas');
-          canvas.width = 660;
-          canvas.height = 660;
+          canvas.width = 720;
+          canvas.height = 720;
           const context = canvas.getContext('2d');
           if (!context) throw new Error('无法生成图片');
           context.fillStyle = '#ffffff';
           context.fillRect(0, 0, canvas.width, canvas.height);
-          context.drawImage(image, 0, 0, canvas.width, canvas.height);
-          setReceiveQrImage(canvas.toDataURL('image/png'));
+          context.drawImage(image, 0, 0, 660, 660);
+          const mark = new Image();
+          mark.onload = () => {
+            context.drawImage(mark, 666, 666, 46, 46);
+            const mime = qrFormat === 'jpg' ? 'image/jpeg' : 'image/png';
+            setReceiveQrImage(canvas.toDataURL(mime, 0.94));
+          };
+          mark.onerror = () => {
+            const mime = qrFormat === 'jpg' ? 'image/jpeg' : 'image/png';
+            setReceiveQrImage(canvas.toDataURL(mime, 0.94));
+          };
+          mark.src = PAYMENT_CORNER_MARK;
         } catch (error) {
           alert(error.message || '收款码图片生成失败');
         } finally { URL.revokeObjectURL(objectUrl); }
@@ -201,30 +231,28 @@ export default function Wallet() {
 
   const exportQrImage = async () => {
     if (!receiveQrImage) { alert('请先生成收款码图片'); return; }
+    const extension = qrFormat === 'jpg' ? 'jpg' : 'png';
+    const mime = qrFormat === 'jpg' ? 'image/jpeg' : 'image/png';
     try {
-      // 优先把真正的 PNG 文件交给 Android 系统分享面板，用户可选择
-      // “保存到相册/照片”或“保存到文件”等系统目标；不依赖 WebView 的 download 属性。
       const response = await fetch(receiveQrImage);
       if (!response.ok) throw new Error('收款码图片读取失败');
       const blob = await response.blob();
-      const file = new File([blob], '鹏墙-我的收款码.png', { type: 'image/png' });
+      const file = new File([blob], `鹏墙-我的收款码.${extension}`, { type: mime });
       if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
         await navigator.share({ files: [file], title: '鹏墙-我的收款码', text: '我的鹏墙收款码' });
         return;
       }
-
-      // 浏览器不支持文件分享时，回退到 WebIntoApp 下载处理。
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = objectUrl;
-      link.download = '鹏墙-我的收款码.png';
+      link.download = `鹏墙-我的收款码.${extension}`;
       link.style.position = 'fixed';
       link.style.left = '-10000px';
       document.body.appendChild(link);
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-      alert('已尝试下载收款码。如果没有保存，请在系统分享面板中选择“保存到文件/相册”，或检查 APK 的下载权限。');
+      alert('已尝试保存位图图片。如未保存，请在系统分享面板选择“保存到相册/文件”。');
     } catch (error) {
       if (error?.name === 'AbortError') return;
       alert('保存收款码失败：' + (error.message || '请检查 APK 的文件分享/下载权限'));
@@ -233,38 +261,70 @@ export default function Wallet() {
 
   const createTransferLink = async () => {
     const target = transferTo.trim();
-    const amount = Number(transferAmount);
+    const amountText = transferAmount.trim();
+    const amount = amountText ? Number(amountText) : null;
     if (!/^[A-Za-z0-9_-]{3,64}$/.test(target)) { alert('请先填写正确的收款用户 ID'); return; }
-    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) { alert('请填写有效的转账数量'); return; }
+    if (amountText && (!Number.isInteger(amount) || amount <= 0 || amount > 100000)) { alert('请填写有效的转账数量'); return; }
     const link = new URL('/pay', window.location.origin);
     link.searchParams.set('to', target);
-    link.searchParams.set('amount', String(amount));
+    if (amount != null) link.searchParams.set('amount', String(amount));
     if (transferNote.trim()) link.searchParams.set('note', transferNote.trim().slice(0, 60));
     const url = link.toString();
+    const shareText = amount == null
+      ? '请通过鹏墙向该账号付款，打开链接后填写金额并确认。'
+      : `请通过鹏墙向该账号支付 ${amount} 鹏币，打开链接后核对信息并确认。`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: '鹏墙鹏币转账', text: `请通过鹏墙向该账号支付 ${amount} 鹏币`, url });
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-        alert('转账链接已复制，可以发送给对方。');
-      } else {
-        await appPrompt('复制并分享此转账链接', url);
+        await navigator.share({ title: '鹏墙鹏币付款', text: shareText, url });
+        return;
       }
     } catch (error) {
-      if (error?.name !== 'AbortError') {
-        try { await appPrompt('复制并分享此转账链接', url); } catch {}
+      if (error?.name === 'AbortError') return;
+    }
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = url;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.focus();
+        input.select();
+        const copied = document.execCommand('copy');
+        input.remove();
+        if (!copied) throw new Error('复制功能不可用');
       }
+      alert('付款链接已复制，可以粘贴发送给对方。');
+    } catch {
+      await appPrompt('请复制下面的付款链接', url);
     }
   };
 
   const submitTransfer = async (e) => {
     e.preventDefault();
-    if (!transferTo.trim()) { alert('请先扫描或输入收款用户 ID'); return; }
+    const target = transferTo.trim();
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(target)) { alert('请先扫描或输入正确的收款用户 ID'); return; }
+    if (target === uid) { alert('不能向自己转账'); return; }
     const amount = Number(transferAmount);
-    if (!Number.isInteger(amount) || amount <= 0) { alert('请输入有效的鹏币数量'); return; }
+    if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) { alert('请输入 1–100000 之间的整数鹏币数量'); return; }
+    if (!/^\d{6}$/.test(transferPwd)) { alert('请输入 6 位支付密码'); return; }
+    const fee = Math.max(1, Math.ceil(amount * 0.01));
+    const totalDebit = amount + fee;
+    if (Number(data.coins || 0) < totalDebit) { alert(`余额不足：转账需 ${amount} 鹏币，手续费 ${fee} 鹏币，共需 ${totalDebit} 鹏币。`); return; }
+    let recipient = payeeProfile;
+    if (!recipient || recipient.uid !== target) {
+      setPayeeLoading(true);
+      try { recipient = await api.getUser(target); setPayeeProfile(recipient); }
+      catch (error) { alert('找不到该收款用户，请检查 UID：' + (error.message || '')); setPayeeLoading(false); return; }
+      setPayeeLoading(false);
+    }
+    const recipientName = recipient?.nickname || recipient?.username || target;
+    if (!await appConfirm(`确认向 ${recipientName}（${target}）转账 ${amount} 鹏币？\n手续费：${fee} 鹏币\n实际扣款：${totalDebit} 鹏币\n收款方将收到：${amount} 鹏币`)) return;
     setTransferBusy(true);
     try {
-      await api.transferCoins(transferTo.trim(), amount, transferNote.trim(), transferPwd);
+      const result = await api.transferCoins(target, amount, transferNote.trim(), transferPwd);
       const fresh = await api.getCoins();
       setData(fresh);
       setWeekly((w) => w ? { ...w, coins: fresh.coins } : w);
@@ -272,7 +332,7 @@ export default function Wallet() {
       setTransferAmount('');
       setTransferNote('');
       setTransferPwd('');
-      alert('鹏币转账成功');
+      alert(`鹏币转账成功。转账 ${result.amount ?? amount}，手续费 ${result.fee ?? fee}，共扣除 ${result.total_debit ?? totalDebit} 鹏币。`);
     } catch (e) { alert(e.message); }
     finally { setTransferBusy(false); }
   };
@@ -508,10 +568,19 @@ export default function Wallet() {
             <div className="modal-title">我的鹏币收款码</div>
             <div className="modal-sub">校园墙内置扫一扫可直接付款；使用手机相机等外部扫码会打开校园墙付款页面</div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <div ref={receiveQrRef}><QRCodeSVG value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin /></div>
+              <div style={{ position: 'relative', width: 260, height: 260, background: '#fff' }}>
+                <div ref={receiveQrRef}>
+                  <QRCodeSVG value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin imageSettings={user?.avatar ? { src: avatarQrSrc || user.avatar, width: 52, height: 52, excavate: true } : undefined} />
+                </div>
+                <img src={PAYMENT_CORNER_MARK} alt="" style={{ position: 'absolute', width: 34, height: 34, right: 0, bottom: 0, objectFit: 'cover', borderRadius: 4 }} />
+              </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0' }}>{user?.avatar ? <img src={user.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(user?.nickname || '我')[0]}</div>}<div><strong>{user?.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款账户 · {uid}</div></div></div>
-            <button className="btn btn-primary btn-block" onClick={saveReceiveQr}>保存我的收款码</button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button type="button" className={qrFormat === 'png' ? 'btn btn-primary' : 'btn btn-secondary'} style={{ flex: 1 }} onClick={() => setQrFormat('png')}>PNG</button>
+              <button type="button" className={qrFormat === 'jpg' ? 'btn btn-primary' : 'btn btn-secondary'} style={{ flex: 1 }} onClick={() => setQrFormat('jpg')}>JPG</button>
+            </div>
+            <button className="btn btn-primary btn-block" style={{ marginTop: 8 }} onClick={saveReceiveQr}>生成 {qrFormat.toUpperCase()} 收款码图片</button>
             <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setShowReceiveQr(false)}>关闭</button>
           </div>
         </div></Portal>
@@ -520,9 +589,13 @@ export default function Wallet() {
         <Portal><div className="modal-overlay" onClick={() => setReceiveQrImage('')}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">保存收款码图片</div>
-            <div className="modal-sub">APK 不依赖长按菜单。点击下方按钮调起系统分享/保存面板，选择“保存到文件”或相册。</div>
+            <div className="modal-sub">当前格式：{qrFormat.toUpperCase()} 位图图片。二维码中间为你的头像，右下角带有上传的标识图。</div>
             <img src={receiveQrImage} alt="我的鹏币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff' }} />
-            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={exportQrImage}>⬇ 保存到手机 / 分享图片</button>
+            <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => { setQrFormat('png'); }}>PNG</button>
+              <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => { setQrFormat('jpg'); }}>JPG</button>
+            </div>
+            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 8 }} onClick={exportQrImage}>⬇ 保存 {qrFormat.toUpperCase()} 到手机 / 分享图片</button>
             <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setReceiveQrImage('')}>完成</button>
           </div>
         </div></Portal>
@@ -543,12 +616,13 @@ export default function Wallet() {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">🪙 鹏币付款</div>
             <form onSubmit={submitTransfer}>
+              {payeeLoading && <p className="anon-hint">正在核对收款账户…</p>}
               {payeeProfile && <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'var(--bg-secondary)', marginBottom: 12 }}>{payeeProfile.avatar ? <img src={payeeProfile.avatar} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(payeeProfile.nickname || '同学')[0]}</div>}<div><strong>{payeeProfile.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款方 · {transferTo}</div></div></div>}
               <div className="form-group"><label className="form-label">收款用户 ID</label><input className="form-input" value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setPayeeProfile(null); if (e.target.value.trim().length >= 3) api.getUser(e.target.value.trim()).then(setPayeeProfile).catch(() => {}); }} placeholder="扫描收款码自动填写" /></div>
               <div className="form-group"><label className="form-label">付款数量</label><input className="form-input" type="number" min="1" max="100000" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} placeholder="输入鹏币数量" /></div>
               <div className="form-group"><label className="form-label">备注（选填）</label><input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} /></div>
               <div className="form-group"><label className="form-label">支付密码</label><input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6位数字" /></div>
-              <button type="button" className="btn btn-secondary btn-block" style={{ marginBottom: 12 }} onClick={createTransferLink}>🔗 生成并分享转账链接</button>
+              <button type="button" className="btn btn-secondary btn-block" style={{ marginBottom: 12 }} onClick={createTransferLink}>🔗 分享 / 复制付款链接（金额可留空）</button>
               <p className="anon-hint">链接只会预填收款人、金额和备注；打开后仍需登录并输入支付密码确认，不会自动扣款。手续费 1%（不足 1 鹏币按 1 鹏币收取），由付款方额外承担；收款方收到完整金额。预计手续费：{transferAmount && Number(transferAmount) > 0 ? Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币；预计总扣款：{transferAmount && Number(transferAmount) > 0 ? Number(transferAmount) + Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币。当前余额：{data.coins} 鹏币</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)} disabled={transferBusy}>取消</button>
