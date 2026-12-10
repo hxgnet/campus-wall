@@ -66,8 +66,6 @@ export default function Admin() {
   const [notifyContent, setNotifyContent] = useState('');
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcements, setAnnouncements] = useState([]);
-  const [moderationSettings, setModerationSettings] = useState({ enabled: true, points: 10 });
-  const [moderationSaving, setModerationSaving] = useState(false);
   const [notifyAll, setNotifyAll] = useState(true);
   const [notifyUids, setNotifyUids] = useState('');
   const [notifyResult, setNotifyResult] = useState('');
@@ -183,11 +181,7 @@ export default function Admin() {
       try { setChatUsers(await api.getUsers()); } catch (e) { alert(e.message); }
     } else if (tab === 'notify') {
       try {
-        const [, settings] = await Promise.all([
-          loadAdminCached(`announcements:${role}`, setAnnouncements, () => api.getAdminAnnouncements()),
-          api.getModerationSettings(),
-        ]);
-        setModerationSettings(settings);
+        await loadAdminCached(`announcements:${role}`, setAnnouncements, () => api.getAdminAnnouncements());
       } catch (e) { alert(e.message); }
     } else if (tab === 'activity') {
       try {
@@ -628,13 +622,6 @@ export default function Admin() {
     } catch (err) { alert(err.message); }
     finally { setNotifySending(false); }
   };
-  const saveModerationSettings = async () => {
-    setModerationSaving(true);
-    try { setModerationSettings(await api.saveModerationSettings(moderationSettings)); alert('强制删帖扣分规则已保存'); }
-    catch (e) { alert(e.message); }
-    finally { setModerationSaving(false); }
-  };
-
   const handleReport = async (id, status) => {
     const labels = { resolved: '已处理', valid: '举报有效', invalid: '举报无效', ignored: '已忽略' };
     const input = await appPrompt(`请填写处理理由（${labels[status] || status}，举报人可见；忽略可留空）`, '');
@@ -1733,7 +1720,6 @@ export default function Admin() {
             {notifyResult && <p className="anon-hint" style={{ color: 'var(--success)' }}>{notifyResult}</p>}
           </form>
           <div className="admin-post"><h3>历史公告</h3>{announcements.map(item => <div key={item.id} style={{padding:'10px 0',borderBottom:'1px solid var(--border)'}}><strong>{item.title}</strong><p>{item.content}</p><small>{item.active ? '展示中' : '已停用'} · {item.created_at}</small><div className="admin-actions"><button className="btn-secondary" onClick={async()=>{await api.toggleAnnouncement(item.id,!item.active);setAnnouncements(await api.getAdminAnnouncements());}}>{item.active?'停用':'重新启用'}</button><button className="btn-danger" onClick={async()=>{if(await appConfirm('确定删除该公告？')){await api.deleteAnnouncement(item.id);setAnnouncements(await api.getAdminAnnouncements());}}}>删除</button></div></div>)}</div>
-          <div className="admin-post"><h3>强制删帖信誉扣分规则</h3><label className="anon-toggle"><input type="checkbox" checked={moderationSettings.enabled} onChange={e=>setModerationSettings(v=>({...v,enabled:e.target.checked}))}/><span>强制删帖时扣除信誉分</span></label><div className="form-group"><label className="form-label">扣分数量（0–100）</label><input className="form-input" type="number" min="0" max="100" value={moderationSettings.points} onChange={e=>setModerationSettings(v=>({...v,points:Number(e.target.value)}))}/></div><button className="btn btn-primary" disabled={moderationSaving} onClick={saveModerationSettings}>{moderationSaving?'保存中...':'保存规则'}</button></div>
           </>
         )}
       </div>
