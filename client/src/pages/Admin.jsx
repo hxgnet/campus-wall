@@ -291,12 +291,16 @@ export default function Admin() {
   };
 
   const forceDelete = async (id) => {
-    if (!await appConfirm(`确定强制删除该帖子？此操作不可恢复，系统将按照当前超管设置执行信誉扣分规则。`)) return;
     const input = await appPrompt('请填写删除理由（用户会在通知中看到）', '违反社区规范');
     if (input === null) return;
     const reason = input.trim() || '违反社区规范';
+    const rawPenalty = await appPrompt('设置本次删除扣除的信誉分（0-100，输入 0 表示不扣分）', '10');
+    if (rawPenalty === null) return;
+    const penaltyPoints = Number(rawPenalty);
+    if (!Number.isInteger(penaltyPoints) || penaltyPoints < 0 || penaltyPoints > 100) { alert('信誉分扣除数量必须是 0-100 的整数'); return; }
+    if (!await appConfirm(`确定强制删除该帖子？本次将扣除作者 ${penaltyPoints} 点信誉分。此操作不可恢复。`)) return;
     try {
-      await api.adminDeletePost(id, reason);
+      await api.adminDeletePost(id, reason, penaltyPoints);
       setDetail(null);
       await load();
       api.getAdminStats().then(setStats).catch(() => {});
@@ -1102,10 +1106,14 @@ export default function Admin() {
                       <button
                         className="btn-danger"
                         onClick={async () => {
-                          if (!(await appConfirm('删除该帖子？将扣除作者 10 点信誉分。'))) return;
                           const reason = await appPrompt('请填写删除理由（作者可见）', '举报核实违规');
                           if (reason === null) return;
-                          api.adminDeletePost(r.post_id, reason.trim() || '举报核实违规')
+                          const rawPenalty = await appPrompt('设置本次删除扣除的信誉分（0-100，输入 0 表示不扣分）', '10');
+                          if (rawPenalty === null) return;
+                          const penaltyPoints = Number(rawPenalty);
+                          if (!Number.isInteger(penaltyPoints) || penaltyPoints < 0 || penaltyPoints > 100) { alert('信誉分扣除数量必须是 0-100 的整数'); return; }
+                          if (!(await appConfirm(`确定删除该帖子？本次将扣除作者 ${penaltyPoints} 点信誉分。`))) return;
+                          api.adminDeletePost(r.post_id, reason.trim() || '举报核实违规', penaltyPoints)
                             .then(() => handleReport(r.id, 'resolved'))
                             .catch((e) => alert(e.message));
                         }}
