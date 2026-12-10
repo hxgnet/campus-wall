@@ -203,9 +203,7 @@ export default function Wallet() {
       const mark = new Image();
       mark.onload = () => {
         context.fillStyle = '#ffffff';
-        context.beginPath();
-        context.roundRect(660, 660, 60, 60, 8);
-        context.fill();
+        context.fillRect(660, 660, 60, 60);
         context.drawImage(mark, 668, 668, 44, 44);
         setReceiveQrImage(canvas.toDataURL('image/png'));
       };
@@ -556,8 +554,6 @@ export default function Wallet() {
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, margin: '10px 0' }}>{user?.avatar ? <img src={user.avatar} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(user?.nickname || '我')[0]}</div>}<div><strong>{user?.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款账户 · {uid}</div></div></div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            </div>
             <button className="btn btn-primary btn-block" style={{ marginTop: 8 }} onClick={saveReceiveQr}>生成 PNG 收款码图片</button>
             <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setShowReceiveQr(false)}>关闭</button>
           </div>
