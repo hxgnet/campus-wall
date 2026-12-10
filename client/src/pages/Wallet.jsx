@@ -6,7 +6,7 @@ import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appPrompt, appConfirm } from '../components/AppDialog.jsx';
-import { PAYMENT_CORNER_MARK, drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
+import { drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
 
 const TYPE_LABEL = {
   admin_grant: '超管发放',
@@ -512,7 +512,7 @@ export default function Wallet() {
               <div style={{ position: 'relative', width: 260, height: 260, background: '#fff' }}>
                 <div ref={receiveQrRef}>
                   <QRCodeCanvas value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin imageSettings={avatarQrSrc ? { src: avatarQrSrc, width: 52, height: 52, excavate: true } : undefined} />
-                  <img src={PAYMENT_CORNER_MARK} alt="" style={{ position: 'absolute', width: 16, height: 16, right: 10, bottom: 10, objectFit: 'cover' }} />
+
                 </div>
                 
               </div>
