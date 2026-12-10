@@ -106,7 +106,7 @@ export function AuthProvider({ children }) {
     const res = await api.registerIdentity(payload);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-    rememberAccount(res.token, res.user);
+    setAccounts(rememberAccount(res.token, res.user));
     clearQueryCache();
     setUser(res.user);
     return res.user;
