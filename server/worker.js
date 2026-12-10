@@ -113,6 +113,37 @@ export default {
       const url = new URL(request.url);
       const method = request.method.toUpperCase();
 
+      // 二维码 PNG 下载：通过真实 HTTP attachment 响应交给 Android WebView 下载器，确保文件名和 .png 后缀不丢失。
+      if (method === 'POST' && url.pathname === '/api/media/download-png') {
+        let form;
+        try { form = await request.formData(); } catch { return new Response('无效的下载请求', { status: 400 }); }
+        const dataUrl = String(form.get('data') || '');
+        const requestedName = String(form.get('filename') || 'pengshan-qr.png');
+        if (!dataUrl.startsWith('data:image/png;base64,') || dataUrl.length > 12 * 1024 * 1024) {
+          return new Response('PNG 数据无效或文件过大', { status: 400 });
+        }
+        const encoded = dataUrl.slice(dataUrl.indexOf(',') + 1);
+        let binary;
+        try { binary = atob(encoded); } catch { return new Response('PNG 编码无效', { status: 400 }); }
+        if (!binary.length || binary.length > 8 * 1024 * 1024) return new Response('PNG 文件过大', { status: 413 });
+        const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+        if (!signature.every((value, index) => binary.charCodeAt(index) === value)) {
+          return new Response('PNG 文件签名校验失败', { status: 400 });
+        }
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        const baseName = requestedName.replace(/[\\/\r\n"\\]/g, '_').replace(/\.png$/i, '').slice(0, 80) || 'pengshan-qr';
+        const filename = baseName + '.png';
+        const asciiName = filename.replace(/[^\x20-\x7E]/g, '_');
+        const headers = new Headers();
+        headers.set('Content-Type', 'image/png');
+        headers.set('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+        headers.set('Content-Length', String(bytes.length));
+        headers.set('Cache-Control', 'no-store');
+        headers.set('X-Content-Type-Options', 'nosniff');
+        return new Response(bytes, { status: 200, headers });
+      }
+
       // 站内媒体下载代理：只允许读取本站配置的 Supabase 公共存储桶，避免跨域下载失败及开放代理风险。
       if (method === 'GET' && url.pathname === '/api/media/download') {
         const source = url.searchParams.get('url');
