@@ -24,7 +24,8 @@ export default function Wallet() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const uid = user?.uid || '';
-  const [data, setData] = useState({ coins: 0, logs: [], sent: [], received: [] });
+  const [data, setData] = useState(() => { try { return JSON.parse(localStorage.getItem('campus-wall:wallet:' + uid) || 'null') || { coins: 0, logs: [], sent: [], received: [] }; } catch { return { coins: 0, logs: [], sent: [], received: [] }; } });
+  useEffect(() => { try { localStorage.setItem('campus-wall:wallet:' + uid, JSON.stringify(data)); } catch {} }, [data, uid]);
   const [referrals, setReferrals] = useState({ invited: [], total: 0, hasUsed: false });
   const [inviteCode, setInviteCode] = useState('');
   const [inviteBusy, setInviteBusy] = useState(false);
