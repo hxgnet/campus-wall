@@ -6,7 +6,7 @@ import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appPrompt, appConfirm } from '../components/AppDialog.jsx';
-import { drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
+import { PAYMENT_CORNER_MARK, drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
 
 const TYPE_LABEL = {
   admin_grant: '超管发放',
@@ -502,9 +502,10 @@ export default function Wallet() {
             <div className="modal-title">我的鹏币收款码</div>
             <div className="modal-sub">校园墙内置扫一扫可直接付款；使用手机相机等外部扫码会打开校园墙付款页面</div>
             <div style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12 }}>
-              <div style={{ width: 260, height: 260, background: '#fff' }}>
+              <div style={{ position: 'relative', width: 260, height: 260, background: '#fff' }}>
                 <div ref={receiveQrRef}>
                   <QRCodeCanvas value={`${window.location.origin}/pay?to=${encodeURIComponent(uid)}`} size={220} level="H" includeMargin imageSettings={avatarQrSrc ? { src: avatarQrSrc, width: 52, height: 52, excavate: true } : undefined} />
+                  <img src={PAYMENT_CORNER_MARK} alt="" style={{ position: 'absolute', width: 16, height: 16, right: 10, bottom: 10, objectFit: 'cover' }} />
                 </div>
                 
               </div>
