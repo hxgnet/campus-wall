@@ -291,7 +291,7 @@ export default function Admin() {
   };
 
   const forceDelete = async (id) => {
-    if (!await appConfirm(`确定强制删除该帖子？此操作不可恢复。当前规则：${moderationSettings.enabled ? `扣除 ${moderationSettings.points} 点信誉分` : '不扣信誉分'}。`)) return;
+    if (!await appConfirm(`确定强制删除该帖子？此操作不可恢复，系统将按照当前超管设置执行信誉扣分规则。`)) return;
     const input = await appPrompt('请填写删除理由（用户会在通知中看到）', '违反社区规范');
     if (input === null) return;
     const reason = input.trim() || '违反社区规范';
