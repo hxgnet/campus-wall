@@ -381,11 +381,11 @@ export const api = {
     request(`/admin/posts/${id}`, { method: 'PUT', body: JSON.stringify({ is_hot: isHot }), headers: adminHeaders() }),
   setPostPin: (id, isPinned) =>
     request(`/admin/posts/${id}`, { method: 'PUT', body: JSON.stringify({ is_pinned: isPinned }), headers: adminHeaders() }),
-  adminDeletePost: (id, reason = '') =>
+  adminDeletePost: (id, reason = '', penaltyPoints = 0) =>
     fetch(BASE + `/admin/posts/${id}`, {
       method: 'DELETE',
       headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, penalty_points: penaltyPoints }),
     }).then(async (r) => {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || '删除失败');
