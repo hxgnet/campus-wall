@@ -577,34 +577,51 @@ module.exports.register = function register(ctx) {
     if (!Number.isInteger(amount) || amount <= 0 || amount > 100000) {
       return res.status(400).json({ error: '转账金额必须为 1-100000 的整数' });
     }
+    // 转账手续费 1%，不足 1 鹏币按 1 鹏币收取；由付款方额外承担。
+    const fee = Math.max(1, Math.ceil(amount * 0.01));
+    const totalDebit = amount + fee;
     const pay = await verifyPayPassword(req);
     if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
     if (to === req.user.uid) return res.status(400).json({ error: '不能给自己转账' });
     const peer = await db.prepare(`SELECT id, uid, nickname FROM users WHERE uid = ?`).get(to);
     if (!peer) return res.status(404).json({ error: '用户不存在' });
-    const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
-    if (!me || Number(me.coins) < amount) return res.status(400).json({ error: '鹏币不足' });
     let balance = 0;
-    await db.transaction(async (tx) => {
-      await tx.prepare(`UPDATE users SET coins = coins - ? WHERE id = ?`).run(amount, req.user.dbId);
-      await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(amount, peer.id);
-      await tx.prepare(
-        `INSERT INTO coin_transfers (from_uid, to_uid, amount, note) VALUES (?, ?, ?, ?) RETURNING id`
-      ).run(req.user.uid, peer.uid, amount, note);
-      const fb = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
-      const tb = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(peer.id)).coins;
-      await tx.prepare(
-        `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
-         VALUES (?, ?, ?, 'transfer_out', ?, ?) RETURNING id`
-      ).run(req.user.uid, -amount, Number(fb), note, peer.uid);
-      await tx.prepare(
-        `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
-         VALUES (?, ?, ?, 'transfer_in', ?, ?) RETURNING id`
-      ).run(peer.uid, amount, Number(tb), note, req.user.uid);
-      balance = fb;
-    });
+    try {
+      await db.transaction(async (tx) => {
+        const debit = await tx.prepare(
+          `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
+        ).run(totalDebit, req.user.dbId, totalDebit);
+        if (!debit.changes) throw new Error('INSUFFICIENT_COINS');
+        await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(amount, peer.id);
+        await tx.prepare(
+          `INSERT INTO coin_transfers (from_uid, to_uid, amount, note) VALUES (?, ?, ?, ?) RETURNING id`
+        ).run(req.user.uid, peer.uid, amount, note);
+        const fb = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
+        const tb = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(peer.id)).coins;
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES (?, ?, ?, 'transfer_out', ?, ?) RETURNING id`
+        ).run(req.user.uid, -totalDebit, Number(fb), `转账 ${amount} 鹏币，手续费 ${fee} 鹏币${note ? `；备注：${note}` : ''}`, peer.uid);
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES (?, ?, ?, 'transfer_in', ?, ?) RETURNING id`
+        ).run(peer.uid, amount, Number(tb), note || '收到鹏币转账', req.user.uid);
+        await tx.prepare(
+          `INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?)
+           ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`
+        ).run(String(fee));
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES ('PLATFORM', ?, ?, 'marketplace_tax', ?, ?) RETURNING id`
+        ).run(fee, fee, `用户转账手续费（转账 ${amount} 鹏币）`, req.user.uid);
+        balance = fb;
+      });
+    } catch (e) {
+      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: `鹏币不足，本次转账需支付 ${totalDebit} 鹏币（含手续费 ${fee} 鹏币）` });
+      throw e;
+    }
     await notify(peer.id, 'system', req.user.uid, null, `收到 ${amount} 鹏币转账${note ? `：${note}` : ''}`);
-    res.json({ ok: true, coins: balance });
+    res.json({ ok: true, coins: Number(balance), amount, fee, total_debit: totalDebit });
   });
 
   // ---------- 鹏币提现（200 鹏币 = 1 元，人工打款） ----------
