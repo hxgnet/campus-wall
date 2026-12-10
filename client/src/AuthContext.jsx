@@ -24,7 +24,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? readCachedUser() : null));
   const [loading, setLoading] = useState(true);
   const [accounts, setAccounts] = useState(readSavedAccounts);
-  const [accounts, setAccounts] = useState(readSavedAccounts);
 
   // 后台静默校验 / 刷新当前用户。
   // 关键：只有 401（token 确认失效）才清除登录态；
@@ -35,7 +34,7 @@ export function AuthProvider({ children }) {
         const u = await api.me();
         const previous = readCachedUser();
         localStorage.setItem(USER_KEY, JSON.stringify(u));
-        setAccounts(persistAccount(localStorage.getItem(TOKEN_KEY), u));
+        setAccounts(rememberAccount(localStorage.getItem(TOKEN_KEY), u));
         if (previous?.uid !== u.uid) clearQueryCache();
         setUser(u);
         return;
@@ -84,7 +83,7 @@ export function AuthProvider({ children }) {
     if (res && res.token) {
       localStorage.setItem(TOKEN_KEY, res.token);
       localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-      rememberAccount(res.token, res.user);
+      setAccounts(rememberAccount(res.token, res.user));
       clearQueryCache();
       setUser(res.user);
     }
@@ -96,7 +95,7 @@ export function AuthProvider({ children }) {
     const res = await api.migratePassword(newPassword);
     localStorage.setItem(TOKEN_KEY, res.token);
     localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-    rememberAccount(res.token, res.user);
+    setAccounts(rememberAccount(res.token, res.user));
     clearQueryCache();
     setUser(res.user);
     return res.user;
@@ -153,7 +152,7 @@ export function AuthProvider({ children }) {
 
   const updateUser = (u) => {
     const previous = readCachedUser();
-    if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
+    if (u) { localStorage.setItem(USER_KEY, JSON.stringify(u)); setAccounts(rememberAccount(localStorage.getItem(TOKEN_KEY), u)); }
     if (previous?.uid !== u?.uid) clearQueryCache();
     setUser(u);
   };
