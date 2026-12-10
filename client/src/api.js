@@ -416,6 +416,7 @@ export const api = {
   adminConversations: (uid) => request(`/admin/conversations/${uid}`, { headers: adminHeaders() }),
   adminMessages: (uid, peerUid) => request(`/admin/messages/${uid}/${peerUid}`, { headers: adminHeaders() }),
   createAdminActivity: (data) => request('/admin/activities', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
+  getActivitySignups: (id) => request(`/admin/activities/${id}/signups`, { headers: adminHeaders() }),
   getWeeklyCheckin: () => request('/checkins/weekly'),
   weeklyCheckin: () => request('/checkins/weekly', { method: 'POST' }),
   makeupWeeklyCheckin: (payPassword) => request('/checkins/weekly/makeup', { method: 'POST', body: JSON.stringify({ payPassword }) }),
