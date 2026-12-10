@@ -72,6 +72,18 @@ export default function Settings() {
     if (!ok) return; removeSavedAccount(uid); setSavedAccounts(getSavedAccounts());
   };
 
+  const addAccount = () => { logout(); navigate('/login?add=1'); };
+  const changeAccount = async (uid) => {
+    if (accountBusy) return;
+    setAccountBusy(true);
+    try { await switchAccount(uid); navigate('/'); }
+    catch (err) { alert(err?.message || '切换账号失败，请重新登录'); }
+    finally { setAccountBusy(false); }
+  };
+  const forgetAccount = async (uid) => {
+    const ok = await appConfirm('仅从此设备移除该账号的快捷登录记录，不会注销账号。', { okText: '移除记录', danger: true });
+    if (ok) removeSavedAccount(uid);
+  };
   const signOut = async () => {
     const ok = await appConfirm('退出当前账号？本地缓存会保留在此设备，之后可在设置中清理。', { okText: '退出登录' });
     if (!ok) return;
@@ -138,6 +150,26 @@ export default function Settings() {
             )) : <div className="settings-row-desc">暂未保存账号。登录后会自动加入快捷列表。</div>}
             <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 10 }} onClick={() => navigate('/login')}>＋ 登录 / 添加其他账号</button>
             <p className="settings-row-desc" style={{ margin: '10px 0 0' }}>快捷切换会在本设备保存登录令牌，不保存密码。请勿在他人共用的设备上启用；移除账号只清除本机快捷入口。</p>
+          </div>
+        </div>
+
+        <div className="settings-section">
+          <div className="settings-section-title">快捷切换账号</div>
+          <div style={{ padding: '12px 15px' }}>
+            <p className="settings-row-desc" style={{ margin: '0 0 10px' }}>最多保存 8 个账号的登录状态。点击即可切换，无需反复输入密码；不会保存账号密码。</p>
+            {accounts.map((account) => (
+              <div key={account.uid} className="settings-row" style={{ border: '1px solid var(--border)', borderRadius: 12, marginBottom: 8, padding: 10 }}>
+                <img src={account.avatar || '/favicon.ico'} alt="" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover', background: 'var(--surface)' }} />
+                <span className="settings-row-main">
+                  <span className="settings-row-title">{account.nickname || '校园墙用户'}{user?.uid === account.uid ? '（当前）' : ''}</span>
+                  <span className="settings-row-desc">UID：{account.uid}</span>
+                </span>
+                {user?.uid !== account.uid && <button type="button" className="btn btn-secondary" disabled={accountBusy} onClick={() => changeAccount(account.uid)}>{accountBusy ? '切换中…' : '切换'}</button>}
+                <button type="button" className="reply-link settings-danger" onClick={() => forgetAccount(account.uid)}>移除</button>
+              </div>
+            ))}
+            <button type="button" className="btn btn-primary" style={{ width: '100%', marginTop: 4 }} onClick={addAccount}>＋ 添加 / 登录其他账号</button>
+            <p className="settings-row-desc" style={{ margin: '9px 0 0' }}>安全提示：快捷登录凭证保存在本机。请勿在他人可使用的设备上保存多个账号。</p>
           </div>
         </div>
 
