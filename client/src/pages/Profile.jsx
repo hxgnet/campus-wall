@@ -80,7 +80,23 @@ export default function Profile() {
   const profileQrRef = useRef(null);
   const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
 
-  // 将用户头像转成 data URL，保证二维码预览和 PNG 导出都能稳定嵌入头像。
+  const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
+
+  const profileQuery = useCachedQuery(
+    `profile:${id}`,
+    () => api.getUser(id),
+    { persist: true }
+  );
+  const followsQuery = useCachedQuery(`profile-follows:${id}`, () => api.getUserFollows(id));
+  const publicPostParams = { userId: id, pageSize: 50 };
+  const publicPostsQuery = useCachedQuery(
+    makeQueryKey('posts', publicPostParams),
+    () => api.getPosts(publicPostParams),
+    { enabled: !isMe }
+  );
+  const profile = profileQuery.data;
+
+  // 必须在 profile 初始化后读取头像，避免组件首次渲染触发 TDZ 白屏。
   useEffect(() => {
     let alive = true;
     setProfileAvatarQrSrc('');
@@ -98,21 +114,6 @@ export default function Profile() {
     return () => { alive = false; };
   }, [profile?.avatar]);
 
-  const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
-
-  const profileQuery = useCachedQuery(
-    `profile:${id}`,
-    () => api.getUser(id),
-    { persist: true }
-  );
-  const followsQuery = useCachedQuery(`profile-follows:${id}`, () => api.getUserFollows(id));
-  const publicPostParams = { userId: id, pageSize: 50 };
-  const publicPostsQuery = useCachedQuery(
-    makeQueryKey('posts', publicPostParams),
-    () => api.getPosts(publicPostParams),
-    { enabled: !isMe }
-  );
-  const profile = profileQuery.data;
   const setProfile = profileQuery.updateData;
   const followStats = followsQuery.data || { followers: [], following: [] };
   const posts = isMe ? ownPosts : (publicPostsQuery.data?.posts || []);
