@@ -1163,7 +1163,7 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
 
   // 管理员 / 超级管理员发帖直接过审并标记身份
   const isStaff = req.user.role === 'admin' || req.user.role === 'super';
-  const status = isStaff ? 'approved' : 'pending';
+  const status = 'approved';
   const staffRole = isStaff ? req.user.role : null;
   // 10 秒内相同用户、相同正文与媒体的帖子视为重复发布（防连点）
   const dupPost = await db.prepare(
@@ -1201,7 +1201,7 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
 
   res.json({
     id: result.lastInsertRowid,
-    message: isStaff ? '发布成功' : '发布成功，等待管理员审核',
+    message: '发布成功，已立即展示；平台将进行后续审核',
     status,
   });
 });
