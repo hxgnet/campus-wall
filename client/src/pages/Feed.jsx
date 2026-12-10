@@ -18,6 +18,7 @@ export default function Feed() {
   const [announcements, setAnnouncements] = useState([]);
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [announcementPopup, setAnnouncementPopup] = useState(null);
+  const [announcementQueue, setAnnouncementQueue] = useState([]);
   const swipeStart = useRef(null);
 
   const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
@@ -57,8 +58,8 @@ export default function Feed() {
     api.getAnnouncements().then(items => {
       if (!alive) return;
       setAnnouncements(items || []);
-      const pending = (items || []).find(item => !item.dismissed && !localStorage.getItem('campus-wall:announcement-seen:' + item.id));
-      if (pending) setAnnouncementPopup(pending);
+      const pending = (items || []).filter(item => !item.dismissed && !localStorage.getItem('campus-wall:announcement-seen:' + item.id));
+      if (pending.length) { setAnnouncementPopup(pending[0]); setAnnouncementQueue(pending.slice(1)); }
     }).catch(() => {});
     return () => { alive = false; };
   }, [user?.uid]);
@@ -73,6 +74,7 @@ export default function Feed() {
     if (!item) return;
     localStorage.setItem('campus-wall:announcement-seen:' + item.id, '1');
     if (user?.uid) { try { await api.dismissAnnouncement(item.id); } catch {} }
+    setAnnouncementQueue(queue => { if (queue.length) { setAnnouncementPopup(queue[0]); return queue.slice(1); } return queue; });
   };
   useEffect(() => {
     if (carouselCount < 2) return undefined;
