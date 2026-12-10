@@ -5,7 +5,7 @@ import { useAuth } from '../AuthContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 
-const RATE = 200;
+const RATE = 100;
 const STATUS = {
   pending: '待打款',
   paid: '已打款',
@@ -66,12 +66,13 @@ export default function Withdraw() {
   };
 
   const amountNum = Number(amount);
-  const cny = Number.isFinite(amountNum) && amountNum > 0 ? (amountNum / RATE).toFixed(2) : '0.00';
+  const gross = Number.isFinite(amountNum) && amountNum > 0 ? amountNum / RATE : 0;
+  const fee = gross > 0 ? Math.max(0.01, Math.ceil(gross * 100 * 0.01) / 100) : 0;
+  const cny = gross > 0 ? Math.max(0, gross - fee).toFixed(2) : '0.00';
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 200 鹏币'); return; }
-    if (amountNum % RATE !== 0) { alert('提现金额需为 200 的整数倍'); return; }
+    if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 100 鹏币'); return; }
     if (amountNum > coins) { alert('提现金额不能超过当前余额'); return; }
     if (!account.trim()) { alert('请填写收款微信号或手机号'); return; }
     if (!boundEmail) { alert('请先绑定提现邮箱'); return; }
@@ -103,7 +104,7 @@ export default function Withdraw() {
         <div className="withdraw-hero">
           <div className="wallet-label">可提现鹏币</div>
           <div className="wallet-amount">🪙 {coins}</div>
-          <div className="withdraw-rate">200 鹏币 = 1 元 · 最低提现 200 鹏币 · 仅支持微信收款</div>
+          <div className="withdraw-rate">100 鹏币 = 1 元 · 手续费 1%（不足 1 分按 1 分计）· 最低提现 100 鹏币 · 仅支持微信收款</div>
         </div>
 
         <form className="detail-card withdraw-form" onSubmit={submit}>
@@ -141,10 +142,10 @@ export default function Withdraw() {
               className="form-input"
               type="number"
               min={RATE}
-              step={RATE}
+              step={1}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="例如 2000（=10 元）"
+              placeholder="例如 1000（=10 元，扣费后到账）"
             />
             <div className="withdraw-quick">
               {[200, 1000, 2000, 10000].map((v) => (
@@ -152,7 +153,7 @@ export default function Withdraw() {
               ))}
               <button type="button" onClick={() => setAmount(String(Math.floor(coins / RATE) * RATE))} disabled={coins < RATE}>全部</button>
             </div>
-            <div className="withdraw-preview">预计到账：<strong>¥ {cny}</strong></div>
+            <div className="withdraw-preview">预计到账：<strong>¥ {cny}</strong><span className="anon-hint">（提现金额 ¥{gross.toFixed(2)} · 手续费 ¥{fee.toFixed(2)}）</span></div>
           </div>
 
           <div className="form-group">
@@ -177,7 +178,7 @@ export default function Withdraw() {
           </label>
 
           <button className="btn btn-primary btn-block" type="submit" disabled={busy || coins < RATE}>
-            {busy ? '提交中...' : coins < RATE ? '余额不足 200 鹏币' : '提交提现申请'}
+            {busy ? '提交中...' : coins < RATE ? '余额不足 100 鹏币' : '提交提现申请'}
           </button>
           <p className="legal-notice">提交后立即扣除鹏币；审核拒绝将原路退回。预计 4 个工作日内打款。</p>
         </form>
