@@ -292,7 +292,7 @@ export default function Admin() {
     const pointsInput = await appPrompt('本次删除扣除作者多少信誉分？请输入 0–100 的整数（0 表示不扣分）', '0');
     if (pointsInput === null) return;
     const pointsText = pointsInput.trim();
-    if (!/^\\d+$/.test(pointsText) || Number(pointsText) < 0 || Number(pointsText) > 100) {
+    if (!/^\d+$/.test(pointsText) || Number(pointsText) < 0 || Number(pointsText) > 100) {
       alert('信誉分扣除数量必须是 0–100 的整数');
       return;
     }
