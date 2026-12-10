@@ -11,6 +11,9 @@ function PostCard({ post, onLikeChange }) {
   const [liked, setLiked] = useState(false);
   const [forwarding, setForwarding] = useState(false);
   const [forwardAnchor, setForwardAnchor] = useState(null);
+  const [signupBusy, setSignupBusy] = useState(false);
+  const [signupFiles, setSignupFiles] = useState([]);
+  const requirements = (() => { try { return JSON.parse(post.activity_signup_requirements || '[]'); } catch { return []; } })();
   const isSuper = localStorage.getItem('admin_token') && sessionStorage.getItem('admin_role') === 'super';
 
   useEffect(() => { setLikes(post.likes); }, [post.likes]);
@@ -33,6 +36,14 @@ function PostCard({ post, onLikeChange }) {
       await api.adminDeletePost(post.id, reason);
       navigate(0);
     } catch (err) { alert(err.message); }
+  };
+
+  const submitSignup = async (e) => {
+    e.stopPropagation();
+    setSignupBusy(true);
+    try { const uploaded = signupFiles.length ? await api.uploadMedia(signupFiles) : { files: [] }; const result = await api.signupActivity(post.id, uploaded.files || []); alert('报名成功！当前报名人数：' + result.count); setSignupFiles([]); }
+    catch (err) { alert(err.message); }
+    finally { setSignupBusy(false); }
   };
 
   const shareLink = (e) => {
@@ -89,7 +100,13 @@ function PostCard({ post, onLikeChange }) {
       )}
 
       {post.activity_signup_required && (
-        <div className="activity-signup-line">🎫 该活动需报名 · {post.signup_count || 0} 人已报名</div>
+        <div className="activity-signup-line" onClick={e=>e.stopPropagation()}>
+          🎫 该活动需报名 · {post.signup_count || 0} 人已报名
+          {requirements.length > 0 && <div className="anon-hint">需上传：{requirements.join('、')}</div>}
+          <input type="file" multiple style={{display:'block',maxWidth:'100%',marginTop:8}} onChange={e=>setSignupFiles(Array.from(e.target.files || []))}/>
+          {signupFiles.length > 0 && <small>已选择 {signupFiles.length} 个文件</small>}
+          <button type="button" className="btn btn-primary" style={{marginTop:8}} disabled={signupBusy} onClick={submitSignup}>{signupBusy?'提交中...':'提交报名'}</button>
+        </div>
       )}
 
       <div className="post-footer">

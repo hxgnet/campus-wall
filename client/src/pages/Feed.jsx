@@ -15,6 +15,10 @@ export default function Feed() {
   const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
   const [loadingMore, setLoadingMore] = useState(false);
   const [activityIndex, setActivityIndex] = useState(0);
+  const [announcements, setAnnouncements] = useState([]);
+  const [announcementIndex, setAnnouncementIndex] = useState(0);
+  const [announcementPopup, setAnnouncementPopup] = useState(null);
+  const [announcementQueue, setAnnouncementQueue] = useState([]);
   const swipeStart = useRef(null);
 
   const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
@@ -49,6 +53,29 @@ export default function Feed() {
   const loading = feed.loading;
 
   useEffect(() => { setActivityIndex(0); }, [activities.length]);
+  useEffect(() => {
+    let alive = true;
+    api.getAnnouncements().then(items => {
+      if (!alive) return;
+      setAnnouncements(items || []);
+      const pending = (items || []).filter(item => !item.dismissed && !localStorage.getItem('campus-wall:announcement-seen:' + item.id));
+      if (pending.length) { setAnnouncementPopup(pending[0]); setAnnouncementQueue(pending.slice(1)); }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [user?.uid]);
+  useEffect(() => {
+    if (announcements.length < 2) return undefined;
+    const timer = window.setInterval(() => setAnnouncementIndex(i => (i + 1) % announcements.length), 4500);
+    return () => window.clearInterval(timer);
+  }, [announcements.length]);
+  const closeAnnouncement = async () => {
+    const item = announcementPopup;
+    setAnnouncementPopup(null);
+    if (!item) return;
+    localStorage.setItem('campus-wall:announcement-seen:' + item.id, '1');
+    if (user?.uid) { try { await api.dismissAnnouncement(item.id); } catch {} }
+    if (announcementQueue.length) { setAnnouncementPopup(announcementQueue[0]); setAnnouncementQueue(queue => queue.slice(1)); }
+  };
   useEffect(() => {
     if (carouselCount < 2) return undefined;
     const timer = window.setInterval(() => setActivityIndex((i) => (i + 1) % carouselCount), 5000);
@@ -105,6 +132,7 @@ export default function Feed() {
           </div>
         </div>
 
+        {announcements.length > 0 && <div className="announcement-marquee" onClick={() => setAnnouncementPopup(announcements[announcementIndex])} role="button" tabIndex={0}><strong>📢 校园公告</strong><span key={announcements[announcementIndex]?.id}>{announcements[announcementIndex]?.title}：{announcements[announcementIndex]?.content}</span></div>}
         <PinnedCarousel posts={pinned} onOpen={(id) => navigate(`/post/${id}`)} />
 
         <section
@@ -190,6 +218,7 @@ export default function Feed() {
             <button className="btn btn-secondary btn-block" onClick={loadMore}>加载更多</button>
           )}
         </div>
+        {announcementPopup && <div className="modal-overlay" onClick={closeAnnouncement}><div className="modal-box announcement-popup" onClick={e=>e.stopPropagation()}><h2>📢 {announcementPopup.title}</h2>{announcementPopup.image && <img src={announcementPopup.image} alt="" style={{width:'100%',borderRadius:10,margin:'10px 0'}}/>}<p style={{whiteSpace:'pre-wrap'}}>{announcementPopup.content}</p><button className="btn btn-primary btn-block" onClick={closeAnnouncement}>我知道了</button></div></div>}
       </div>
 
     </div>

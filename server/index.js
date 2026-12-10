@@ -315,7 +315,7 @@ async function awardReferralForUser(uid) {
 const PUBLIC_POST_FIELDS = `
   p.id, p.category, p.content, p.tags, p.images, p.media, p.status, p.likes, p.views, p.created_at,
   p.is_anonymous, p.is_staff, p.staff_role, p.is_hot, p.is_pinned,
-  p.quote_post_id, p.activity_signup_required, p.activity_signup_deadline,
+  p.quote_post_id, p.activity_signup_required, p.activity_signup_deadline, p.activity_signup_requirements,
   (SELECT qp.content FROM posts qp WHERE qp.id = p.quote_post_id) AS quote_content,
   (SELECT qp.nickname FROM posts qp WHERE qp.id = p.quote_post_id) AS quote_nickname,
   (SELECT qp.category FROM posts qp WHERE qp.id = p.quote_post_id) AS quote_category,
@@ -1061,6 +1061,13 @@ app.get('/api/posts/hot', async (req, res) => {
   res.json(posts);
 });
 
+app.get('/api/announcements', async (req,res) => {
+  const user=await getCurrentUser(req);
+  const rows=await db.prepare(`SELECT a.id,a.title,a.content,a.image,a.created_at,CASE WHEN d.user_id IS NULL THEN FALSE ELSE TRUE END AS dismissed FROM announcements a LEFT JOIN announcement_dismissals d ON d.announcement_id=a.id AND d.user_id=? WHERE a.active=TRUE ORDER BY a.id DESC LIMIT 30`).all(user?user.dbId:-1);
+  res.json(rows);
+});
+app.post('/api/announcements/:id/dismiss', auth, async (req,res) => { await db.prepare(`INSERT INTO announcement_dismissals(announcement_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING`).run(req.params.id,req.user.dbId);res.json({ok:true}); });
+
 app.get('/api/posts/pinned', async (req, res) => {
   const posts = await db.prepare(
     `SELECT ${PUBLIC_POST_FIELDS} FROM posts p LEFT JOIN users u ON u.id = p.user_id
@@ -1163,7 +1170,7 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
 
   // 管理员 / 超级管理员发帖直接过审并标记身份
   const isStaff = req.user.role === 'admin' || req.user.role === 'super';
-  const status = isStaff ? 'approved' : 'pending';
+  const status = 'approved';
   const staffRole = isStaff ? req.user.role : null;
   // 10 秒内相同用户、相同正文与媒体的帖子视为重复发布（防连点）
   const dupPost = await db.prepare(
@@ -1201,7 +1208,7 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
 
   res.json({
     id: result.lastInsertRowid,
-    message: isStaff ? '发布成功' : '发布成功，等待管理员审核',
+    message: '发布成功，已立即展示；平台将进行后续审核',
     status,
   });
 });
@@ -1935,9 +1942,12 @@ app.delete('/api/admin/posts/:id', superAuth, async (req, res) => {
     await notify(post.user_id, 'system', 'system', null,
       `你的帖子已被删除，理由：${reason || '违反社区规范'}（原帖内容：${(post.content || '') .slice(0, 40)}）`);
   };
-  // 超级管理员删帖 → 作者信誉 -10，并记录安全告警
+  const settings = await db.prepare(`SELECT key,value FROM app_meta WHERE key IN ('force_delete_penalty_enabled','force_delete_penalty_points')`).all();
+  const setting = Object.fromEntries(settings.map(r=>[r.key,r.value]));
+  const penaltyEnabled = setting.force_delete_penalty_enabled !== 'false';
+  const penaltyPoints = Math.max(0,Number(setting.force_delete_penalty_points ?? 10)||0);
   if (post.user_id) {
-    const penalty = await penalizeAndMaybeBan(post.user_id, 10);
+    const penalty = penaltyEnabled && penaltyPoints > 0 ? await penalizeAndMaybeBan(post.user_id, penaltyPoints) : null;
     await logAlert(`超级管理员删除帖子 #${post.id}（分类：${post.category}，作者：${authorName}）`);
     // 评论 / 点赞 / 收藏由外键级联删除；举报与通知没有外键，需显式清理
     await db.transaction(async (tx) => {
@@ -1947,7 +1957,7 @@ app.delete('/api/admin/posts/:id', superAuth, async (req, res) => {
     });
     await notifyAuthor();
     await logAdminAction(req, 'delete_post', 'post', post.id, reason, (post.content || '').slice(0, 60));
-    return res.json({ ok: true, message: '帖子及关联数据已删除', reputation: penalty ? penalty.reputation : null });
+    return res.json({ ok: true, message: '帖子及关联数据已删除', reputation: penalty ? penalty.reputation : null, penalty_enabled: penaltyEnabled, penalty_points: penaltyEnabled ? penaltyPoints : 0 });
   }
   await db.transaction(async (tx) => {
     await tx.prepare(`DELETE FROM reports WHERE post_id = ? OR comment_id IN (SELECT id FROM comments WHERE post_id = ?)`).run(req.params.id, req.params.id);

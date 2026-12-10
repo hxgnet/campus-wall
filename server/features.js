@@ -25,7 +25,7 @@ module.exports.register = function register(ctx) {
   // ---------- 活动报名 ----------
   router.post('/posts/:id/signup', auth, async (req, res) => {
     const post = await db.prepare(
-      `SELECT id, category, activity_signup_required, activity_signup_deadline, status FROM posts WHERE id = ?`
+      `SELECT id, category, activity_signup_required, activity_signup_deadline, activity_signup_requirements, status FROM posts WHERE id = ?`
     ).get(req.params.id);
     if (!post) return res.status(404).json({ error: '帖子不存在' });
     if (!post.activity_signup_required) return res.status(400).json({ error: '该活动无需报名' });
@@ -33,9 +33,10 @@ module.exports.register = function register(ctx) {
     if (post.activity_signup_deadline && new Date(post.activity_signup_deadline.replace(' ', 'T')) < new Date()) {
       return res.status(400).json({ error: '报名已截止' });
     }
-    await db.prepare(
-      `INSERT INTO activity_signups (post_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING`
-    ).run(post.id, req.user.dbId);
+    let requirements = []; try { requirements = JSON.parse(post.activity_signup_requirements || '[]'); } catch {}
+    const files = Array.isArray(req.body.files) ? req.body.files.filter(v => v && typeof v.url === 'string' && v.url.length < 2048).slice(0, 20) : [];
+    if (files.length < requirements.length) return res.status(400).json({ error: `报名材料不足，请上传：${requirements.slice(files.length).join('、')}` });
+    await db.prepare(`INSERT INTO activity_signups (post_id, user_id, files) VALUES (?, ?, ?) ON CONFLICT (post_id, user_id) DO UPDATE SET files = EXCLUDED.files`).run(post.id, req.user.dbId, JSON.stringify(files));
     const count = (await db.prepare(`SELECT COUNT(*) AS c FROM activity_signups WHERE post_id = ?`).get(post.id)).c;
     res.json({ ok: true, signedUp: true, count });
   });
@@ -298,7 +299,10 @@ module.exports.register = function register(ctx) {
             `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
           ).run(price, req.user.dbId, price);
           if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
-          await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(price, pack.user_id);
+          const platformFee = Math.max(1, Math.ceil(price * 0.10));
+          const sellerIncome = price - platformFee;
+          await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(sellerIncome, pack.user_id);
+          await tx.prepare(`INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?) ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`).run(String(platformFee));
           await tx.prepare(
             `INSERT INTO sticker_purchases (pack_id, user_id, price) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`
           ).run(pack.id, req.user.dbId, price);
@@ -311,7 +315,8 @@ module.exports.register = function register(ctx) {
           await tx.prepare(
             `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
              VALUES (?, ?, ?, 'sticker_income', ?, ?)`
-          ).run(pack.author_uid, price, authorBalance, `表情包《${pack.name}》被下载`, req.user.uid);
+          ).run(pack.author_uid, sellerIncome, authorBalance, `表情包《${pack.name}》售出，平台手续费 ${platformFee} 鹏币`, req.user.uid);
+          await tx.prepare(`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid) VALUES ('PLATFORM', ?, ?, 'marketplace_tax', ?, ?)`).run(platformFee, platformFee, `商品《${pack.name}》平台手续费`, req.user.uid);
         });
         existing = true;
         await notify(pack.user_id, 'system', req.user.uid, null,
@@ -547,6 +552,7 @@ module.exports.register = function register(ctx) {
   });
   router.get('/coins', auth, async (req, res) => {
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
+    const tax = await db.prepare(`SELECT COALESCE(value, '0') AS amount FROM app_meta WHERE key = 'marketplace_tax_coins'`).get();
     const logs = await db.prepare(
       `SELECT l.*,
               (SELECT nickname FROM users WHERE uid = l.peer_uid) AS peer_nickname
@@ -602,14 +608,14 @@ module.exports.register = function register(ctx) {
   });
 
   // ---------- 鹏币提现（200 鹏币 = 1 元，人工打款） ----------
-  const WITHDRAW_RATE = 200;
+  const WITHDRAW_RATE = 100;
 
   router.post('/coins/withdraw', auth, async (req, res) => {
     const coins = Number(req.body.amount);
     const account = String(req.body.account || '').trim();
     const realName = String(req.body.realName || '').trim().slice(0, 20);
-    if (!Number.isInteger(coins) || coins < 200) return res.status(400).json({ error: '最低提现 200 鹏币' });
-    if (coins % WITHDRAW_RATE !== 0) return res.status(400).json({ error: '提现金额需为 200 的整数倍' });
+    if (!Number.isInteger(coins) || coins < 100) return res.status(400).json({ error: '最低提现 100 鹏币' });
+    
     if (coins > 1000000) return res.status(400).json({ error: '单笔最高提现 1000000 鹏币' });
     if (!/^[A-Za-z0-9_-]{4,40}$/.test(account) && !/^1\d{10}$/.test(account)) {
       return res.status(400).json({ error: '请填写正确的微信号或手机号' });
@@ -632,7 +638,10 @@ module.exports.register = function register(ctx) {
     const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
     const orderNo = `WD${stamp}${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const verifyCode = crypto.randomBytes(4).toString('hex').toUpperCase().replace(/(.{4})(.{4})/, '$1-$2');
-    const amountCny = (coins / WITHDRAW_RATE).toFixed(2);
+    const grossCents = Math.round((coins / WITHDRAW_RATE) * 100);
+    const feeCents = Math.max(1, Math.ceil(grossCents * 0.01));
+    const amountCny = ((grossCents - feeCents) / 100).toFixed(2);
+    const feeCny = (feeCents / 100).toFixed(2);
 
     let balance = 0;
     try {
@@ -642,14 +651,14 @@ module.exports.register = function register(ctx) {
         ).run(coins, req.user.dbId, coins);
         if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
         await tx.prepare(
-          `INSERT INTO coin_withdrawals (user_id, uid, order_no, verify_code, coins, amount_cny, account, real_name, email)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).run(req.user.dbId, req.user.uid, orderNo, verifyCode, coins, amountCny, account, realName, boundEmail);
+          `INSERT INTO coin_withdrawals (user_id, uid, order_no, verify_code, coins, amount_cny, fee_cny, account, real_name, email)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(req.user.dbId, req.user.uid, orderNo, verifyCode, coins, amountCny, feeCny, account, realName, boundEmail);
         balance = (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins;
         await tx.prepare(
           `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
            VALUES (?, ?, ?, 'withdraw', ?)`
-        ).run(req.user.uid, -coins, Number(balance), `提现 ${coins} 鹏币（${amountCny} 元），单号 ${orderNo}`);
+        ).run(req.user.uid, -coins, Number(balance), `提现 ${coins} 鹏币，到账 ¥${amountCny}，手续费 ¥${feeCny}，单号 ${orderNo}`);
       });
     } catch (e) {
       if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足' });
@@ -657,12 +666,12 @@ module.exports.register = function register(ctx) {
     }
 
     await notify(req.user.dbId, 'system', 'system', null,
-      `提现申请已提交：${coins} 鹏币（¥${amountCny}），单号 ${orderNo}，预计 4 个工作日内处理`).catch(() => {});
+      `提现申请已提交：${coins} 鹏币，到账 ¥${amountCny}（手续费 ¥${feeCny}），单号 ${orderNo}，预计 4 个工作日内处理`).catch(() => {});
     res.json({
       ok: true,
       coins: Number(balance),
       withdrawal: {
-        order_no: orderNo, verify_code: verifyCode, coins, amount_cny: amountCny,
+        order_no: orderNo, verify_code: verifyCode, coins, amount_cny: amountCny, fee_cny: feeCny,
         account, real_name: realName, email: boundEmail, status: 'pending',
       },
     });
@@ -789,6 +798,7 @@ module.exports.register = function register(ctx) {
       holders: Number(agg.holders || 0),
       total_in: Number(flow.total_in || 0),
       total_out: Number(flow.total_out || 0),
+      marketplace_tax_coins: Number(tax?.amount || 0),
       logs,
       top,
     });
@@ -1762,6 +1772,14 @@ module.exports.register = function register(ctx) {
     res.json(list);
   });
 
+  router.get('/admin/activities/:id/signups', superAuth, async (req,res) => {
+    const post = await db.prepare(`SELECT id,category,activity_signup_required FROM posts WHERE id=?`).get(req.params.id);
+    if (!post || post.category !== '活动' || !post.activity_signup_required) return res.status(404).json({error:'活动或报名记录不存在'});
+    const rows = await db.prepare(`SELECT s.id,s.created_at,s.files,u.uid,u.nickname,u.username FROM activity_signups s JOIN users u ON u.id=s.user_id WHERE s.post_id=? ORDER BY s.id DESC`).all(post.id);
+    rows.forEach(r => { try { r.files = JSON.parse(r.files || '[]'); } catch { r.files=[]; } });
+    res.json(rows);
+  });
+
   // ---------- 超级管理员发布校园活动 ----------
   // 直接建立已审核的「活动」帖子，复用现有活动报名机制。
   router.post('/admin/activities', superAuth, async (req, res) => {
@@ -1771,6 +1789,7 @@ module.exports.register = function register(ctx) {
     const startAt = String(req.body.startAt || '').trim();
     const signupRequired = req.body.signupRequired === true || req.body.signupRequired === 'true' || req.body.signupRequired === 1;
     const signupDeadline = signupRequired ? String(req.body.signupDeadline || '').trim() : null;
+    const signupRequirements = signupRequired && Array.isArray(req.body.signupRequirements) ? req.body.signupRequirements.map(v => String(v || '').trim()).filter(Boolean).slice(0, 10) : [];
     if (!title) return res.status(400).json({ error: '请填写活动标题' });
     if (title.length > 100) return res.status(400).json({ error: '活动标题不能超过100字' });
     if (!description) return res.status(400).json({ error: '请填写活动介绍' });
@@ -1790,15 +1809,40 @@ module.exports.register = function register(ctx) {
     const result = await db.prepare(
       `INSERT INTO posts
         (user_id, category, content, tags, nickname, images, media, quote_post_id,
-         activity_signup_required, activity_signup_deadline,
+         activity_signup_required, activity_signup_deadline, activity_signup_requirements,
          is_anonymous, status, is_staff, staff_role)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
-    ).run(publisherId, category.name, content, '[]', publisherName, JSON.stringify(image ? [image] : []), '[]', null, signupRequired, signupDeadline, false, 'approved', true, 'super');
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    ).run(publisherId, category.name, content, '[]', publisherName, JSON.stringify(image ? [image] : []), '[]', null, signupRequired, signupDeadline, JSON.stringify(signupRequirements), false, 'approved', true, 'super');
     await logAdminAction(req, 'publish_activity', 'post', result.lastInsertRowid, title, JSON.stringify({
       start_at: startAt, location, image: image || null, signup_required: signupRequired, signup_deadline: signupDeadline,
     }));
     res.json({ ok: true, id: result.lastInsertRowid, category: category.name, status: 'approved' });
   });
+
+
+  router.get('/admin/moderation-settings', superAuth, async (req,res) => {
+    const rows=await db.prepare(`SELECT key,value FROM app_meta WHERE key IN ('force_delete_penalty_enabled','force_delete_penalty_points')`).all();
+    const v=Object.fromEntries(rows.map(r=>[r.key,r.value]));
+    res.json({enabled:v.force_delete_penalty_enabled!=='false',points:Math.max(0,Number(v.force_delete_penalty_points??10)||0)});
+  });
+  router.put('/admin/moderation-settings', superAuth, async (req,res) => {
+    const enabled=req.body.enabled===true; const points=Math.max(0,Math.min(100,Math.floor(Number(req.body.points)||0)));
+    await db.prepare(`INSERT INTO app_meta(key,value) VALUES('force_delete_penalty_enabled',?) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`).run(String(enabled));
+    await db.prepare(`INSERT INTO app_meta(key,value) VALUES('force_delete_penalty_points',?) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`).run(String(points));
+    await logAdminAction(req,'update_moderation_settings','settings','force_delete','',JSON.stringify({enabled,points}));
+    res.json({enabled,points});
+  });
+  router.get('/admin/announcements', superAuth, async (req,res) => res.json(await db.prepare(`SELECT * FROM announcements ORDER BY id DESC LIMIT 100`).all()));
+  router.post('/admin/announcements', superAuth, async (req,res) => {
+    const title=String(req.body.title||'').trim().slice(0,100); const content=String(req.body.content||'').trim().slice(0,3000); const image=req.body.image?String(req.body.image).trim():null;
+    if(!title||!content)return res.status(400).json({error:'公告标题和内容不能为空'});
+    if(image&&!image.startsWith('/uploads/')&&!/^https:\/\//i.test(image))return res.status(400).json({error:'公告图片地址无效'});
+    const r=await db.prepare(`INSERT INTO announcements(title,content,image) VALUES(?,?,?) RETURNING id`).run(title,content,image);
+    await logAdminAction(req,'publish_announcement','announcement',r.lastInsertRowid,title,'');
+    res.json({ok:true,id:r.lastInsertRowid});
+  });
+  router.put('/admin/announcements/:id', superAuth, async (req,res) => { await db.prepare(`UPDATE announcements SET active=? WHERE id=?`).run(req.body.active===true,req.params.id);res.json({ok:true}); });
+  router.delete('/admin/announcements/:id', superAuth, async (req,res) => { await db.prepare(`DELETE FROM announcements WHERE id=?`).run(req.params.id);res.json({ok:true}); });
 
   // ---------- 板块管理（超级管理员） ----------
   router.get('/admin/categories', superAuth, async (req, res) => {

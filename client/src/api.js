@@ -152,7 +152,7 @@ export const api = {
   likePost: (id) => request(`/posts/${id}/like`, { method: 'POST' }),
   favoritePost: (id) => request(`/posts/${id}/favorite`, { method: 'POST' }),
   getFavorites: () => request('/favorites'),
-  signupActivity: (id) => request(`/posts/${id}/signup`, { method: 'POST' }),
+  signupActivity: (id, files = []) => request(`/posts/${id}/signup`, { method: 'POST', body: JSON.stringify({ files }) }),
   cancelSignupActivity: (id) => request(`/posts/${id}/signup`, { method: 'DELETE' }),
 
   // Comments
@@ -416,6 +416,7 @@ export const api = {
   adminConversations: (uid) => request(`/admin/conversations/${uid}`, { headers: adminHeaders() }),
   adminMessages: (uid, peerUid) => request(`/admin/messages/${uid}/${peerUid}`, { headers: adminHeaders() }),
   createAdminActivity: (data) => request('/admin/activities', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
+  getActivitySignups: (id) => request(`/admin/activities/${id}/signups`, { headers: adminHeaders() }),
   getWeeklyCheckin: () => request('/checkins/weekly'),
   weeklyCheckin: () => request('/checkins/weekly', { method: 'POST' }),
   makeupWeeklyCheckin: (payPassword) => request('/checkins/weekly/makeup', { method: 'POST', body: JSON.stringify({ payPassword }) }),
@@ -423,6 +424,14 @@ export const api = {
   adminGetGroup: (id) => request(`/admin/groups/${id}`, { headers: adminHeaders() }),
   adminUpdateGroup: (id, data) =>
     request(`/admin/groups/${id}`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
+  getAnnouncements: () => request('/announcements'),
+  dismissAnnouncement: (id) => request(`/announcements/${id}/dismiss`, { method: 'POST' }),
+  getAdminAnnouncements: () => request('/admin/announcements', { headers: adminHeaders() }),
+  createAnnouncement: (data) => request('/admin/announcements', { method: 'POST', body: JSON.stringify(data), headers: adminHeaders() }),
+  toggleAnnouncement: (id, active) => request(`/admin/announcements/${id}`, { method: 'PUT', body: JSON.stringify({ active }), headers: adminHeaders() }),
+  deleteAnnouncement: (id) => request(`/admin/announcements/${id}`, { method: 'DELETE', headers: adminHeaders() }),
+  getModerationSettings: () => request('/admin/moderation-settings', { headers: adminHeaders() }),
+  saveModerationSettings: (data) => request('/admin/moderation-settings', { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
   notifyUsers: (payload) => request('/admin/notify', { method: 'POST', body: JSON.stringify(payload), headers: adminHeaders() }),
   uploadAdminImage: (file) => {
     const fd = new FormData();
