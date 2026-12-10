@@ -74,7 +74,7 @@ export default function Feed() {
     if (!item) return;
     localStorage.setItem('campus-wall:announcement-seen:' + item.id, '1');
     if (user?.uid) { try { await api.dismissAnnouncement(item.id); } catch {} }
-    setAnnouncementQueue(queue => { if (queue.length) { setAnnouncementPopup(queue[0]); return queue.slice(1); } return queue; });
+    if (announcementQueue.length) { setAnnouncementPopup(announcementQueue[0]); setAnnouncementQueue(queue => queue.slice(1)); }
   };
   useEffect(() => {
     if (carouselCount < 2) return undefined;
