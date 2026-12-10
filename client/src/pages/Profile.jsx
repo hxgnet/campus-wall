@@ -83,7 +83,7 @@ export default function Profile() {
   const profileQuery = useCachedQuery(
     `profile:${id}`,
     () => api.getUser(id),
-    { persist: !isMe }
+    { persist: true }
   );
   const followsQuery = useCachedQuery(`profile-follows:${id}`, () => api.getUserFollows(id));
   const publicPostParams = { userId: id, pageSize: 50 };
