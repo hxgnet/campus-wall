@@ -122,7 +122,7 @@ export default function Admin() {
   const [notifyBadgeColor, setNotifyBadgeColor] = useState('#ff3b30');
   // 表情包库审核
   const [stickerPacks, setStickerPacks] = useState([]);
-  const [stickerFilter, setStickerFilter] = useState('pending');
+  const [stickerFilter, setStickerFilter] = useState('all');
   const [stickerLoading, setStickerLoading] = useState(false);
   // 鹏币提现审核
   const [withdrawals, setWithdrawals] = useState([]);
