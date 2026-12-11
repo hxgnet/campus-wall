@@ -743,7 +743,7 @@ app.get('/api/auth/me', auth, async (req, res) => {  const user = await db.prepa
 app.post('/api/auth/bound-email', auth, async (req, res) => {
   const email = String((req.body && req.body.email) || '').trim().toLowerCase();
   if (!isValidEmail(email)) return res.status(400).json({ error: '邮箱格式不正确' });
-  const me = await db.prepare(`SELECT email FROM users WHERE id = ?`).get(req.user.dbId);
+  const me = await db.prepare(`SELECT email, bound_email FROM users WHERE id = ?`).get(req.user.dbId);
   if (me && me.email) {
     return res.status(400).json({
       error: '该账号使用邮箱注册，提现邮箱与账号邮箱共用，无需单独修改',
@@ -751,13 +751,18 @@ app.post('/api/auth/bound-email', auth, async (req, res) => {
     });
   }
   await db.prepare(`UPDATE users SET bound_email = ? WHERE id = ?`).run(email, req.user.dbId);
+  if ((me?.bound_email || '') !== email) {
+    await db.prepare(`INSERT INTO user_profile_history (user_id, user_uid, actor_type, actor_uid, action, old_values, new_values)
+      VALUES (?, ?, 'user', ?, 'bound_email_update', ?::jsonb, ?::jsonb)`)
+      .run(req.user.dbId, req.user.uid, req.user.uid, JSON.stringify({ bound_email: me?.bound_email || '' }), JSON.stringify({ bound_email: email }));
+  }
   res.json({ ok: true, bound_email: email });
 });
 
 app.put('/api/auth/profile', auth, async (req, res) => {
   const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
   const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id', 'show_liked_posts', 'show_commented_posts'];
-  const profileSnapshotFields = ['nickname','bio','avatar','real_name','class_name','address','email','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
+  const profileSnapshotFields = ['username','nickname','bio','avatar','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
   const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(req.user.dbId);
   const sets = [];
   const params = [];
@@ -2323,7 +2328,7 @@ app.put('/api/admin/users/:uid/profile', superAuth, async (req, res) => {
   if (!reason) return res.status(400).json({ error: '请填写修改理由' });
   const target = await db.prepare(`SELECT id, uid, nickname FROM users WHERE uid = ?`).get(req.params.uid);
   if (!target) return res.status(404).json({ error: '用户不存在' });
-  const profileSnapshotFields = ['username','nickname','avatar','bio','real_name','class_name','address','email','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
+  const profileSnapshotFields = ['username','nickname','avatar','bio','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
   const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(target.id);
   const fields = ['nickname', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'bio'];
   const sets = [];
@@ -2490,7 +2495,9 @@ app.get('/api/admin/messages/:uid', superAuth, async (req, res) => {
   const peer = await db.prepare(`SELECT uid FROM users WHERE uid = ?`).get(peerUid);
   if (!user) return res.status(404).json({ error: '用户不存在' });
   if (!peer) return res.status(404).json({ error: '对端用户不存在' });
-  res.json(await adminConversationMessages(user.uid, peer.uid));
+  const messages = await adminConversationMessages(user.uid, peer.uid);
+  await logAdminAction(req, 'view_private_messages', 'user', user.uid, '查看私信内容', `peer=${peer.uid}; messages=${messages.length}`);
+  res.json(messages);
 });
 
 // ---------- Health check ----------
