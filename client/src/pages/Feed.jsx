@@ -20,6 +20,8 @@ export default function Feed() {
   const [announcementPopup, setAnnouncementPopup] = useState(null);
   const [announcementQueue, setAnnouncementQueue] = useState([]);
   const swipeStart = useRef(null);
+  const categoryTrackRef = useRef(null);
+  const [categoryIndicator, setCategoryIndicator] = useState({ x: 0, width: 0, visible: false });
 
   const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
   const feedKey = makeQueryKey('posts', feedParams);
@@ -40,6 +42,13 @@ export default function Feed() {
   const pinned = pinnedQuery.data || [];
   const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
   const activities = activitiesQuery.data?.posts || [];
+  useEffect(() => {
+    const track = categoryTrackRef.current;
+    if (!track) return;
+    const active = track.querySelector('.cat-tab.active');
+    if (!active) return;
+    setCategoryIndicator({ x: active.offsetLeft, width: active.offsetWidth, visible: true });
+  }, [category, categories]);
   // 第 0 张恢复鹏山校园墙品牌页，其余位置轮播活动。
   const carouselCount = activities.length + 1;
   const activeActivity = activityIndex > 0 ? activities[activityIndex - 1] : null;
@@ -200,10 +209,13 @@ export default function Feed() {
             <button className={`sort-tab ${sort === 'new' ? 'active' : ''}`} onClick={() => setSort('new')}>🆕 最新</button>
             <button className={`sort-tab ${sort === 'hot' ? 'active' : ''}`} onClick={() => setSort('hot')}>🔥 最热</button>
             <span className="toolbar-divider" />
-            <button className={`cat-tab ${category === 'all' ? 'active' : ''}`} onClick={() => setCategory('all')}>🌟 全部</button>
-            {categories.map((c) => (
-              <button key={c.name} className={`cat-tab ${category === c.name ? 'active' : ''}`} onClick={() => setCategory(c.name)}>{c.icon} {c.name}</button>
-            ))}
+            <div className="cat-tab-track" ref={categoryTrackRef}>
+              <span className={`cat-tab-indicator ${categoryIndicator.visible ? 'ready' : ''}`} style={{ width: categoryIndicator.width, transform: `translateX(${categoryIndicator.x}px)` }} aria-hidden="true" />
+              <button className={`cat-tab ${category === 'all' ? 'active' : ''}`} onClick={() => setCategory('all')}>🌟 全部</button>
+              {categories.map((c) => (
+                <button key={c.name} className={`cat-tab ${category === c.name ? 'active' : ''}`} onClick={() => setCategory(c.name)}>{c.icon} {c.name}</button>
+              ))}
+            </div>
           </div>
         </div>
 
