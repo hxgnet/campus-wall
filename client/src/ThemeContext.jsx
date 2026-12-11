@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { api } from './api.js';
 
 const ThemeContext = createContext(null);
-const DEFAULT_PRIMARY = '#0e5a6b';
 
 function mixHex(hex, target, amount) {
   const a = hex.match(/[0-9a-f]{2}/gi) || [];
@@ -47,6 +47,19 @@ export function ThemeProvider({ children }) {
   }, [motion]);
 
   useEffect(() => { applyAccent(accent); }, [accent]);
+
+  // 读取账号云端主题色，让用户在其他设备登录后无需先进入设置页即可同步外观。
+  useEffect(() => {
+    let active = true;
+    api.getTheme().then((result) => {
+      if (!active) return;
+      const color = result.color && /^#[0-9a-f]{6}$/i.test(result.color) ? result.color.toLowerCase() : null;
+      setAccentState(color);
+      if (color) localStorage.setItem('theme-accent', color);
+      else localStorage.removeItem('theme-accent');
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   return (
     <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), accent, setAccent }}>
