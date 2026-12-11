@@ -388,9 +388,6 @@ export default function Profile() {
                 </select>
                 <label style={{ marginTop: 8 }}>入学年份</label>
                 <input className="form-input" type="number" placeholder="如 2023" value={grade} onChange={(e) => setGrade(e.target.value)} />
-                <p className="anon-hint" style={{ marginTop: 4, textAlign: 'left' }}>
-                  可自行填写入学年份。毕业生称号需超管确认：小学部满 6 年、初中部满 3 年，且仅超管确认的年级才会自动获得。
-                </p>
                 <label className="anon-toggle" style={{ marginTop: 6, fontSize: 12 }}>
                   <input type="checkbox" checked={showFields.show_uid} onChange={(e) => setShowFields({ ...showFields, show_uid: e.target.checked })} />
                   <span>在我的主页公开显示 ID</span>
@@ -441,9 +438,6 @@ export default function Profile() {
                   {profile.tag === 'student' && <span className="profile-tag tag-student">📚 在校生</span>}
                   {profile.tag && profile.tag !== 'graduate' && profile.tag !== 'student' && (
                     <span className="profile-tag tag-student">🏷️ {profile.tag}</span>
-                  )}
-                  {isMe && profile.grade != null && !gradeSetByAdmin && (
-                    <span className="profile-tag tag-pending">年级待管理员确认</span>
                   )}
                   {profile.intimacy && (
                     <span className="profile-tag"
