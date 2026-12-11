@@ -666,30 +666,22 @@ input[type="radio"]:checked { accent-color: var(--primary); }
 .brand-slide::before {
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent), transparent 70%);
 }
-.ui-scale-section { border: 2px solid var(--primary); }
-.ui-scale-section .settings-section-title { color: var(--primary); font-size: 13px; }
-.ui-scale-panel { padding: 14px 15px 16px; border-top: 0; }
+.ui-scale-section { overflow:hidden; border:1px solid color-mix(in srgb, var(--primary) 28%, var(--border)); border-radius:16px; }
+.ui-scale-section .settings-section-title { color:var(--primary); font-size:13px; letter-spacing:.02em; }
+.ui-scale-panel { padding:15px; }
 .ui-scale-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.ui-scale-value { color:var(--primary); font-size:20px; white-space:nowrap; }
-.ui-scale-slider { display:block; width:100%; min-height:30px; margin:12px 0; accent-color:var(--primary); }
-.ui-scale-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:8px 0 12px; }
-.ui-scale-presets button {
-  min-height:36px; border:1px solid var(--border); border-radius:9px;
-  color:var(--text); background:var(--bg); font-size:12px; font-weight:700;
-}
-.ui-scale-presets button.active {
-  color:#fff; background:var(--primary); border-color:var(--primary);
-}
-.ui-scale-actions { display:flex; align-items:center; justify-content:space-between; gap:6px; color:var(--text-light); font-size:11px; }
-.ui-scale-actions .btn { padding:6px 10px; font-size:12px; }
-.ui-scale-preview {
-  margin-top:12px; padding:12px; text-align:center; border:1px dashed var(--primary);
-  border-radius:10px; color:var(--primary); background:var(--primary-light); font-weight:700;
-}
-@media (max-width: 360px) {
-  .ui-scale-actions { flex-wrap:wrap; }
-  .ui-scale-presets { gap:5px; }
-}
+.ui-scale-head > div { min-width:0; }
+.ui-scale-head strong { line-height:1.35; }
+.ui-scale-value { flex:0 0 auto; color:var(--primary); background:var(--primary-light); border-radius:999px; padding:6px 11px; font-size:18px; font-variant-numeric:tabular-nums; }
+.ui-scale-slider { display:block; width:100%; height:34px; margin:12px 0 8px; accent-color:var(--primary); cursor:pointer; }
+.ui-scale-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:8px 0 14px; }
+.ui-scale-presets button { min-width:0; min-height:38px; border:1px solid var(--border); border-radius:10px; color:var(--text); background:var(--surface); font-size:12px; font-weight:650; transition:background .18s,border-color .18s,color .18s,transform .18s; }
+.ui-scale-presets button:active { transform:scale(.96); }
+.ui-scale-presets button.active { color:#fff; background:var(--primary); border-color:var(--primary); box-shadow:0 3px 10px color-mix(in srgb,var(--primary) 22%,transparent); }
+.ui-scale-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--text-light); font-size:11px; }
+.ui-scale-actions .btn { flex:0 0 auto; padding:7px 12px; font-size:12px; }
+.ui-scale-preview { margin-top:13px; padding:12px; text-align:center; border:1px dashed color-mix(in srgb,var(--primary) 55%,var(--border)); border-radius:12px; color:var(--primary); background:var(--primary-light); font-weight:700; transition:font-size .15s; font-size:calc(14px * var(--ui-scale,1)); }
+@media (max-width:360px) { .ui-scale-panel { padding:12px; } .ui-scale-actions { flex-wrap:wrap; } .ui-scale-presets { gap:5px; } }
 
 /* ============ 鹏山校园墙 · 品牌视觉 ============ */
 .activity-carousel {
