@@ -234,7 +234,7 @@ export default function CreatePost() {
       if (preUploaded.length) fd.append('mediaUrls', JSON.stringify(preUploaded));
       if (quote) fd.append('quotePostId', String(quote.id));
       const res = await api.createPost(fd);
-      alert(res.message || '发布成功，等待审核');
+      alert(res.message || '发布成功');
       navigate('/');
     } catch (err) { alert(err.message); }
     finally { setLoading(false); }
@@ -244,7 +244,6 @@ export default function CreatePost() {
     <div className="page">
       <div className="container">
         <h1 className="page-title">发布新帖</h1>
-        <p className="anon-hint" style={{ marginBottom: 12 }}>板块由管理员在审核时设置，你只需填写内容与图片/视频。</p>
         <form onSubmit={submit}>
           {quote && (
             <div className="quote-card">
@@ -344,13 +343,13 @@ export default function CreatePost() {
             <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '4px 0' }}>发帖昵称将使用你当前的昵称「{user.nickname}」</p>
             <label className="anon-toggle">
               <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
-              <span>匿名发布（管理员仍可见真实身份）</span>
+              <span>匿名发布</span>
             </label>
-            <p className="anon-hint">开启后其他同学只会看到「匿名同学」，看不到你的昵称、头像与主页入口；管理员仍可核查真实身份。</p>
+            <p className="anon-hint">开启后其他同学只会看到「匿名同学」，看不到你的昵称、头像与主页入口。</p>
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={loading || uploading}>{loading ? '发布中...' : uploading ? '媒体上传中...' : '发布帖子'}</button>
-          <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>发布后需管理员审核通过才会显示</p>
+          <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>发布后审核通过即可显示</p>
           <p className="legal-notice">
             发布即表示你已阅读并同意
             <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
