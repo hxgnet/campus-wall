@@ -563,7 +563,8 @@ const MIGRATIONS = `
   ALTER TABLE users ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
   -- 用户主动授权的定位历史：每次点击获取位置时追加一条，不进行后台持续追踪。
   ALTER TABLE users ADD COLUMN IF NOT EXISTS location_history JSONB NOT NULL DEFAULT '[]'::jsonb;
-  ALTER TABLE users ADD COLUMN IF NOT EXISTS nearby_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS nearby_enabled BOOLEAN NOT NULL DEFAULT TRUE;
+  ALTER TABLE users ALTER COLUMN nearby_enabled SET DEFAULT TRUE;
 
   -- 定位登录：无邮箱、无身份证，仅凭设备定位创建/进入的账号
   ALTER TABLE users ADD COLUMN IF NOT EXISTS is_location_account BOOLEAN NOT NULL DEFAULT FALSE;
