@@ -887,11 +887,14 @@ app.get('/api/users/nearby', auth, async (req, res) => {
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLon / 2) ** 2;
     return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   };
-  const users = candidates.map((u) => ({
-    uid: u.uid, nickname: u.nickname, username: u.username, avatar: u.avatar, bio: u.bio,
-    distance_km: Math.round(distanceKm(me.latitude, me.longitude, u.latitude, u.longitude) * 10) / 10,
-    location_updated_at: u.location_updated_at || null,
-  })).filter((u) => u.distance_km <= 50).sort((a, b) => a.distance_km - b.distance_km);
+  const users = candidates.map((u) => {
+    const distance_m = Math.round(distanceKm(me.latitude, me.longitude, u.latitude, u.longitude) * 1000);
+    return {
+      uid: u.uid, nickname: u.nickname, username: u.username, avatar: u.avatar, bio: u.bio,
+      distance_m,
+      location_updated_at: u.location_updated_at || null,
+    };
+  }).filter((u) => u.distance_m <= 50000).sort((a, b) => a.distance_m - b.distance_m);
   res.json({ enabled: true, has_location: true, users });
 });
 
