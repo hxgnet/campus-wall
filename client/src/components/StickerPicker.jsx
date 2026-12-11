@@ -8,7 +8,7 @@ const priceText = (p) => (Number(p) > 0 ? `${p} 鹏币` : '免费');
 const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
 const statusText = { pending: '待审核', approved: '已上架', rejected: '已拒绝' };
 
-// 表情包选择器：我的表情包 + 表情包库（按编号保存、投稿定价、投稿后立即上架，管理员可后续管理）
+// 表情包选择器：我的表情包 + 表情包库（按编号保存、投稿定价、投稿后立即上架）
 export default function StickerPicker({ onPick, onClose }) {
   const [tab, setTab] = useState('mine');
   const [stickers, setStickers] = useState([]);
@@ -258,7 +258,7 @@ export default function StickerPicker({ onPick, onClose }) {
             </div>
           )}
           <button type="button" className="btn btn-secondary btn-block sticker-add" onClick={() => setShowUpload(true)}>
-            ＋ 用我的表情投稿（可定价，管理员审核后上架）
+            ＋ 投稿表情包系列（可设置价格，提交后立即上架）
           </button>
         </>
       )}
