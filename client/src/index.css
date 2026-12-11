@@ -4274,7 +4274,7 @@ body.dark .cat-tab-indicator {
   width:100%;
   flex:none;
   overflow:visible;
-  padding:3px 1px calc(3px + env(safe-area-inset-bottom,0px));
+  padding:3px 1px;
   box-sizing:border-box;
   white-space:nowrap;
 }
