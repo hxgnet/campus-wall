@@ -135,6 +135,22 @@ export default function Settings() {
           <div className="settings-hero-sub">{user ? '账号设置、隐私管理与设备存储' : '偏好设置与本地缓存管理'} · 设置仅保存在当前设备</div>
         </div>
 
+        <div className="settings-section ui-scale-section">
+          <div className="settings-section-title">界面显示调试</div>
+          <div className="ui-scale-panel">
+            <div className="ui-scale-head">
+              <div><strong>界面大小调试</strong><div className="settings-row-desc">实时调整整个校园墙的页面、文字、按钮和导航尺寸</div></div>
+              <strong className="ui-scale-value">{Math.round(uiScale * 100)}%</strong>
+            </div>
+            <input className="ui-scale-slider" aria-label="界面大小调试" type="range" min="0.85" max="1.2" step="0.05" value={uiScale} onChange={(e) => setUiScale(e.target.value)} />
+            <div className="ui-scale-presets">
+              {[0.85,0.9,0.95,1,1.05,1.1,1.15,1.2].map((value) => <button key={value} type="button" className={Math.abs(uiScale-value)<0.001?'active':''} onClick={() => setUiScale(value)}>{Math.round(value*100)}%</button>)}
+            </div>
+            <div className="ui-scale-actions"><span>最小 85%</span><button type="button" className="btn btn-secondary" onClick={() => setUiScale(1)}>恢复默认</button><span>最大 120%</span></div>
+            <div className="ui-scale-preview">实时预览：鹏山校园墙 Aa 123</div>
+          </div>
+        </div>
+
         <div className="settings-section">
           <div className="settings-section-title">外观与体验</div>
           <button className="settings-row" onClick={toggle}>
@@ -147,12 +163,6 @@ export default function Settings() {
             <span className="settings-row-main"><span className="settings-row-title">界面过渡动画</span><span className="settings-row-desc">关闭后减少界面动画效果</span></span>
             <span className={'settings-switch' + (motion ? ' on' : '')} />
           </button>
-          <div className="ui-scale-panel">
-            <div className="ui-scale-head"><div><strong>界面大小调试</strong><div className="settings-row-desc">调整全站页面、文字、按钮和导航的整体显示比例</div></div><strong className="ui-scale-value">{Math.round(uiScale * 100)}%</strong></div>
-            <input className="ui-scale-slider" aria-label="界面大小" type="range" min="0.85" max="1.2" step="0.05" value={uiScale} onChange={(e) => setUiScale(e.target.value)} />
-            <div className="ui-scale-actions"><span>较小 85%</span><button type="button" className="btn btn-secondary" onClick={() => setUiScale(1)}>恢复默认 100%</button><span>较大 120%</span></div>
-            <div className="ui-scale-preview">预览：鹏山校园墙 Aa 123</div>
-          </div>
         </div>
 
         <div className="settings-section">
