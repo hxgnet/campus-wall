@@ -103,7 +103,7 @@ module.exports.register = function register(ctx) {
     const code = Number(req.body.code);
     if (!Number.isInteger(code) || code <= 0) return res.status(400).json({ error: '表情包编号无效' });
     const item = await db.prepare(
-      `SELECT i.id, i.url, p.id AS pack_id, p.name, p.price, p.status, p.cover_url,
+      `SELECT i.id, i.url, i.name AS sticker_name, p.id AS pack_id, p.name, p.price, p.status, p.cover_url,
               p.user_id, u.uid, u.nickname
        FROM sticker_pack_items i
        JOIN sticker_packs p ON p.id = i.pack_id
@@ -136,7 +136,7 @@ module.exports.register = function register(ctx) {
       if (count >= 60) return res.status(400).json({ error: '表情包最多保存 60 个' });
       await db.prepare(
         `INSERT INTO user_stickers (user_id, url, name, pack_item_id) VALUES (?, ?, ?, ?)`
-      ).run(req.user.dbId, item.url, item.name, item.id);
+      ).run(req.user.dbId, item.url, item.sticker_name || item.name, item.id);
     }
     res.json({ ok: true, saved: true, code: item.id, url: item.url });
   });
@@ -199,9 +199,9 @@ module.exports.register = function register(ctx) {
     let items = [];
     if (stickerIds.length > 0) {
       const rows = await db.prepare(
-        `SELECT id, url FROM user_stickers WHERE user_id = ? AND id = ANY(?)`
+        `SELECT id, url, name FROM user_stickers WHERE user_id = ? AND id = ANY(?)`
       ).all(req.user.dbId, stickerIds);
-      const byId = new Map(rows.map((r) => [r.id, r.url]));
+      const byId = new Map(rows.map((r) => [r.id, r]));
       items = stickerIds.map((id) => byId.get(id)).filter(Boolean);
       if (items.length !== stickerIds.length) {
         return res.status(400).json({ error: '只能选择自己已添加的表情包' });
@@ -209,8 +209,13 @@ module.exports.register = function register(ctx) {
     } else if (Array.isArray(req.body.items)) {
       items = req.body.items.map((u) => String(u || ''));
     }
-    if (!name) return res.status(400).json({ error: '请填写表情包名称' });
-    if (name.length > 20) return res.status(400).json({ error: '名称最多 20 个字' });
+    let finalName = name;
+    if (stickerIds.length === 1) {
+      const single = await db.prepare(`SELECT name FROM user_stickers WHERE user_id = ? AND id = ?`).get(req.user.dbId, stickerIds[0]);
+      finalName = String(single?.name || name || '').trim().slice(0, 20);
+    }
+    if (!finalName) return res.status(400).json({ error: stickerIds.length > 1 ? '请填写表情包系列名称' : '表情包名称不能为空' });
+    if (finalName.length > 20) return res.status(400).json({ error: '名称最多 20 个字' });
     if (!Number.isInteger(price) || price < 0 || price > 10000) {
       return res.status(400).json({ error: '价格需为 0-10000 的整数（0 表示免费）' });
     }
@@ -226,12 +231,12 @@ module.exports.register = function register(ctx) {
       const r = await tx.prepare(
         `INSERT INTO sticker_packs (user_id, name, price, cover_url, status, admin_reviewed)
          VALUES (?, ?, ?, ?, 'approved', FALSE) RETURNING id`
-      ).run(req.user.dbId, name, price, items[0]);
+      ).run(req.user.dbId, finalName, price, items[0].url || items[0]);
       packId = r.lastInsertRowid;
       for (let i = 0; i < items.length; i += 1) {
         await tx.prepare(
-          `INSERT INTO sticker_pack_items (pack_id, url, sort_order) VALUES (?, ?, ?)`
-        ).run(packId, items[i], i);
+          `INSERT INTO sticker_pack_items (pack_id, url, name, sort_order) VALUES (?, ?, ?, ?)`
+        ).run(packId, items[i].url || items[i], items[i].name || finalName, i);
       }
     });
     res.json({ id: packId, message: '投稿成功，已立即上架；管理员可在后台后续管理' });
@@ -261,7 +266,7 @@ module.exports.register = function register(ctx) {
     const unlocked = isOwner || pack.purchased || Number(pack.price) === 0;
     const items = unlocked
       ? await db.prepare(
-        `SELECT i.id, i.url,
+        `SELECT i.id, i.url, i.name,
                 EXISTS(SELECT 1 FROM user_stickers us WHERE us.user_id = ? AND us.pack_item_id = i.id) AS saved
          FROM sticker_pack_items i WHERE i.pack_id = ? ORDER BY i.sort_order, i.id`
       ).all(req.user.dbId, pack.id)
@@ -1390,18 +1395,28 @@ module.exports.register = function register(ctx) {
     }
     const pay = await verifyPayPassword(req);
     if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
+    // 红包税率 1%，与转账手续费一致：不足 1 鹏币按 1 鹏币收取，由发送者额外承担。
+    const fee = Math.max(1, Math.ceil(total * 0.01));
+    const totalDebit = total + fee;
     const me = await db.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
-    if (!me || Number(me.coins) < total) return res.status(400).json({ error: '鹏币不足' });
+    if (!me || Number(me.coins) < totalDebit) return res.status(400).json({ error: `鹏币不足：红包 ${total} + 税费 ${fee}，共需 ${totalDebit} 鹏币` });
     let packetId = null;
     let messageId = null;
     let balance = 0;
     await db.transaction(async (tx) => {
-      await tx.prepare(`UPDATE users SET coins = coins - ? WHERE id = ?`).run(total, req.user.dbId);
+      const debit = await tx.prepare(`UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`).run(totalDebit, req.user.dbId, totalDebit);
+      if (!debit.changes) throw new Error('INSUFFICIENT_COINS');
       const p = await tx.prepare(
         `INSERT INTO red_packets (group_id, sender_uid, note, total, remaining, count, remaining_count)
          VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
       ).run(req.params.id, req.user.uid, note, total, total, count, count);
       packetId = p.lastInsertRowid;
+      await tx.prepare(`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
+        VALUES (?, ?, ?, 'redpacket_tax', ?)`).run(req.user.uid, -fee,
+          (await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins,
+          `群红包 1% 税费（红包金额 ${total} 鹏币）`);
+      await tx.prepare(`INSERT INTO app_meta (key, value) VALUES ('redpacket_tax_coins', ?)
+        ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`).run(String(fee));
       const m = await tx.prepare(
         `INSERT INTO group_messages (group_id, from_uid, content, share_type, share_id)
          VALUES (?, ?, ?, 'redpacket', ?) RETURNING id`
