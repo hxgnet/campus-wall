@@ -30,6 +30,7 @@ const About = lazy(() => import('./pages/About.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const Wallet = lazy(() => import('./pages/Wallet.jsx'));
 const Withdraw = lazy(() => import('./pages/Withdraw.jsx'));
+const Nearby = lazy(() => import('./pages/Nearby.jsx'));
 
 const PageFallback = () => (
   <div className="page" aria-busy="true">
@@ -111,6 +112,7 @@ export default function App() {
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/messages" element={<MessagesHub />} />
           <Route path="/friends" element={<Friends />} />
+          <Route path="/nearby" element={<Nearby />} />
           <Route path="/messages/:uid" element={<Messages />} />
           <Route path="/groups/:id" element={<GroupChat />} />
           <Route path="/favorites" element={<Favorites />} />
