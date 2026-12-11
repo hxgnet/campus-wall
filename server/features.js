@@ -181,7 +181,7 @@ module.exports.register = function register(ctx) {
   // 我的投稿（含待审核 / 已拒绝）
   router.get('/sticker-market/mine', auth, async (req, res) => {
     const list = await db.prepare(
-      `SELECT p.id, p.name, p.price, p.cover_url, p.status, p.review_note, p.downloads,
+      `SELECT p.id, p.name, p.price, p.cover_url, p.status, p.admin_reviewed, p.review_note, p.downloads,
               p.created_at, p.reviewed_at,
               (SELECT COUNT(*) FROM sticker_pack_items i WHERE i.pack_id = p.id) AS item_count
        FROM sticker_packs p WHERE p.user_id = ? ORDER BY p.id DESC LIMIT 50`
