@@ -4199,3 +4199,67 @@ body.dark .btn-secondary { background: var(--primary-dark); color: #fff; border-
 .ui-scale-section .ui-scale-value { color:var(--primary); font-size:20px; }
 .ui-scale-section .ui-scale-slider { display:block; width:100%; min-height:30px; accent-color:var(--primary); }
 @media (max-width:360px) { .ui-scale-presets { gap:5px; } }
+
+
+/* 首页板块选择：主题色液态玻璃按钮与滑动选中光轨 */
+.feed-toolbar .toolbar-scroll { align-items:center; }
+.cat-tab-track {
+  position:relative;
+  display:flex;
+  align-items:center;
+  flex:0 0 auto;
+  gap:7px;
+  isolation:isolate;
+  padding:4px 3px;
+  border-radius:24px;
+}
+.cat-tab-track .cat-tab {
+  position:relative;
+  z-index:1;
+  border:1px solid color-mix(in srgb, var(--primary) 24%, transparent);
+  border-radius:22px;
+  color:var(--text-light);
+  background:linear-gradient(145deg, rgba(255,255,255,.68), rgba(255,255,255,.22));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78), 0 3px 9px rgba(20,45,58,.07);
+  backdrop-filter:blur(14px) saturate(1.45);
+  -webkit-backdrop-filter:blur(14px) saturate(1.45);
+  transition:color .22s ease, transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.cat-tab-track .cat-tab.active {
+  color:#fff;
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+  transform:translateY(-1px);
+}
+.cat-tab-track .cat-tab:active { transform:scale(.96); }
+.cat-tab-indicator {
+  position:absolute;
+  z-index:0;
+  left:3px;
+  top:4px;
+  height:calc(100% - 8px);
+  min-width:0;
+  border-radius:22px;
+  opacity:0;
+  pointer-events:none;
+  background:linear-gradient(135deg, var(--primary-light), var(--primary) 78%);
+  border:1px solid color-mix(in srgb, var(--primary) 70%, white);
+  box-shadow:0 5px 15px color-mix(in srgb, var(--primary) 32%, transparent), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,0,0,.08);
+  transition:transform .34s cubic-bezier(.22,.8,.25,1), width .34s cubic-bezier(.22,.8,.25,1), opacity .18s ease;
+}
+.cat-tab-indicator.ready { opacity:1; }
+body.dark .cat-tab-track .cat-tab {
+  color:#c5d4df;
+  background:linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.035));
+  border-color:rgba(160,205,224,.2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 3px 10px rgba(0,0,0,.22);
+}
+body.dark .cat-tab-indicator {
+  background:linear-gradient(135deg, color-mix(in srgb, var(--primary) 65%, #263d4b), var(--primary));
+  border-color:color-mix(in srgb, var(--primary) 75%, white);
+  box-shadow:0 5px 18px color-mix(in srgb, var(--primary) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cat-tab-indicator, .cat-tab-track .cat-tab { transition:none; }
+}
