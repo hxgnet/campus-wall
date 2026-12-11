@@ -57,7 +57,11 @@ export default function StickerPicker({ onPick, onClose }) {
       const up = await api.uploadMedia([file]);
       const item = up.files?.[0];
       if (!item) throw new Error('上传失败');
-      await api.addSticker(item.url, file.name.replace(/\.[^.]+$/, ''));
+      const suggestedName = file.name.replace(/\.[^.]+$/, '').slice(0, 30);
+      const stickerName = window.prompt('请给这张表情包命名', suggestedName);
+      if (stickerName == null) return;
+      if (!stickerName.trim()) throw new Error('表情包名称不能为空');
+      await api.addSticker(item.url, stickerName.trim());
       await loadMine();
     } catch (err) {
       setError(err.message);
@@ -137,9 +141,16 @@ export default function StickerPicker({ onPick, onClose }) {
   };
 
   const toggleSelect = (id) => {
-    setSelectedIds((prev) => (
-      prev.includes(id) ? prev.filter((x) => x !== id) : (prev.length >= 12 ? prev : [...prev, id])
-    ));
+    setSelectedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : (prev.length >= 12 ? prev : [...prev, id]);
+      if (next.length === 1) {
+        const item = stickers.find((sticker) => sticker.id === next[0]);
+        setPackName(item?.name || '');
+      } else if (next.length > 1 && prev.length <= 1) {
+        setPackName('');
+      }
+      return next;
+    });
   };
 
   const closeUpload = () => {
@@ -152,7 +163,8 @@ export default function StickerPicker({ onPick, onClose }) {
 
   const submitPack = async (e) => {
     e.preventDefault();
-    const name = packName.trim();
+    const singleSticker = selectedIds.length === 1 ? stickers.find((s) => s.id === selectedIds[0]) : null;
+    const name = selectedIds.length === 1 ? (singleSticker?.name || '').trim() : packName.trim();
     const price = Number(packPrice);
     if (!name) { alert('请填写表情包名称'); return; }
     if (selectedIds.length === 0) { alert('请从「我的表情包」中选择要投稿的表情'); return; }
@@ -161,7 +173,7 @@ export default function StickerPicker({ onPick, onClose }) {
     setSubmitting(true);
     try {
       const r = await api.createStickerPack(name, price, [], selectedIds);
-      alert(r.message || '已提交，等待管理员审核');
+      alert(r.message || '投稿成功，已立即上架');
       closeUpload();
       await loadMine();
       setTab('mine');
@@ -311,8 +323,12 @@ export default function StickerPicker({ onPick, onClose }) {
               <div className="modal-title">投稿表情包</div>
               <form onSubmit={submitPack}>
                 <div className="form-group">
-                  <label className="form-label">名称</label>
-                  <input className="form-input" maxLength={20} value={packName} onChange={(e) => setPackName(e.target.value)} placeholder="例如：鹏山日常" />
+                  <label className="form-label">{selectedIds.length === 1 ? '商品名称（自动使用该表情原名）' : '表情包系列名称'}</label>
+                  {selectedIds.length === 1 ? (
+                    <div className="form-input" style={{ opacity: 0.8 }}>{stickers.find((s) => s.id === selectedIds[0])?.name || '未命名表情'}</div>
+                  ) : (
+                    <input className="form-input" maxLength={20} value={packName} onChange={(e) => setPackName(e.target.value)} placeholder="例如：鹏山日常系列" />
+                  )}
                 </div>
                 <div className="form-group">
                   <label className="form-label">保存价格（鹏币，0 为免费）</label>
@@ -337,7 +353,7 @@ export default function StickerPicker({ onPick, onClose }) {
                     </div>
                   )}
                 </div>
-                <p className="anon-hint">投稿后需管理员审核，通过后才会出现在表情包库；被其他用户保存可获得所设价格的鹏币。</p>
+                <p className="anon-hint">投稿后立即上架；选择一张时使用原表情名称，选择多张时使用你填写的系列名称。被其他用户购买可获得所设价格扣除平台手续费后的鹏币。</p>
                 <label className="anon-toggle" style={{ alignItems: 'flex-start', marginTop: 8 }}>
                   <input type="checkbox" checked={rightsAgreed} onChange={(e) => setRightsAgreed(e.target.checked)} style={{ marginTop: 3 }} />
                   <span style={{ fontSize: 12, lineHeight: 1.6 }}>
@@ -348,7 +364,7 @@ export default function StickerPicker({ onPick, onClose }) {
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
                   <button type="button" className="btn btn-secondary" onClick={closeUpload} disabled={submitting}>取消</button>
                   <button type="submit" className="btn btn-primary" disabled={submitting || !rightsAgreed}>
-                    {submitting ? '提交中...' : '提交审核'}
+                    {submitting ? '上架中...' : '立即上架'}
                   </button>
                 </div>
               </form>
