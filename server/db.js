@@ -907,8 +907,8 @@ const MIGRATIONS = `
     INSERT INTO user_profile_history (user_id, user_uid, actor_type, action, new_values)
     SELECT u.id, u.uid, 'system', 'baseline',
       jsonb_build_object(
-        'username',u.username,'nickname',u.nickname,'avatar',u.avatar,'bio',u.bio,
-        'real_name',u.real_name,'class_name',u.class_name,'address',u.address,'email',u.email,
+        'username',u.username,'nickname',u.nickname,'avatar',u.avatar,'bio',u.bio,'bound_email',u.bound_email,
+        'real_name',u.real_name,'class_name',u.class_name,'address',u.address,'email',u.email,'hometown',u.hometown,'birth_date',u.birth_date,'gender',u.gender,'id_card_last4',u.id_card_last4,
         'wechat',u.wechat,'qq',u.qq,'phone',u.phone,'profile_gender',u.profile_gender,
         'douyin_id',u.douyin_id,'kuaishou_id',u.kuaishou_id,'bilibili_id',u.bilibili_id,
         'xiaohongshu_id',u.xiaohongshu_id,'weibo_id',u.weibo_id,'department',u.department,'grade',u.grade,
