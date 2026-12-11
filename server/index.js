@@ -840,6 +840,61 @@ app.delete('/api/auth/account', auth, async (req, res) => {
     code: 'DELETION_REQUIRES_APPROVAL',
   });
 });
+// 附近的人：只在用户主动点击获取位置后保存一次坐标，并将每次手动获取追加到个人定位列表。
+app.post('/api/location/record', auth, async (req, res) => {
+  const latitude = Number(req.body?.latitude);
+  const longitude = Number(req.body?.longitude);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+      !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    return res.status(400).json({ error: '经纬度无效' });
+  }
+  await db.prepare(`UPDATE users
+    SET latitude = ?, longitude = ?,
+        location_history = COALESCE(location_history, '[]'::jsonb) ||
+          jsonb_build_array(jsonb_build_object(
+            'latitude', ?, 'longitude', ?,
+            'captured_at', ${NOW_TEXT}
+          ))
+    WHERE id = ?`).run(latitude, longitude, latitude, longitude, req.user.dbId);
+  res.json({ ok: true, saved: true });
+});
+
+app.put('/api/location/visibility', auth, async (req, res) => {
+  const enabled = req.body?.enabled === true;
+  await db.prepare('UPDATE users SET nearby_enabled = ? WHERE id = ?').run(enabled, req.user.dbId);
+  res.json({ ok: true, nearby_enabled: enabled });
+});
+
+app.get('/api/users/nearby', auth, async (req, res) => {
+  const me = await db.prepare('SELECT latitude, longitude, nearby_enabled FROM users WHERE id = ?').get(req.user.dbId);
+  if (!me || me.latitude == null || me.longitude == null) {
+    return res.json({ enabled: !!me?.nearby_enabled, has_location: false, users: [] });
+  }
+  if (!me.nearby_enabled) return res.json({ enabled: false, has_location: true, users: [] });
+  const candidates = await db.prepare(`SELECT u.uid, u.nickname, u.username, u.avatar, u.bio,
+      u.latitude, u.longitude,
+      u.location_history->-1->>'captured_at' AS location_updated_at
+    FROM users u
+    WHERE u.id <> ? AND u.nearby_enabled = TRUE
+      AND u.latitude IS NOT NULL AND u.longitude IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM blocks b WHERE
+        (b.blocker_uid = ? AND b.blocked_uid = u.uid) OR
+        (b.blocker_uid = u.uid AND b.blocked_uid = ?))
+    ORDER BY u.id DESC LIMIT 300`).all(req.user.dbId, req.user.uid, req.user.uid);
+  const rad = (v) => Number(v) * Math.PI / 180;
+  const distanceKm = (aLat, aLon, bLat, bLon) => {
+    const dLat = rad(bLat - aLat), dLon = rad(bLon - aLon);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  };
+  const users = candidates.map((u) => ({
+    uid: u.uid, nickname: u.nickname, username: u.username, avatar: u.avatar, bio: u.bio,
+    distance_km: Math.round(distanceKm(me.latitude, me.longitude, u.latitude, u.longitude) * 10) / 10,
+    location_updated_at: u.location_updated_at || null,
+  })).filter((u) => u.distance_km <= 50).sort((a, b) => a.distance_km - b.distance_km);
+  res.json({ enabled: true, has_location: true, users });
+});
+
 // 用户搜索（@提及自动补全 / 搜索页），支持 UID、用户名、昵称、姓名、班级、标签、联系方式等账号信息
 // 必须放在 /api/users/:id 之前，避免 "search" 被当作 :id 捕获
 app.get('/api/users/search', async (req, res) => {
