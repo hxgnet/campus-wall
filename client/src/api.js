@@ -120,6 +120,9 @@ export const api = {
   updateProfile: (data) =>
     request('/auth/profile', { method: 'PUT', body: JSON.stringify(data) }),
   getUser: (id) => request(`/users/${id}`),
+  getNearbyUsers: () => request('/users/nearby'),
+  saveMyLocation: (latitude, longitude) => request('/location/record', { method: 'POST', body: JSON.stringify({ latitude, longitude }) }),
+  setNearbyVisibility: (enabled) => request('/location/visibility', { method: 'PUT', body: JSON.stringify({ enabled }) }),
   getUserFollows: (id) => request(`/users/${id}/follows`),
   getProfileInteractions: (uid) => request(`/profile/interactions/${uid}`),
   searchUsers: (q) => request(`/users/search?q=${encodeURIComponent(q)}`),
