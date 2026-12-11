@@ -4312,24 +4312,25 @@ body.dark .cat-tab-indicator {
 }
 
 
-/* 全屏弹窗：弹窗铺满可视屏幕，UI 缩放只影响文字，不缩放面板和按钮布局。 */
+/* 大尺寸弹窗：接近全屏但四周保留边距，UI 缩放只影响文字。 */
 .modal-overlay:not(.modal-anchored) {
-  padding: 0 !important;
-  align-items: stretch !important;
-  justify-content: stretch !important;
+  box-sizing: border-box;
+  padding: 12px !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 .modal-overlay:not(.modal-anchored) > .modal-card,
 .modal-overlay:not(.modal-anchored) > .modal-box {
   box-sizing: border-box;
-  width: 100vw !important;
-  max-width: 100vw !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  max-height: 100vh !important;
-  max-height: 100dvh !important;
-  min-height: 100vh;
+  width: calc(100vw - 24px) !important;
+  max-width: calc(100vw - 24px) !important;
+  height: calc(100vh - 24px) !important;
+  height: calc(100dvh - 24px) !important;
+  max-height: calc(100vh - 24px) !important;
+  max-height: calc(100dvh - 24px) !important;
+  min-height: 0 !important;
   margin: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 18px !important;
   padding: 16px !important;
   overflow-y: auto;
   zoom: 1 !important;
