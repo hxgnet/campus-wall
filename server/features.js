@@ -224,8 +224,8 @@ module.exports.register = function register(ctx) {
     let packId = null;
     await db.transaction(async (tx) => {
       const r = await tx.prepare(
-        `INSERT INTO sticker_packs (user_id, name, price, cover_url, status)
-         VALUES (?, ?, ?, ?, 'approved') RETURNING id`
+        `INSERT INTO sticker_packs (user_id, name, price, cover_url, status, admin_reviewed)
+         VALUES (?, ?, ?, ?, 'approved', FALSE) RETURNING id`
       ).run(req.user.dbId, name, price, items[0]);
       packId = r.lastInsertRowid;
       for (let i = 0; i < items.length; i += 1) {
@@ -360,7 +360,9 @@ module.exports.register = function register(ctx) {
     const status = String(req.query.status || 'all');
     const params = [];
     let where = '';
-    if (status !== 'all') { where = `WHERE p.status = ?`; params.push(status); }
+    if (status === 'pending') where = `WHERE p.admin_reviewed = FALSE AND p.status <> 'rejected'`;
+    else if (status === 'approved') where = `WHERE p.status = 'approved' AND p.admin_reviewed = TRUE`;
+    else if (status === 'rejected') where = `WHERE p.status = 'rejected'`;
     const list = await db.prepare(
       `SELECT p.id, p.name, p.price, p.cover_url, p.status, p.review_note, p.downloads,
               p.created_at, p.reviewed_at,
@@ -382,9 +384,10 @@ module.exports.register = function register(ctx) {
       `SELECT p.id, p.name, p.user_id FROM sticker_packs p WHERE p.id = ?`
     ).get(req.params.id);
     if (!pack) return res.status(404).json({ error: '表情包不存在' });
+    const nextStatus = status === 'pending' ? 'approved' : status;
     await db.prepare(
-      `UPDATE sticker_packs SET status = ?, review_note = ?, reviewed_at = ${NOW_TEXT} WHERE id = ?`
-    ).run(status, note, pack.id);
+      `UPDATE sticker_packs SET status = ?, admin_reviewed = ?, review_note = ?, reviewed_at = ${NOW_TEXT} WHERE id = ?`
+    ).run(nextStatus, status !== 'pending', note, pack.id);
     if (status === 'approved') {
       await notify(pack.user_id, 'system', 'system', null,
         `你的表情包《${pack.name}》已通过审核，已上架表情包库`);
