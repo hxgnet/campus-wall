@@ -4352,9 +4352,9 @@ body.dark .cat-tab-indicator {
 }
 
 
-/* 大尺寸弹窗与屏幕四周保留 14px 间距，面板不贴边。 */
+/* 大尺寸弹窗与屏幕四周保留 16px 安全边距，面板不贴边。 */
 .modal-overlay:not(.modal-anchored) {
-  padding: 14px !important;
+  padding: 16px !important;
   box-sizing: border-box;
   align-items: center !important;
   justify-content: center !important;
@@ -4362,12 +4362,12 @@ body.dark .cat-tab-indicator {
 .modal-overlay:not(.modal-anchored) > .modal-card,
 .modal-overlay:not(.modal-anchored) > .modal-box {
   box-sizing: border-box !important;
-  width: calc(100vw - 28px) !important;
-  max-width: calc(100vw - 28px) !important;
-  height: calc(100vh - 28px) !important;
-  height: calc(100dvh - 28px) !important;
-  max-height: calc(100vh - 28px) !important;
-  max-height: calc(100dvh - 28px) !important;
+  width: calc(100vw - 32px) !important;
+  max-width: calc(100vw - 32px) !important;
+  height: calc(100vh - 32px) !important;
+  height: calc(100dvh - 32px) !important;
+  max-height: calc(100vh - 32px) !important;
+  max-height: calc(100dvh - 32px) !important;
   min-height: 0 !important;
   margin: 0 !important;
   border-radius: 18px !important;
