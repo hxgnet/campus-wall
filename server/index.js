@@ -852,7 +852,7 @@ app.post('/api/location/record', auth, async (req, res) => {
     SET latitude = ?, longitude = ?,
         location_history = COALESCE(location_history, '[]'::jsonb) ||
           jsonb_build_array(jsonb_build_object(
-            'latitude', ?, 'longitude', ?,
+            'latitude', ?::double precision, 'longitude', ?::double precision,
             'captured_at', ${NOW_TEXT}
           ))
     WHERE id = ?`).run(latitude, longitude, latitude, longitude, req.user.dbId);
