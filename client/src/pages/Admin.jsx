@@ -449,6 +449,7 @@ export default function Admin() {
       `入学年份：${u.grade != null ? `${u.grade}级` : '—'}`,
       `身份标签：${u.tag === 'graduate' ? '毕业生' : u.tag === 'student' ? '在校生' : '—'}`,
       `经纬度：${u.latitude ?? '—'}, ${u.longitude ?? '—'}`,
+      `定位历史：${(u.location_history || []).map((p) => `${p.captured_at || '时间未知'} 纬度${p.latitude} 经度${p.longitude}`).join('；') || '暂无'}`,
       `帖子数：${d.posts.length}`,
     ].join('\n');
     copyText(text);
@@ -2166,7 +2167,7 @@ export default function Admin() {
                 </div>
                 <div className="admin-detail-item"><span className="admin-detail-label">附近的人展示</span><span>{userDetail.user.nearby_enabled ? '已开启' : '未开启'}</span></div>
                 <div className="admin-detail-item admin-detail-wide">
-                  <span className="admin-detail-label">定位历史列表（${(userDetail.user.location_history || []).length} 条）</span>
+                  <span className="admin-detail-label">定位历史列表（{(userDetail.user.location_history || []).length} 条）</span>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                     {(userDetail.user.location_history || []).slice().reverse().map((point, index) => (
                       <span key={point.captured_at || index} style={{ fontSize: 12, color: 'var(--text-light)', wordBreak: 'break-all' }}>
