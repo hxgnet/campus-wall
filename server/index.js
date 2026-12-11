@@ -1007,6 +1007,36 @@ app.get('/api/profile/interactions/:uid', async (req, res) => {
   }
 });
 
+// ---------- 主题色商城：预设色 5 鹏币，自定义 HSB 10 鹏币 ----------
+app.get('/api/theme', auth, async (req, res) => {
+  const row = await db.prepare(`SELECT theme_color, coins FROM users WHERE id = ?`).get(req.user.dbId);
+  res.json({ color: row?.theme_color || null, coins: Number(row?.coins || 0) });
+});
+
+app.post('/api/theme/purchase', auth, async (req, res) => {
+  const mode = req.body.mode === 'custom' ? 'custom' : 'preset';
+  const color = String(req.body.color || '').trim().toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(color)) return res.status(400).json({ error: '主题色格式无效' });
+  const cost = mode === 'custom' ? 10 : 5;
+  let balance = 0;
+  try {
+    await db.transaction(async (tx) => {
+      const debit = await tx.prepare(`UPDATE users SET coins = coins - ?, theme_color = ? WHERE id = ? AND coins >= ?`)
+        .run(cost, color, req.user.dbId, cost);
+      if (!debit.changes) throw new Error('INSUFFICIENT_COINS');
+      const row = await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId);
+      balance = Number(row?.coins || 0);
+      await tx.prepare(`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
+        VALUES (?, ?, ?, 'theme_color', ?)`).run(req.user.uid, -cost, balance,
+          mode === 'custom' ? '自定义 HSB 主题色' : '购买预设主题色');
+    });
+  } catch (e) {
+    if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足，无法更换主题色' });
+    throw e;
+  }
+  res.json({ ok: true, color, coins: balance, cost });
+});
+
 app.get('/api/posts', async (req, res) => {
   const { category, page = 1, pageSize = 20, sort = 'new', q, userId } = req.query;
   const offset = (Number(page) - 1) * Number(pageSize);
@@ -1185,8 +1215,8 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
   const result = await db.prepare(
     `INSERT INTO posts (user_id, category, content, tags, nickname, images, media, quote_post_id,
        activity_signup_required, activity_signup_deadline,
-       is_anonymous, client_ip, user_agent, status, is_staff, staff_role)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+       is_anonymous, client_ip, user_agent, status, is_staff, staff_role, admin_reviewed)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE) RETURNING id`
   ).run(
     req.user.dbId, cat.name, (content || '').trim(), JSON.stringify(tagArr), postNickname,
     JSON.stringify(images), JSON.stringify(mediaList), quoteId,
@@ -1793,10 +1823,12 @@ app.get('/api/admin/posts', adminAuth, async (req, res) => {
   const offset = (Number(page) - 1) * Number(pageSize);
   let where = '';
   const params = [];
-  if (status && status !== 'all') { where = 'WHERE p.status = ?'; params.push(status); }
+  if (status === 'pending') where = "WHERE p.admin_reviewed = FALSE AND p.status <> 'rejected'";
+  else if (status === 'approved') where = "WHERE p.status = 'approved' AND p.admin_reviewed = TRUE";
+  else if (status === 'rejected') where = "WHERE p.status = 'rejected'";
   const total = (await db.prepare(`SELECT COUNT(*) as c FROM posts p ${where}`).get(...params)).c;
   const posts = await db.prepare(
-    `SELECT p.id, p.category, p.content, p.tags, p.images, p.media, p.status, p.review_note,
+    `SELECT p.id, p.category, p.content, p.tags, p.images, p.media, p.status, p.admin_reviewed, p.review_note,
             p.likes, p.views, p.created_at, p.quote_post_id, p.activity_signup_required,
             p.is_anonymous, p.is_hot, p.is_pinned, p.nickname, p.client_ip, p.user_agent, p.is_staff, p.staff_role,
             CASE WHEN p.user_id IS NULL THEN NULL ELSE u.uid END AS user_id
@@ -1862,8 +1894,9 @@ app.put('/api/admin/posts/:id', adminAuth, async (req, res) => {
   }
   if (status !== undefined) {
     if (!['approved', 'rejected', 'pending'].includes(status)) return res.status(400).json({ error: '无效状态' });
-    sets.push('status = ?');
-    params.push(status);
+    // 帖子发布即公开；管理员复核是独立标记。重审不会把公开帖子重新隐藏。
+    sets.push('status = ?', 'admin_reviewed = ?');
+    params.push(status === 'pending' ? 'approved' : status, status !== 'pending');
   }
   if (noteText !== undefined) {
     sets.push('review_note = ?');
