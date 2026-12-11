@@ -487,20 +487,6 @@ const MIGRATIONS = `
     created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
   );
   CREATE INDEX IF NOT EXISTS user_profile_history_user_idx ON user_profile_history (user_id, id DESC);
-  INSERT INTO user_profile_history (user_id, user_uid, actor_type, action, new_values)
-  SELECT u.id, u.uid, 'system', 'baseline',
-    jsonb_build_object(
-      'username',u.username,'nickname',u.nickname,'avatar',u.avatar,'bio',u.bio,
-      'real_name',u.real_name,'class_name',u.class_name,'address',u.address,'email',u.email,
-      'wechat',u.wechat,'qq',u.qq,'phone',u.phone,'profile_gender',u.profile_gender,
-      'douyin_id',u.douyin_id,'kuaishou_id',u.kuaishou_id,'bilibili_id',u.bilibili_id,
-      'xiaohongshu_id',u.xiaohongshu_id,'weibo_id',u.weibo_id,'department',u.department,'grade',u.grade,
-      'profile_public',u.profile_public,'show_real_name',u.show_real_name,'show_class_name',u.show_class_name,
-      'show_address',u.show_address,'show_email',u.show_email,'show_wechat',u.show_wechat,
-      'show_qq',u.show_qq,'show_phone',u.show_phone,'show_uid',u.show_uid
-    )
-  FROM users u
-  WHERE NOT EXISTS (SELECT 1 FROM user_profile_history h WHERE h.user_id = u.id);
   ALTER TABLE users ADD COLUMN IF NOT EXISTS theme_color TEXT;
   ALTER TABLE posts ADD COLUMN IF NOT EXISTS admin_reviewed BOOLEAN NOT NULL DEFAULT FALSE;
   ALTER TABLE sticker_packs ADD COLUMN IF NOT EXISTS admin_reviewed BOOLEAN NOT NULL DEFAULT FALSE;
@@ -918,6 +904,20 @@ const MIGRATIONS = `
     created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS'),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
+    INSERT INTO user_profile_history (user_id, user_uid, actor_type, action, new_values)
+    SELECT u.id, u.uid, 'system', 'baseline',
+      jsonb_build_object(
+        'username',u.username,'nickname',u.nickname,'avatar',u.avatar,'bio',u.bio,
+        'real_name',u.real_name,'class_name',u.class_name,'address',u.address,'email',u.email,
+        'wechat',u.wechat,'qq',u.qq,'phone',u.phone,'profile_gender',u.profile_gender,
+        'douyin_id',u.douyin_id,'kuaishou_id',u.kuaishou_id,'bilibili_id',u.bilibili_id,
+        'xiaohongshu_id',u.xiaohongshu_id,'weibo_id',u.weibo_id,'department',u.department,'grade',u.grade,
+        'profile_public',u.profile_public,'show_real_name',u.show_real_name,'show_class_name',u.show_class_name,
+        'show_address',u.show_address,'show_email',u.show_email,'show_wechat',u.show_wechat,
+        'show_qq',u.show_qq,'show_phone',u.show_phone,'show_uid',u.show_uid
+      )
+    FROM users u
+    WHERE NOT EXISTS (SELECT 1 FROM user_profile_history h WHERE h.user_id = u.id);
 `;
 
 const DEFAULT_CATEGORIES = [
