@@ -58,7 +58,7 @@ export default function App() {
   const checkUpdate = async () => {
     try {
       const html = await fetch(`/?_t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text());
-      const m = html.match(/window\\.__APP_VERSION__\\s*=\\s*["']([^"']+)["']/);
+      const m = html.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
       const remote = m ? m[1] : null;
       const current = window.__APP_VERSION__;
       if (!remote || !current || remote === current) return;
