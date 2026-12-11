@@ -1565,7 +1565,8 @@ export default function Admin() {
                   <div className="admin-detail-item"><span className="admin-detail-label">持有用户</span><span>{coinStats.holders} / {coinStats.total_users}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">累计发放</span><span style={{ color: 'var(--success)' }}>+{coinStats.total_in}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">累计收回</span><span style={{ color: 'var(--danger)' }}>-{coinStats.total_out}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">商品平台税收</span><span style={{ color: 'var(--success)' }}>{coinStats.marketplace_tax_coins || 0} 鹏币</span></div>
+                  <div className="admin-detail-item"><span className="admin-detail-label">商品分成 / 转账手续费</span><span style={{ color: 'var(--success)' }}>{Number(coinStats.marketplace_tax_coins ?? 0).toLocaleString()} 鹏币</span></div>
+                  <div className="admin-detail-item"><span className="admin-detail-label">已完成提现手续费</span><span style={{ color: 'var(--success)' }}>¥{Number(coinStats.withdrawal_fee_cny ?? 0).toFixed(2)}</span></div>
                 </div>
               </div>
             ) : <div className="loading">加载中...</div>}
