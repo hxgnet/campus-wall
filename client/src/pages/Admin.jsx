@@ -122,7 +122,7 @@ export default function Admin() {
   const [notifyBadgeColor, setNotifyBadgeColor] = useState('#ff3b30');
   // 表情包库审核
   const [stickerPacks, setStickerPacks] = useState([]);
-  const [stickerFilter, setStickerFilter] = useState('all');
+  const [stickerFilter, setStickerFilter] = useState('pending');
   const [stickerLoading, setStickerLoading] = useState(false);
   // 鹏币提现审核
   const [withdrawals, setWithdrawals] = useState([]);
@@ -962,7 +962,7 @@ export default function Admin() {
         {tab === 'posts' && (
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
-              {[{ k: 'pending', l: '⏳ 待审核' }, { k: 'approved', l: '✅ 已通过' }, { k: 'rejected', l: '❌ 已拒绝' }, { k: 'all', l: '📋 全部' }].map((t) => (
+              {[{ k: 'pending', l: '⏳ 待复核（已公开）' }, { k: 'approved', l: '✅ 已复核' }, { k: 'rejected', l: '❌ 已拒绝' }, { k: 'all', l: '📋 全部' }].map((t) => (
                 <button key={t.k} className={`cat-tab ${filter === t.k ? 'active' : ''}`} onClick={() => setFilter(t.k)}>{t.l}</button>
               ))}
             </div>
@@ -974,7 +974,7 @@ export default function Admin() {
                   <div className="admin-post-head">
                     <span className={`post-cat cat-${p.category}`}>{p.category}</span>
                     {p.is_anonymous && <span className="anon-badge">匿名</span>}
-                    <span className={`status-badge status-${p.status}`}>{p.status === 'pending' ? '待审核' : p.status === 'approved' ? '已通过' : '已拒绝'}</span>
+                    <span className={`status-badge status-${p.admin_reviewed ? p.status : 'pending'}`}>{p.status === 'rejected' ? '已拒绝' : p.admin_reviewed ? '已复核' : '待复核 · 已公开'}</span>
                     {p.is_hot && <span className="status-badge status-approved">🔥 热门</span>}
                     {p.is_pinned && <span className="status-badge status-approved">📌 置顶</span>}
                     <span className="post-time">{p.created_at}</span>
@@ -1030,8 +1030,8 @@ export default function Admin() {
                 <div className="admin-post" key={p.id}>
                   <div className="admin-post-head">
                     <span style={{ fontWeight: 600 }}>{p.name}</span>
-                    <span className={`status-badge status-${p.status}`}>
-                      {p.status === 'pending' ? '待审核' : p.status === 'approved' ? '已上架' : '已拒绝'}
+                    <span className={`status-badge status-${p.admin_reviewed ? p.status : 'pending'}`}>
+                      {p.status === 'rejected' ? '已拒绝' : p.admin_reviewed ? '已复核 · 已上架' : '待复核 · 已上架'}
                     </span>
                     <span className="status-badge status-approved">🪙 {p.price > 0 ? p.price : '免费'}</span>
                     <span className="post-time">{p.created_at}</span>
@@ -1058,8 +1058,8 @@ export default function Admin() {
                   <div className="admin-actions">
                     <button className="btn-success" onClick={() => reviewStickerPack(p, 'approved')}>通过并上架</button>
                     <button className="btn-warning" onClick={() => reviewStickerPack(p, 'rejected')}>拒绝</button>
-                    {p.status !== 'pending' && (
-                      <button className="btn-secondary" onClick={() => reviewStickerPack(p, 'pending')}>重置为待审核</button>
+                    {p.admin_reviewed && p.status !== 'rejected' && (
+                      <button className="btn-secondary" onClick={() => reviewStickerPack(p, 'pending')}>重新标记待复核</button>
                     )}
                   </div>
                 </div>
