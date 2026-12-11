@@ -4290,3 +4290,16 @@ body.dark .cat-tab-indicator {
 @media (min-width:721px) {
   .bottom-nav-inner { padding-left:12px; padding-right:12px; }
 }
+
+
+/* 弹窗通过 Portal 渲染在 #root 外，单纯缩放 #root 不会影响弹窗；直接按全局 UI 比例调整弹窗尺寸。 */
+.modal-card, .modal-box, .qr-card {
+  width: min(calc(420px * var(--ui-scale, 1)), calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  padding: calc(18px * var(--ui-scale, 1)) calc(20px * var(--ui-scale, 1));
+  font-size: calc(14px * var(--ui-scale, 1));
+  max-height: calc(86vh * var(--ui-scale, 1));
+}
+.modal-title { font-size: calc(17px * var(--ui-scale, 1)); }
+.modal-sub, .app-dialog-message { font-size: calc(12px * var(--ui-scale, 1)); }
+.modal-card .btn, .modal-box .btn { font-size: calc(14px * var(--ui-scale, 1)); padding: calc(10px * var(--ui-scale, 1)) calc(20px * var(--ui-scale, 1)); }
