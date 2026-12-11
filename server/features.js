@@ -805,7 +805,7 @@ module.exports.register = function register(ctx) {
     const top = await db.prepare(
       `SELECT uid, nickname, username, coins FROM users WHERE coins > 0 ORDER BY coins DESC, id ASC LIMIT 20`
     ).all();
-    // 商品销售分成 + 转账手续费累计（单位：鹏币）
+    // 商品销售分成 + 转账手续费累计（单位：鹏币）；提现手续费另以人民币统计
     const tax = await db.prepare(
       `SELECT COALESCE(value, '0') AS amount FROM app_meta WHERE key = 'marketplace_tax_coins'`
     ).get();
