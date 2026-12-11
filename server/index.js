@@ -757,6 +757,8 @@ app.post('/api/auth/bound-email', auth, async (req, res) => {
 app.put('/api/auth/profile', auth, async (req, res) => {
   const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
   const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id', 'show_liked_posts', 'show_commented_posts'];
+  const profileSnapshotFields = ['nickname','bio','avatar','real_name','class_name','address','email','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
+  const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(req.user.dbId);
   const sets = [];
   const params = [];
   for (const f of fields) {
@@ -807,6 +809,12 @@ app.put('/api/auth/profile', auth, async (req, res) => {
   if (sets.length === 0) return res.json({ ok: true });
   params.push(req.user.dbId);
   await db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+  const newProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(req.user.dbId);
+  if (JSON.stringify(oldProfile || {}) !== JSON.stringify(newProfile || {})) {
+    await db.prepare(`INSERT INTO user_profile_history (user_id, user_uid, actor_type, actor_uid, action, old_values, new_values)
+      VALUES (?, ?, 'user', ?, 'profile_update', ?::jsonb, ?::jsonb)`)
+      .run(req.user.dbId, req.user.uid, req.user.uid, JSON.stringify(oldProfile || {}), JSON.stringify(newProfile || {}));
+  }
 
   // 封禁联动：资料与已封禁用户相同 → 判定为小号并直接封禁
   const hit = await findBanHit(req.user.dbId);
@@ -2298,6 +2306,16 @@ app.put('/api/admin/applications/:id', superAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// 超级管理员查看用户资料历次填写与修改记录
+app.get('/api/admin/users/:uid/profile-history', superAuth, async (req, res) => {
+  const user = await db.prepare(`SELECT id, uid FROM users WHERE uid = ?`).get(req.params.uid);
+  if (!user) return res.status(404).json({ error: '用户不存在' });
+  const rows = await db.prepare(`SELECT id, user_uid, actor_type, actor_uid, action, reason, old_values, new_values, created_at
+    FROM user_profile_history WHERE user_id = ? ORDER BY id DESC LIMIT 500`).all(user.id);
+  await logAdminAction(req, 'view_user_profile_history', 'user', user.uid, '查看资料历史', `records=${rows.length}`);
+  res.json(rows);
+});
+
 // 管理员修改用户资料（含年级）—— 年级由管理员设置，自动刷新毕业生标签
 app.put('/api/admin/users/:uid/profile', superAuth, async (req, res) => {
   try {
@@ -2305,6 +2323,8 @@ app.put('/api/admin/users/:uid/profile', superAuth, async (req, res) => {
   if (!reason) return res.status(400).json({ error: '请填写修改理由' });
   const target = await db.prepare(`SELECT id, uid, nickname FROM users WHERE uid = ?`).get(req.params.uid);
   if (!target) return res.status(404).json({ error: '用户不存在' });
+  const profileSnapshotFields = ['username','nickname','avatar','bio','real_name','class_name','address','email','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
+  const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(target.id);
   const fields = ['nickname', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'bio'];
   const sets = [];
   const params = [];
@@ -2346,6 +2366,12 @@ app.put('/api/admin/users/:uid/profile', superAuth, async (req, res) => {
   if (sets.length === 0) return res.json({ ok: true });
   params.push(target.id);
   await db.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+  const newProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(target.id);
+  if (JSON.stringify(oldProfile || {}) !== JSON.stringify(newProfile || {})) {
+    await db.prepare(`INSERT INTO user_profile_history (user_id, user_uid, actor_type, actor_uid, action, reason, old_values, new_values)
+      VALUES (?, ?, 'super', ?, 'admin_profile_update', ?, ?::jsonb, ?::jsonb)`)
+      .run(target.id, target.uid, req.adminUser?.uid || null, reason, JSON.stringify(oldProfile || {}), JSON.stringify(newProfile || {}));
+  }
   // 若年级由管理员设置，自动刷新标签
   if (req.body.grade !== undefined) await refreshUserTag(target.id);
   await notify(target.id, 'system', 'system', null, `超级管理员修改了你的个人资料，理由：${reason}`);
@@ -2429,6 +2455,7 @@ app.get('/api/admin/conversations/:uid', superAuth, async (req, res) => {
       c.avatar = u ? u.avatar : null;
     }
   }
+  await logAdminAction(req, 'view_user_conversations', 'user', user.uid, '查看会话列表', `conversations=${map.size}`);
   res.json([...map.values()]);
 });
 
@@ -2450,7 +2477,9 @@ app.get('/api/admin/messages/:uid/:peerUid', superAuth, async (req, res) => {
   const peer = await db.prepare(`SELECT uid FROM users WHERE uid = ?`).get(req.params.peerUid);
   if (!user) return res.status(404).json({ error: '用户不存在' });
   if (!peer) return res.status(404).json({ error: '对端用户不存在' });
-  res.json(await adminConversationMessages(user.uid, peer.uid));
+  const messages = await adminConversationMessages(user.uid, peer.uid);
+  await logAdminAction(req, 'view_private_messages', 'user', user.uid, '查看私信内容', `peer=${peer.uid}; messages=${messages.length}`);
+  res.json(messages);
 });
 
 // 兼容仅传 :uid 并通过对端查询参数指定 peer 的调用方式
