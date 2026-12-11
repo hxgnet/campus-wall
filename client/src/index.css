@@ -4255,3 +4255,38 @@ body.dark .cat-tab-indicator {
 @media (prefers-reduced-motion: reduce) {
   .cat-tab-indicator, .cat-tab-track .cat-tab { transition:none; }
 }
+
+
+/* Responsive bottom navigation: equal-width items, safe areas and compact phones */
+.bottom-nav { width:100%; max-width:100%; box-sizing:border-box; padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+.bottom-nav-inner {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  width:100%;
+  max-width:720px;
+  min-width:0;
+  box-sizing:border-box;
+  padding-left:0;
+  padding-right:0;
+}
+.bottom-nav-item {
+  min-width:0;
+  width:100%;
+  flex:none;
+  overflow:visible;
+  padding:3px 1px calc(3px + env(safe-area-inset-bottom,0px));
+  box-sizing:border-box;
+  white-space:nowrap;
+}
+.bottom-nav-icon { max-width:100%; flex-shrink:0; }
+.bottom-nav-label { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:clamp(9px,2.8vw,11px); }
+.bottom-nav-primary .bottom-nav-icon { width:clamp(36px,11vw,44px); height:clamp(36px,11vw,44px); }
+@media (max-width:360px) {
+  .bottom-nav-inner { height:56px; }
+  .bottom-nav-item { gap:1px; }
+  .bottom-nav-icon { font-size:18px; }
+  .bottom-nav-primary .bottom-nav-icon { margin-top:-14px; }
+}
+@media (min-width:721px) {
+  .bottom-nav-inner { padding-left:12px; padding-right:12px; }
+}
