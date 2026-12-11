@@ -15,18 +15,33 @@ function applyAccent(color) {
     root.style.removeProperty('--primary');
     root.style.removeProperty('--primary-dark');
     root.style.removeProperty('--primary-light');
+    root.style.removeProperty('--accent');
+    root.style.removeProperty('--accent-light');
     return;
   }
   const value = color.toLowerCase();
   root.style.setProperty('--primary', value);
   root.style.setProperty('--primary-dark', mixHex(value, '#000000', 0.28));
   root.style.setProperty('--primary-light', mixHex(value, '#ffffff', 0.88));
+  // 将主题色同步应用到强调色、焦点、选中态等，不再只改变少数主按钮。
+  root.style.setProperty('--accent', mixHex(value, '#ffffff', 0.16));
+  root.style.setProperty('--accent-light', mixHex(value, '#ffffff', 0.90));
 }
 
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark');
   const [motion, setMotion] = useState(() => localStorage.getItem('motion') !== 'off');
   const [accent, setAccentState] = useState(() => localStorage.getItem('theme-accent') || null);
+  const [uiScale, setUiScaleState] = useState(() => {
+    const saved = Number(localStorage.getItem('ui-scale') || 1);
+    return Number.isFinite(saved) ? Math.min(1.2, Math.max(0.85, saved)) : 1;
+  });
+
+  const setUiScale = (value) => {
+    const next = Math.min(1.2, Math.max(0.85, Number(value) || 1));
+    setUiScaleState(next);
+    localStorage.setItem('ui-scale', String(next));
+  };
 
   const setAccent = (color) => {
     const next = color && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : null;
@@ -48,6 +63,10 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => { applyAccent(accent); }, [accent]);
 
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ui-scale', String(uiScale));
+  }, [uiScale]);
+
   // 读取账号云端主题色，让用户在其他设备登录后无需先进入设置页即可同步外观。
   useEffect(() => {
     let active = true;
@@ -62,7 +81,7 @@ export function ThemeProvider({ children }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), accent, setAccent }}>
+    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), accent, setAccent, uiScale, setUiScale }}>
       {children}
     </ThemeContext.Provider>
   );
