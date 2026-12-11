@@ -156,9 +156,11 @@ export default function GroupChat() {
     setError('');
     const total = Number(packetTotal);
     const count = Number(packetCount);
+    const packetFee = Math.max(1, Math.ceil(total * 0.01));
     if (!Number.isInteger(total) || total <= 0) { setError('请输入正确的红包总鹏币'); return; }
     if (!Number.isInteger(count) || count <= 0) { setError('请输入正确的红包个数'); return; }
     if (!/^\d{6}$/.test(packetPwd)) { setError('请输入 6 位数字支付密码（可在「我的 → 钱包」设置）'); return; }
+    if (coins != null && coins < total + packetFee) { setError(`余额不足：红包 ${total} + 1% 税费 ${packetFee}，共需 ${total + packetFee} 鹏币`); return; }
     try {
       await api.createRedPacket(id, total, count, packetNote, packetPwd);
       setShowPacket(false);
@@ -488,12 +490,15 @@ export default function GroupChat() {
         <Portal><div className="modal-overlay" onClick={() => setShowPacket(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">🧧 发群红包</div>
-            <div className="modal-sub">从我的鹏币中扣除，群成员可抢</div>
+            <div className="modal-sub">红包金额外另收 1% 税费（最低 1 鹏币），由发送者承担</div>
             {error && <div className="form-error">{error}</div>}
             <form onSubmit={sendPacket}>
               <div className="form-group">
                 <label className="form-label">总鹏币（当前余额 {coins ?? 0}）</label>
                 <input className="form-input" type="number" min="1" value={packetTotal} onChange={(e) => setPacketTotal(e.target.value)} placeholder="例如 100" />
+              </div>
+              <div className="form-group">
+                <div className="settings-row-desc">红包：{Number(packetTotal) > 0 ? Number(packetTotal) : 0} 鹏币 · 税费：{Number(packetTotal) > 0 ? Math.max(1, Math.ceil(Number(packetTotal) * 0.01)) : 0} 鹏币 · 合计：{Number(packetTotal) > 0 ? Number(packetTotal) + Math.max(1, Math.ceil(Number(packetTotal) * 0.01)) : 0} 鹏币</div>
               </div>
               <div className="form-group">
                 <label className="form-label">红包个数</label>
