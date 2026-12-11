@@ -4,6 +4,7 @@ import { useAuth } from '../AuthContext.jsx';
 import { useTheme } from '../ThemeContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appConfirm } from '../components/AppDialog.jsx';
+import { api } from '../api.js';
 import {
   clearLocalCache, getCachePreferences, setCachePreference, getLocalCacheInfo,
 } from '../queryCache.js';
@@ -16,6 +17,22 @@ const CACHE_ITEMS = [
   { key: 'media', icon: '🖼️', title: '图片与媒体', desc: '帖子图片、头像和表情图片；视频不自动整段下载' },
   { key: 'activities', icon: '🎉', title: '活动内容', desc: '活动列表、活动详情及相关信息' },
 ];
+const THEME_PRESETS = [
+  { name: '经典青绿', color: '#0e5a6b' },
+  { name: '晴空蓝', color: '#2878d0' },
+  { name: '梦幻紫', color: '#7652c8' },
+  { name: '樱花粉', color: '#d45b8a' },
+  { name: '活力橙', color: '#df762f' },
+  { name: '薄荷绿', color: '#26936f' },
+  { name: '曜石灰', color: '#46515c' },
+];
+function hsbToHex(h, s, v) {
+  const sat = s / 100; const val = v / 100;
+  const chroma = val * sat; const x = chroma * (1 - Math.abs((h / 60) % 2 - 1)); const m = val - chroma;
+  let rgb = h < 60 ? [chroma, x, 0] : h < 120 ? [x, chroma, 0] : h < 180 ? [0, chroma, x] : h < 240 ? [0, x, chroma] : h < 300 ? [x, 0, chroma] : [chroma, 0, x];
+  return '#' + rgb.map(n => Math.round((n + m) * 255).toString(16).padStart(2, '0')).join('');
+}
+
 const formatBytes = (bytes) => {
   if (!bytes) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB'];
@@ -26,18 +43,48 @@ const formatBytes = (bytes) => {
 export default function Settings() {
   const navigate = useNavigate();
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
-  const { dark, toggle, motion, toggleMotion } = useTheme();
+  const { dark, toggle, motion, toggleMotion, accent, setAccent } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
   const [cacheInfo, setCacheInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [savedAccounts, setSavedAccounts] = useState(() => getSavedAccounts());
   const [switchingUid, setSwitchingUid] = useState('');
+  const [themeCoins, setThemeCoins] = useState(null);
+  const [themeBusy, setThemeBusy] = useState(false);
+  const [hue, setHue] = useState(190);
+  const [saturation, setSaturation] = useState(78);
+  const [brightness, setBrightness] = useState(82);
+  const customThemeColor = hsbToHex(hue, saturation, brightness);
 
   const refreshCache = async () => {
     setCacheInfo(await getLocalCacheInfo());
   };
   useEffect(() => { refreshCache(); }, []);
+  useEffect(() => {
+    let active = true;
+    if (!user) { setThemeCoins(null); setAccent(null); return () => { active = false; }; }
+    api.getTheme().then((result) => {
+      if (!active) return;
+      setThemeCoins(Number(result.coins || 0));
+      setAccent(result.color || null);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [user?.uid]);
+
+  const purchaseTheme = async (mode, color) => {
+    if (!user) { alert('请先登录后再购买主题色'); return; }
+    const cost = mode === 'custom' ? 10 : 5;
+    if (themeCoins != null && themeCoins < cost) { alert('鹏币不足，需要 ' + cost + ' 鹏币'); return; }
+    setThemeBusy(true);
+    try {
+      const result = await api.purchaseTheme(mode, color);
+      setAccent(result.color);
+      setThemeCoins(Number(result.coins || 0));
+      alert('主题色已应用，扣除 ' + cost + ' 鹏币');
+    } catch (e) { alert(e.message || '主题色购买失败'); }
+    finally { setThemeBusy(false); }
+  };
 
   const toggleCache = (key) => {
     const next = setCachePreference(key, !prefs[key]);
@@ -100,6 +147,37 @@ export default function Settings() {
             <span className="settings-row-main"><span className="settings-row-title">界面过渡动画</span><span className="settings-row-desc">关闭后减少界面动画效果</span></span>
             <span className={'settings-switch' + (motion ? ' on' : '')} />
           </button>
+        </div>
+
+        <div className="settings-section">
+          <div className="settings-section-title">应用主题色</div>
+          <div style={{ padding: '14px 15px' }}>
+            <p className="settings-row-desc" style={{ marginBottom: 12 }}>主题色会应用到导航栏、按钮和选中状态，并同步保存到账号。预选色每次 5 鹏币；HSB 自定义调色每次 10 鹏币。</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+              <span style={{ width: 42, height: 42, borderRadius: 12, background: accent || '#0e5a6b', border: '1px solid var(--border)', flexShrink: 0 }} />
+              <div><strong>当前主题色：{(accent || '#0e5a6b').toUpperCase()}</strong><div className="settings-row-desc">剩余鹏币：{themeCoins == null ? (user ? '读取中…' : '请登录') : themeCoins}</div></div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 9 }}>
+              {THEME_PRESETS.map((item) => (
+                <button key={item.color} type="button" disabled={themeBusy || !user} onClick={() => purchaseTheme('preset', item.color)} style={{ border: accent === item.color ? '2px solid var(--primary)' : '1px solid var(--border)', borderRadius: 10, padding: 7, background: 'var(--card)', color: 'var(--text)', minWidth: 0 }}>
+                  <span style={{ display: 'block', height: 28, borderRadius: 6, background: item.color, marginBottom: 5 }} />
+                  <span style={{ fontSize: 11 }}>{item.name}</span><span style={{ display: 'block', fontSize: 10, color: 'var(--text-light)' }}>5 鹏币</span>
+                </button>
+              ))}
+            </div>
+            <div style={{ marginTop: 18, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+              <strong>🎨 HSB 自定义调色</strong>
+              <div style={{ height: 42, borderRadius: 10, background: customThemeColor, margin: '10px 0 14px', border: '1px solid var(--border)' }} />
+              {[['色相 Hue', hue, setHue, 360], ['饱和度 Saturation', saturation, setSaturation, 100], ['明度 Brightness', brightness, setBrightness, 100]].map(([label, value, setter, max]) => (
+                <label key={label} style={{ display: 'block', marginBottom: 12 }}>
+                  <span style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}><span>{label}</span><strong>{value}</strong></span>
+                  <input type="range" min="0" max={max} value={value} onChange={(e) => setter(Number(e.target.value))} style={{ width: '100%', accentColor: customThemeColor }} />
+                </label>
+              ))}
+              <button type="button" className="btn btn-primary btn-block" disabled={themeBusy || !user} onClick={() => purchaseTheme('custom', customThemeColor)}>{themeBusy ? '正在应用…' : '应用自定义颜色 · 10 鹏币'}</button>
+              {!user && <p className="settings-row-desc" style={{ marginTop: 8 }}>登录后即可购买和同步主题色。</p>}
+            </div>
+          </div>
         </div>
 
         <div className="settings-section">
