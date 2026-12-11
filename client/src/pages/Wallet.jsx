@@ -19,6 +19,7 @@ const TYPE_LABEL = {
   referral_reward: '邀请奖励',
   checkin_reward: '签到奖励',
   checkin_makeup: '补签支出',
+  theme_color: '应用主题色',
 };
 
 export default function Wallet() {
