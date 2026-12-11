@@ -34,11 +34,11 @@ export function ThemeProvider({ children }) {
   const [accent, setAccentState] = useState(() => localStorage.getItem('theme-accent') || null);
   const [uiScale, setUiScaleState] = useState(() => {
     const saved = Number(localStorage.getItem('ui-scale') || 1);
-    return Number.isFinite(saved) ? Math.min(1.2, Math.max(0.85, saved)) : 1;
+    return Number.isFinite(saved) ? Math.min(1.2, Math.max(0.5, saved)) : 1;
   });
 
   const setUiScale = (value) => {
-    const next = Math.min(1.2, Math.max(0.85, Number(value) || 1));
+    const next = Math.min(1.2, Math.max(0.5, Number(value) || 1));
     setUiScaleState(next);
     localStorage.setItem('ui-scale', String(next));
   };
