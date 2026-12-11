@@ -2166,7 +2166,7 @@ app.get('/api/admin/users', superAuth, async (req, res) => {
   } catch (e) { console.error('[tag-refresh] 失败:', e.message); }
   // 超级管理员可查看用户全部个人信息（含账号、密码哈希等敏感字段）
   const select = `uid, username, password_hash, nickname, avatar, role, reputation, banned, banned_reason, banned_at, created_at,
-       grade, department, tag, grade_set_by_admin, custom_tag, tag_color, coins, latitude, longitude,
+       grade, department, tag, grade_set_by_admin, custom_tag, tag_color, coins, latitude, longitude, location_history, nearby_enabled,
        real_name, class_name, address, email, wechat, qq, phone, bio`;
   try {
     const users = await db.prepare(`SELECT ${select} FROM users ORDER BY id DESC`).all();
@@ -2183,7 +2183,7 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
     const u = await db.prepare(
       `SELECT id, uid, username, password_hash, password_enc, pay_password_enc, bound_email, nickname, avatar, bio, role, reputation,
               banned, banned_reason, banned_at, created_at, agreed_at, profile_public, show_uid,
-              grade, department, tag, grade_set_by_admin, custom_tag, tag_color, coins, latitude, longitude,
+              grade, department, tag, grade_set_by_admin, custom_tag, tag_color, coins, latitude, longitude, location_history, nearby_enabled,
               real_name, class_name, address, email, wechat, qq, phone,
               show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone
        FROM users WHERE uid = ?`
