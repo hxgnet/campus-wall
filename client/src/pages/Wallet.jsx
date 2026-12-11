@@ -20,6 +20,7 @@ const TYPE_LABEL = {
   checkin_reward: '签到奖励',
   checkin_makeup: '补签支出',
   theme_color: '应用主题色',
+  redpacket_tax: '群红包 1% 税费',
 };
 
 export default function Wallet() {
