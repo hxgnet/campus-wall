@@ -143,7 +143,8 @@ module.exports.register = function register(ctx) {
 
   router.post('/stickers', auth, async (req, res) => {
     const url = String(req.body.url || '').trim();
-    const name = String(req.body.name || '').slice(0, 30);
+    const name = String(req.body.name || '').trim().slice(0, 30);
+    if (!name) return res.status(400).json({ error: '请给这张表情包命名' });
     if (!url || (!url.startsWith('/uploads/') && !/^https?:\/\//.test(url))) {
       return res.status(400).json({ error: '表情包地址无效' });
     }
