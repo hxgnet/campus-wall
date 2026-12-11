@@ -43,7 +43,7 @@ const formatBytes = (bytes) => {
 export default function Settings() {
   const navigate = useNavigate();
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
-  const { dark, toggle, motion, toggleMotion, accent, setAccent } = useTheme();
+  const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
   const [cacheInfo, setCacheInfo] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -147,6 +147,12 @@ export default function Settings() {
             <span className="settings-row-main"><span className="settings-row-title">界面过渡动画</span><span className="settings-row-desc">关闭后减少界面动画效果</span></span>
             <span className={'settings-switch' + (motion ? ' on' : '')} />
           </button>
+          <div className="ui-scale-panel">
+            <div className="ui-scale-head"><div><strong>界面大小调试</strong><div className="settings-row-desc">调整全站页面、文字、按钮和导航的整体显示比例</div></div><strong className="ui-scale-value">{Math.round(uiScale * 100)}%</strong></div>
+            <input className="ui-scale-slider" aria-label="界面大小" type="range" min="0.85" max="1.2" step="0.05" value={uiScale} onChange={(e) => setUiScale(e.target.value)} />
+            <div className="ui-scale-actions"><span>较小 85%</span><button type="button" className="btn btn-secondary" onClick={() => setUiScale(1)}>恢复默认 100%</button><span>较大 120%</span></div>
+            <div className="ui-scale-preview">预览：鹏山校园墙 Aa 123</div>
+          </div>
         </div>
 
         <div className="settings-section">
