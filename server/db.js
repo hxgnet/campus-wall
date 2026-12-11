@@ -1083,6 +1083,8 @@ async function runSchemaSetup() {
     referrer_uid TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
   )`);
+  // 当前平台关闭了发帖前审核：历史遗留的待审核帖子统一转为已发布，避免继续滞留审核队列。
+  await pool.query(`UPDATE posts SET status = 'approved' WHERE status = 'pending'`);
   await seed();
   await pool.query(`INSERT INTO user_uid_history (uid, user_id)
     SELECT uid::text, id FROM users ON CONFLICT (uid) DO NOTHING`);
@@ -1121,7 +1123,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 16;
+const SCHEMA_VERSION = 17;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {
