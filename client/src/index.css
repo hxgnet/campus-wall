@@ -610,7 +610,6 @@ body.dark {
   --text: #e2e8f0;
   --text-light: #94a3b8;
   --border: #334155;
-  --primary-light: #1e1b4b;
 }
 body.dark .post-card, body.dark .detail-card, body.dark .admin-post, body.dark .stat-card {
   background: var(--card);
@@ -4183,3 +4182,20 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 @media (max-width: 360px) {
   .ui-scale-actions { flex-wrap:wrap; }
 }
+
+
+/* Final theme overrides (kept last so page-specific rules cannot restore old colors) */
+body.dark .btn-secondary { background: var(--primary-dark); color: #fff; border-color: var(--primary); }
+.btn-secondary { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+.reply-link:not(.settings-danger) { color: var(--primary); }
+.settings-hero { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
+.activity-carousel, .brand-slide { background: linear-gradient(125deg, var(--primary-dark), var(--primary) 55%, var(--primary-dark)); }
+.cat-tab.active, .feed-mode-tab.active, .btn-primary, .bottom-nav a.active, .bottom-nav button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+.ui-scale-section { border: 2px solid var(--primary); }
+.ui-scale-presets { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:8px 0 12px; }
+.ui-scale-presets button { min-height:36px; border:1px solid var(--border); border-radius:9px; color:var(--text); background:var(--bg); font-size:12px; font-weight:700; }
+.ui-scale-presets button.active { color:#fff; background:var(--primary); border-color:var(--primary); }
+.ui-scale-section .ui-scale-value { color:var(--primary); font-size:20px; }
+.ui-scale-section .ui-scale-slider { display:block; width:100%; min-height:30px; accent-color:var(--primary); }
+@media (max-width:360px) { .ui-scale-presets { gap:5px; } }
