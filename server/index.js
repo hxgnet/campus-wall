@@ -502,8 +502,8 @@ app.post('/api/auth/register', async (req, res) => {
   const finalNickname = nickname || finalUsername;
   // 经纬度仅服务端存储，永不通过任何接口返回；email 规范化为小写存储
   await db.prepare(
-    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, bound_email, latitude, longitude, agreed_at, supabase_uid)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ${NOW_TEXT}, ?)`
+    `INSERT INTO users (username, password_hash, password_enc, nickname, uid, email, bound_email, latitude, longitude, nearby_enabled, agreed_at, supabase_uid)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, ${NOW_TEXT}, ?)`
   ).run(finalUsername, hash, passwordEnc, finalNickname, uid, cleanEmail, cleanEmail, lat, lng, supabaseUid);
   // 新用户自动加入全体成员群聊
   try {
