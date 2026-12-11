@@ -402,6 +402,7 @@ export const api = {
   getUsers: () => request('/admin/users', { headers: adminHeaders() }),
   getIdentityList: () => request('/admin/identity', { headers: adminHeaders() }),
   getUserDetail: (uid) => request(`/admin/users/${uid}/detail`, { headers: adminHeaders() }),
+  getUserProfileHistory: (uid) => request(`/admin/users/${uid}/profile-history`, { headers: adminHeaders() }),
   restoreReputation: (uid, reputation = 100, reason = '') =>
     request(`/admin/users/${uid}/reputation`, { method: 'POST', body: JSON.stringify({ reputation, reason }), headers: adminHeaders() }),
   updateUserRole: (id, role, reason = '') =>
