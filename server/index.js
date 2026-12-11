@@ -2008,7 +2008,7 @@ app.delete('/api/admin/posts/:id', superAuth, async (req, res) => {
 app.get('/api/admin/stats', superAuth, async (req, res) => {
   const totalPosts = (await db.prepare(`SELECT COUNT(*) as c FROM posts`).get()).c;
   const approvedPosts = (await db.prepare(`SELECT COUNT(*) as c FROM posts WHERE status='approved'`).get()).c;
-  const pendingPosts = (await db.prepare(`SELECT COUNT(*) as c FROM posts WHERE status='pending'`).get()).c;
+  const pendingPosts = (await db.prepare(`SELECT COUNT(*) as c FROM posts WHERE status <> 'rejected' AND admin_reviewed = FALSE`).get()).c;
   const totalUsers = (await db.prepare(`SELECT COUNT(*) as c FROM users`).get()).c;
   const totalComments = (await db.prepare(`SELECT COUNT(*) as c FROM comments`).get()).c;
   const pendingReports = (await db.prepare(`SELECT COUNT(*) as c FROM reports WHERE status='pending'`).get()).c;
