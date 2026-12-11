@@ -221,7 +221,8 @@ module.exports.register = function register(ctx) {
     }
     if (items.length === 0) return res.status(400).json({ error: '请至少选择 1 个表情包' });
     if (items.length > PACK_MAX_ITEMS) return res.status(400).json({ error: `一个表情包最多 ${PACK_MAX_ITEMS} 张` });
-    for (const u of items) {
+    for (const item of items) {
+      const u = typeof item === 'string' ? item : String(item.url || '');
       if (!u.startsWith('/uploads/') && !/^https?:\/\//.test(u)) {
         return res.status(400).json({ error: '表情包图片地址无效' });
       }
