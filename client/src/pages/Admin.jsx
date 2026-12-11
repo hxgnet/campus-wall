@@ -38,6 +38,28 @@ function clearAdminCache() {
   } catch {}
 }
 
+function parseMessageMedia(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'object') return [value];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : parsed && typeof parsed === 'object' ? [parsed] : [];
+  } catch {
+    return /^https?:\/\//.test(String(value)) ? [{ type: 'image', url: String(value) }] : [];
+  }
+}
+
+const PROFILE_HISTORY_LABELS = {
+  username:'用户名', nickname:'昵称', avatar:'头像', bio:'个性签名', real_name:'真实姓名',
+  class_name:'班级', address:'住址', email:'邮箱', wechat:'微信', qq:'QQ', phone:'手机号',
+  profile_gender:'性别', douyin_id:'抖音号', kuaishou_id:'快手号', bilibili_id:'哔哩哔哩号',
+  xiaohongshu_id:'小红书号', weibo_id:'微博号', department:'学部', grade:'入学年份',
+  profile_public:'主页公开', show_real_name:'公开真实姓名', show_class_name:'公开班级',
+  show_address:'公开住址', show_email:'公开邮箱', show_wechat:'公开微信', show_qq:'公开QQ',
+  show_phone:'公开手机号', show_uid:'公开UID'
+};
+
 export default function Admin() {
   const [loggedIn, setLoggedIn] = useState(api.isAdmin());
   const [role, setRole] = useState(sessionStorage.getItem('admin_role') || '');
@@ -63,6 +85,8 @@ export default function Admin() {
   const [coinBusy, setCoinBusy] = useState(false);
   const [userDetail, setUserDetail] = useState(null);
   const [userDetailLoading, setUserDetailLoading] = useState(false);
+  const [userProfileHistory, setUserProfileHistory] = useState([]);
+  const [profileHistoryLoading, setProfileHistoryLoading] = useState(false);
   const [notifyContent, setNotifyContent] = useState('');
   const [announcementTitle, setAnnouncementTitle] = useState('');
   const [announcements, setAnnouncements] = useState([]);
@@ -434,6 +458,10 @@ export default function Admin() {
     try {
       const d = await api.getUserDetail(uid);
       setUserDetail(d);
+      setProfileHistoryLoading(true);
+      try { setUserProfileHistory(await api.getUserProfileHistory(uid)); }
+      catch (historyError) { setUserProfileHistory([]); alert(`资料历史加载失败：${historyError.message}`); }
+      finally { setProfileHistoryLoading(false); }
       setUserEdit({
         uid: d.user.uid,
         newUid: d.user.uid || '',
@@ -1404,6 +1432,7 @@ export default function Admin() {
                         <div key={m.id} style={{ alignSelf: isSelectedUser ? 'flex-start' : 'flex-end', maxWidth: '92%', background: isSelectedUser ? 'var(--bg)' : 'var(--primary-light)', border: '1px solid var(--border)', padding: '8px 10px', borderRadius: 10, fontSize: 13, overflowWrap: 'anywhere' }}>
                           <div style={{ fontSize: 11, color: 'var(--text-light)', marginBottom: 4 }}>{isSelectedUser ? '所选用户' : '聊天对象'} · {m.from_uid} → {m.to_uid} · {m.created_at}{m.recalled ? ' · 已撤回' : ''}</div>
                           <div style={m.recalled ? { color: 'var(--danger)' } : undefined}>{m.recalled ? '撤回前内容：' + messageText : messageText}</div>
+                          <MediaView media={parseMessageMedia(m.recalled ? m.original_media : m.media)} small />
                           {m.recalled && m.recalled_at && <div className="post-time">撤回时间：{m.recalled_at}</div>}
                         </div>
                       );
@@ -1991,6 +2020,41 @@ export default function Admin() {
                 <div className="admin-detail-item"><span className="admin-detail-label">入学年份</span><span>{userDetail.user.grade != null ? `${userDetail.user.grade}级` : '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">身份标签</span><span>{userDetail.user.tag === 'graduate' ? '🎓 毕业生' : userDetail.user.tag === 'student' ? '📚 在校生' : '—'}{userDetail.user.grade_set_by_admin ? '（管理员确认）' : ''}</span></div>
               </div>
+            </div>
+
+            <div className="admin-detail-section">
+              <h4>资料填写历史（含修改前内容）</h4>
+              {profileHistoryLoading ? <div className="loading">正在读取历史记录...</div> : userProfileHistory.length === 0 ? (
+                <p className="muted">暂无历史记录</p>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {userProfileHistory.map((record) => {
+                    const before = record.old_values || {};
+                    const after = record.new_values || {};
+                    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+                    return (
+                      <div key={record.id} style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 10 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 12 }}>
+                          <strong>{record.action === 'baseline' ? '首次记录 / 当前资料基线' : record.actor_type === 'super' ? '超管修改' : '用户修改'}</strong>
+                          <span className="post-time">{record.created_at || '—'}</span>
+                        </div>
+                        {record.reason && <div className="post-time">原因：{record.reason}</div>}
+                        {keys.length === 0 ? <div className="muted" style={{ marginTop: 6 }}>已记录当时填写内容</div> : (
+                          <div style={{ marginTop: 7, display: 'grid', gap: 6 }}>
+                            {keys.map((key) => (
+                              <div key={key} style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                                <strong>{PROFILE_HISTORY_LABELS[key] || key}</strong>
+                                <div style={{ color: 'var(--text-light)' }}>修改前：{before[key] == null || before[key] === '' ? '（空）' : String(before[key])}</div>
+                                <div>修改后：{after[key] == null || after[key] === '' ? '（空）' : String(after[key])}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="admin-detail-section">
