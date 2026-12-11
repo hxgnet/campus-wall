@@ -364,7 +364,7 @@ module.exports.register = function register(ctx) {
     else if (status === 'approved') where = `WHERE p.status = 'approved' AND p.admin_reviewed = TRUE`;
     else if (status === 'rejected') where = `WHERE p.status = 'rejected'`;
     const list = await db.prepare(
-      `SELECT p.id, p.name, p.price, p.cover_url, p.status, p.review_note, p.downloads,
+      `SELECT p.id, p.name, p.price, p.cover_url, p.status, p.admin_reviewed, p.review_note, p.downloads,
               p.created_at, p.reviewed_at,
               u.uid, u.nickname, u.username,
               (SELECT json_agg(i.url ORDER BY i.sort_order, i.id)
