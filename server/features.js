@@ -805,6 +805,15 @@ module.exports.register = function register(ctx) {
     const top = await db.prepare(
       `SELECT uid, nickname, username, coins FROM users WHERE coins > 0 ORDER BY coins DESC, id ASC LIMIT 20`
     ).all();
+    // 商品销售分成 + 转账手续费累计（单位：鹏币）
+    const tax = await db.prepare(
+      `SELECT COALESCE(value, '0') AS amount FROM app_meta WHERE key = 'marketplace_tax_coins'`
+    ).get();
+    // 仅统计已完成打款的提现手续费，避免把待处理或已拒绝申请计入收入（单位：人民币）
+    const withdrawalFees = await db.prepare(
+      `SELECT COALESCE(SUM(fee_cny::numeric), 0) AS amount
+       FROM coin_withdrawals WHERE status = 'paid'`
+    ).get();
     res.json({
       total_balance: Number(agg.total_balance || 0),
       total_users: Number(agg.total_users || 0),
@@ -812,6 +821,7 @@ module.exports.register = function register(ctx) {
       total_in: Number(flow.total_in || 0),
       total_out: Number(flow.total_out || 0),
       marketplace_tax_coins: Number(tax?.amount || 0),
+      withdrawal_fee_cny: Number(withdrawalFees?.amount || 0),
       logs,
       top,
     });
