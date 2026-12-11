@@ -533,6 +533,7 @@ export default function Profile() {
             <div className="profile-quick-links">
               <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
               <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/nearby')}>📍 附近的人</button>
               <button className="btn btn-secondary" onClick={() => navigate('/favorites')}>⭐ 收藏</button>
               <button className="btn btn-secondary" onClick={() => navigate('/apply')}>📨 申请</button>
               <button className="btn btn-secondary" onClick={() => navigate('/settings')}>⚙️ 设置与隐私</button>
