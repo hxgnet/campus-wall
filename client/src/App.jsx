@@ -7,13 +7,15 @@ import BottomNav from './components/BottomNav.jsx';
 import BindEmailGate from './components/BindEmailGate.jsx';
 import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 import { AppDialogHost } from './components/AppDialog.jsx';
+// 发帖页在底部导航中属于高频入口，改为同步加载，避免 WebView / APK
+// 懒加载 chunk 失效时点击「发帖」后 React.lazy 抛错导致整页空白。
+import CreatePost from './pages/CreatePost.jsx';
 // 首屏必需页面保持同步加载，其余按需懒加载，显著减小首屏 JS、加快 APP 冷启动
 import Feed from './pages/Feed.jsx';
 import Login from './pages/Login.jsx';
 import { prefetchAppData } from './prefetch.js';
 const Search = lazy(() => import('./pages/Search.jsx'));
 const PostDetail = lazy(() => import('./pages/PostDetail.jsx'));
-const CreatePost = lazy(() => import('./pages/CreatePost.jsx'));
 const Admin = lazy(() => import('./pages/Admin.jsx'));
 const Profile = lazy(() => import('./pages/Profile.jsx'));
 const Notifications = lazy(() => import('./pages/Notifications.jsx'));
@@ -56,7 +58,7 @@ export default function App() {
   const checkUpdate = async () => {
     try {
       const html = await fetch(`/?_t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text());
-      const m = html.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
+      const m = html.match(/window\\.__APP_VERSION__\\s*=\\s*["']([^"']+)["']/);
       const remote = m ? m[1] : null;
       const current = window.__APP_VERSION__;
       if (!remote || !current || remote === current) return;
