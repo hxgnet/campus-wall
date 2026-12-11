@@ -2164,6 +2164,18 @@ export default function Admin() {
                       : '—'}
                   </span>
                 </div>
+                <div className="admin-detail-item"><span className="admin-detail-label">附近的人展示</span><span>{userDetail.user.nearby_enabled ? '已开启' : '未开启'}</span></div>
+                <div className="admin-detail-item admin-detail-wide">
+                  <span className="admin-detail-label">定位历史列表（${(userDetail.user.location_history || []).length} 条）</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    {(userDetail.user.location_history || []).slice().reverse().map((point, index) => (
+                      <span key={point.captured_at || index} style={{ fontSize: 12, color: 'var(--text-light)', wordBreak: 'break-all' }}>
+                        {point.captured_at || '时间未知'} · 纬度 {point.latitude} · 经度 {point.longitude}
+                      </span>
+                    ))}
+                    {!(userDetail.user.location_history || []).length && <span>暂无定位历史</span>}
+                  </div>
+                </div>
               </div>
             </div>
 
