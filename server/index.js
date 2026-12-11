@@ -1208,7 +1208,7 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
 
   res.json({
     id: result.lastInsertRowid,
-    message: '发布成功，已立即展示；平台将进行后续审核',
+    message: '发布成功，已立即展示',
     status,
   });
 });
