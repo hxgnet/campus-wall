@@ -2052,7 +2052,7 @@ export default function Admin() {
             </div>
 
             <div className="admin-detail-section">
-              <h4>关注 / 粉丝（超管可见）</h4>
+              <h4>关注 / 粉丝</h4>
               <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', fontSize: 13, marginBottom: 8 }}>
                 <span>关注 {userDetail.following?.length || 0} 人</span>
                 <span>粉丝 {userDetail.followers?.length || 0} 人</span>
@@ -2236,7 +2236,7 @@ export default function Admin() {
 
             {isSuper && (editingApp.latitude != null || editingApp.longitude != null) && (
               <div className="admin-detail-section">
-                <h4>📍 经纬度（仅超级管理员可见）</h4>
+                <h4>📍 经纬度</h4>
                 <div className="admin-detail-grid">
                   <div className="admin-detail-item"><span className="admin-detail-label">纬度</span><span>{editingApp.latitude}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">经度</span><span>{editingApp.longitude}</span></div>
