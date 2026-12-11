@@ -49,7 +49,7 @@ img { max-width: 100%; display: block; }
 
 /* Header */
 .header {
-  background: linear-gradient(120deg, #0a4551 0%, #0e5a6b 55%, #177a86 100%);
+  background: linear-gradient(120deg, var(--primary-dark) 0%, var(--primary) 55%, var(--primary-dark) 100%);
   color: #fff;
   padding: 8px 0;
   position: sticky;
