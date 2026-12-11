@@ -221,15 +221,11 @@ module.exports.register = function register(ctx) {
         return res.status(400).json({ error: '表情包图片地址无效' });
       }
     }
-    const pending = (await db.prepare(
-      `SELECT COUNT(*) AS c FROM sticker_packs WHERE user_id = ? AND status = 'pending'`
-    ).get(req.user.dbId)).c;
-    if (pending >= 5) return res.status(400).json({ error: '最多同时有 5 个表情包待审核，请等待管理员处理' });
     let packId = null;
     await db.transaction(async (tx) => {
       const r = await tx.prepare(
         `INSERT INTO sticker_packs (user_id, name, price, cover_url, status)
-         VALUES (?, ?, ?, ?, 'pending') RETURNING id`
+         VALUES (?, ?, ?, ?, 'approved') RETURNING id`
       ).run(req.user.dbId, name, price, items[0]);
       packId = r.lastInsertRowid;
       for (let i = 0; i < items.length; i += 1) {
@@ -238,7 +234,7 @@ module.exports.register = function register(ctx) {
         ).run(packId, items[i], i);
       }
     });
-    res.json({ id: packId, message: '已提交，等待管理员审核' });
+    res.json({ id: packId, message: '投稿成功，已立即上架；管理员可在后台后续管理' });
   });
 
   // 删除自己的投稿：仅待审核 / 已拒绝可删
@@ -361,7 +357,7 @@ module.exports.register = function register(ctx) {
 
   // ---------- 管理员：表情包审核 ----------
   router.get('/admin/sticker-packs', adminAuth, async (req, res) => {
-    const status = String(req.query.status || 'pending');
+    const status = String(req.query.status || 'all');
     const params = [];
     let where = '';
     if (status !== 'all') { where = `WHERE p.status = ?`; params.push(status); }
