@@ -21,7 +21,7 @@ function requestLocation() {
           : '定位超时，请稍后重试';
         reject(new Error(message));
       },
-      { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
     );
   });
 }
@@ -135,7 +135,7 @@ export default function Nearby() {
           </div>
           <p className="anon-hint" style={{ textAlign: 'left', marginTop: 12 }}>
             {hasLocation ? '已保存位置。每次你主动点击更新，才会新增一条经纬度记录；不会自动或后台持续定位。' : '尚未保存位置。首次开启时需要你主动点击按钮并授权定位；授权后只获取本次位置。'}
-            <br />每次成功获取的位置都会上传并追加到账号的定位历史列表；精确经纬度仅供本人账号资料及超管查看，其他用户只看到大致距离。附近列表最多显示 50 公里内的用户。
+            <br />每次成功获取的位置都会上传并追加到账号的定位历史列表；精确经纬度仅供本人账号资料及超管查看，其他用户只看到按米计算的距离，不会看到你的具体经纬度。附近列表最多显示 50 公里内的用户。
           </p>
         </div>
 
@@ -156,7 +156,7 @@ export default function Nearby() {
                 <strong style={{ display: 'block' }}>{item.nickname || item.username}</strong>
                 <span className="anon-hint" style={{ display: 'block', textAlign: 'left' }}>{item.bio || '这位同学还没有填写签名'}</span>
               </span>
-              <span style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>{item.distance_km < 1 ? '1 公里内' : item.distance_km + ' km'}</span>
+              <span style={{ color: 'var(--primary)', fontWeight: 700, whiteSpace: 'nowrap' }}>{Number(item.distance_m || 0).toLocaleString('zh-CN') + ' 米'}</span>
             </button>
           ))
         }
