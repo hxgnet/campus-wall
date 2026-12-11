@@ -561,6 +561,9 @@ const MIGRATIONS = `
   -- 注册时获取的经纬度（仅服务端存储，不对任何用户返回）
   ALTER TABLE users ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
+  -- 用户主动授权的定位历史：每次点击获取位置时追加一条，不进行后台持续追踪。
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS location_history JSONB NOT NULL DEFAULT '[]'::jsonb;
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS nearby_enabled BOOLEAN NOT NULL DEFAULT FALSE;
 
   -- 定位登录：无邮箱、无身份证，仅凭设备定位创建/进入的账号
   ALTER TABLE users ADD COLUMN IF NOT EXISTS is_location_account BOOLEAN NOT NULL DEFAULT FALSE;
@@ -1158,7 +1161,7 @@ async function runSchemaSetup() {
 }
 
 // 结构版本号：DDL / 迁移有变更时 +1，冷启动只跑一次完整迁移
-const SCHEMA_VERSION = 20;
+const SCHEMA_VERSION = 21;
 const SCHEMA_VERSION_KEY = 'schema_version';
 
 async function init() {
