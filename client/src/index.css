@@ -4303,3 +4303,10 @@ body.dark .cat-tab-indicator {
 .modal-title { font-size: calc(17px * var(--ui-scale, 1)); }
 .modal-sub, .app-dialog-message { font-size: calc(12px * var(--ui-scale, 1)); }
 .modal-card .btn, .modal-box .btn { font-size: calc(14px * var(--ui-scale, 1)); padding: calc(10px * var(--ui-scale, 1)) calc(20px * var(--ui-scale, 1)); }
+
+
+/* UI 缩放也必须作用于 Portal 挂载到 body 的弹窗；#root 的 zoom 不会传递到 Portal。 */
+.modal-card,
+.modal-box {
+  zoom: var(--ui-scale, 1);
+}
