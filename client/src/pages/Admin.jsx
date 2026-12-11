@@ -1015,8 +1015,8 @@ export default function Admin() {
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
               {[
-                { k: 'pending', l: '⏳ 待审核' },
-                { k: 'approved', l: '✅ 已上架' },
+                { k: 'pending', l: '⏳ 待复核（已上架）' },
+                { k: 'approved', l: '✅ 已复核' },
                 { k: 'rejected', l: '❌ 已拒绝' },
                 { k: 'all', l: '📋 全部' },
               ].map((t) => (
