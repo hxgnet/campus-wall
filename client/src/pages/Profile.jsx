@@ -410,7 +410,7 @@ export default function Profile() {
                 <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_liked_posts} onChange={(e) => setShowFields({ ...showFields, show_liked_posts: e.target.checked })} /><span>允许在主页展示我点赞过的帖子</span></label>
                 <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} /><span>允许在主页展示我评论过的帖子</span></label>
               </div>
-              <p className="anon-hint">每个字段可单独选择是否公开；未公开的字段仅管理员核查时可见。</p>
+              
               <button className="btn btn-primary" style={{ marginRight: 8 }} onClick={saveProfile}>保存</button>
               <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
               </div>
