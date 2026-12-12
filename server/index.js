@@ -911,13 +911,14 @@ app.get('/api/users/nearby', auth, async (req, res) => {
         (b.blocker_uid = u.uid AND b.blocked_uid = ?))
     ORDER BY u.id DESC LIMIT 300`).all(req.user.dbId, req.user.uid, req.user.uid);
   const rad = (v) => Number(v) * Math.PI / 180;
-  const distanceKm = (aLat, aLon, bLat, bLon) => {
+  // Haversine 球面直线距离，使用平均地球半径并四舍五入到 1 米；不代表道路导航距离。
+  const distanceMeters = (aLat, aLon, bLat, bLon) => {
     const dLat = rad(bLat - aLat), dLon = rad(bLon - aLon);
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLon / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    return 6371008.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   };
   const users = candidates.map((u) => {
-    const distance_m = Math.round(distanceKm(me.latitude, me.longitude, u.latitude, u.longitude) * 1000);
+    const distance_m = Math.round(distanceMeters(me.latitude, me.longitude, u.latitude, u.longitude));
     return {
       uid: u.uid, nickname: u.nickname, username: u.username, avatar: u.avatar, bio: u.bio,
       distance_m,
