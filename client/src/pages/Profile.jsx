@@ -269,14 +269,8 @@ export default function Profile() {
   };
 
   const copyProfileUrl = async () => {
-    try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(profileUrl);
-      else {
-        const input = document.createElement('textarea'); input.value = profileUrl;
-        document.body.appendChild(input); input.select(); document.execCommand('copy'); input.remove();
-      }
-      alert('主页网址已复制，可以分享给好友');
-    } catch { alert('复制失败，请手动复制：' + profileUrl); }
+    const copied = await copyToClipboard(profileUrl);
+    alert(copied ? '主页网址已复制，可以分享给好友' : '复制失败，请检查应用的剪贴板权限后重试。');
   };
 
   const addFriend = async () => {
