@@ -119,16 +119,16 @@ export default function Login() {
   };
 
   return (
-    <div className="page">
-      <div className="container" style={{ maxWidth: 380, marginTop: 28 }}>
-        <div className="hero-card" style={{ marginTop: 0 }}>
+    <div className="page login-page">
+      <div className="container login-container">
+        <div className="hero-card login-hero" style={{ marginTop: 0 }}>
           <div style={{ marginBottom: 12 }}><BrandMark size={54} /></div>
           <div className="hero-kicker">石狮市鹏山实验学校</div>
           <div className="hero-title">鹏山校园墙</div>
           <div className="hero-slogan" style={{ marginBottom: 0 }}>以青春之我，建青春之鹏山</div>
         </div>
-        <div className="detail-card">
-          <h2 style={{ textAlign: 'center', marginBottom: 20 }}>{mode === 'login' ? '🔐 登录' : '📝 注册'}</h2>
+        <div className="detail-card login-card">
+          <h2 className="login-card-title" style={{ textAlign: 'center', marginBottom: 20 }}>{mode === 'login' ? '🔐 登录' : '📝 注册'}</h2>
           <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
             <button className={`cat-tab ${mode === 'login' ? 'active' : ''}`} onClick={() => setMode('login')}>登录</button>
             <button className={`cat-tab ${mode === 'register' ? 'active' : ''}`} onClick={() => setMode('register')}>注册</button>

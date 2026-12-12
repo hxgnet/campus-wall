@@ -171,3 +171,13 @@
 .about-page .about-facts{margin:16px 0}
 .about-page .about-card{border-radius:19px;padding:22px}
 @media(max-width:700px){.apply-page .detail-card{padding:14px}.about-page .about-card{padding:15px}}
+
+/* 登录与注册 */
+.login-container{width:100%;max-width:430px;margin:22px auto 0}
+.login-hero{margin-bottom:14px;padding:25px 24px;border-radius:20px}
+.login-card{padding:21px;border-radius:18px;box-shadow:0 10px 30px rgba(20,35,60,.05)}
+.login-card-title{font-size:20px;letter-spacing:-.025em}
+.login-card .cat-tabs{gap:6px}
+.login-card .form-group{margin-bottom:13px}
+.login-card .form-input{min-height:46px}
+@media(max-width:700px){.login-container{max-width:440px;margin-top:0}.login-hero{padding:20px 18px}.login-card{padding:17px}}
