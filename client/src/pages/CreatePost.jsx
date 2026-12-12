@@ -256,7 +256,7 @@ export default function CreatePost() {
             </div>
           )}
 
-          <div className="form-group compose-section style={{ position: 'relative' }}>
+          <div className="form-group compose-section" style={{ position: 'relative' }}>
             <label className="form-label">内容</label>
             <textarea
               ref={textareaRef}
@@ -290,7 +290,7 @@ export default function CreatePost() {
             )}
           </div>
 
-          <div className="form-group compose-section>
+          <div className="form-group compose-section">
             <label className="form-label">标签（最多5个，可选）</label>
             <div style={{ display: 'flex', gap: 6 }}>
               <input className="form-input" placeholder="输入标签后回车" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} />
@@ -305,7 +305,7 @@ export default function CreatePost() {
             )}
           </div>
 
-          <div className="form-group compose-section>
+          <div className="form-group compose-section">
             <label className="form-label">图片 / 视频（可选，数量不限）</label>
             <div className="image-preview">
               {media.map((m, i) => (
@@ -340,7 +340,7 @@ export default function CreatePost() {
             <p className="anon-hint">支持图片、视频与语音（单个文件最大 40MB）；「实况」为 1 张照片 + 约 3 秒短视频的伪实况。</p>
           </div>
 
-          <div className="form-group compose-section>
+          <div className="form-group compose-section">
             <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '4px 0' }}>发帖昵称将使用你当前的昵称「{user.nickname}」</p>
             <label className="anon-toggle">
               <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
