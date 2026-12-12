@@ -4,9 +4,9 @@ import AgreementModal from '../components/AgreementModal.jsx';
 export default function About() {
   const [showAgreement, setShowAgreement] = useState(false);
   return (
-    <div className="page about-page">
-      <div className="container about-container">
-        <header className="section-page-heading"><span className="page-eyebrow">ABOUT · PENGSHAN</span><h1 className="page-title">关于鹏墙</h1><p>了解校园、平台和鹏山校园墙的最新入口。</p></header>
+    <div className="page">
+      <div className="container">
+        <h1 className="page-title">🏫 校园介绍</h1>
 
         <a
           className="about-download"
