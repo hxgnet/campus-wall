@@ -35,6 +35,8 @@ export default function Feed() {
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('new');
   const [feedMode, setFeedMode] = useState('all');
+  // 首页布局切换：默认沿用每条帖子的发布设置，也允许访客统一切换显示方式。
+  const [feedDisplayMode, setFeedDisplayMode] = useState('saved');
   const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
   const [loadingMore, setLoadingMore] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState(() => new Set());
@@ -266,11 +268,17 @@ export default function Feed() {
           </div>
         </div>
 
+        <div className="feed-layout-switch" role="group" aria-label="帖子图片布局">
+          <span>图片布局</span>
+          <button type="button" className={feedDisplayMode === 'saved' ? 'active' : ''} onClick={() => setFeedDisplayMode('saved')}>跟随帖子</button>
+          <button type="button" className={feedDisplayMode === 'standard' ? 'active' : ''} onClick={() => setFeedDisplayMode('standard')}>常规展示</button>
+          <button type="button" className={feedDisplayMode === 'thumbnail' ? 'active' : ''} onClick={() => setFeedDisplayMode('thumbnail')}>缩略图</button>
+        </div>
         <div className="feed-list">
           {loading && posts.length === 0 ? <div className="loading">加载中...</div> :
             posts.length === 0 ? (
               <div className="empty"><div className="empty-icon">📭</div><div>{feedMode === 'following' ? '你关注的人还没有发布动态' : '还没有帖子，快来发第一条吧！'}</div></div>
-            ) : posts.map((p) => <PostCard key={p.id} post={p} onLikeChange={onLikeChange} favorited={favoriteIds.has(String(p.id))} onFavoriteChange={onFavoriteChange} />)
+            ) : posts.map((p) => <PostCard key={p.id} post={p} feedDisplayMode={feedDisplayMode} onLikeChange={onLikeChange} favorited={favoriteIds.has(String(p.id))} onFavoriteChange={onFavoriteChange} />)
           }
           {loadingMore && posts.length > 0 && <div className="loading">加载更多...</div>}
           {!loading && !loadingMore && hasMore && posts.length > 0 && (
