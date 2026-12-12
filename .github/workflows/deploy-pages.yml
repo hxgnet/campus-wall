@@ -33,6 +33,21 @@ jobs:
           fi
           echo "VITE_API_BASE=$WORKER_URL/api" >> "$GITHUB_ENV"
           echo "API Worker deployed: $WORKER_URL"
+      - name: Inject database and Supabase Auth secrets
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          set -e
+          for name in DATABASE_URL SUPABASE_SERVICE_KEY; do
+            value="${!name}"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
+              echo "$name injected into campus-wall-api"
+            else
+              echo "::warning::GitHub Actions secret $name is not set; runtime diagnostics will remain degraded."
+            fi
+          done
       - name: Build frontend
         run: |
           npm ci --prefix client
