@@ -6,11 +6,12 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 # 非敏感配置
 PG_POOL_MAX = "2"
+SUPABASE_URL = "https://rmipwwyhhsdalcotvgdp.supabase.co"
 
 # 让 Worker 尽量跑在数据库附近，降低 TCP/TLS 往返耗时
 [placement]
 mode = "smart"
 
-# 以下敏感值通过 `wrangler secret put` 注入：
-# DATABASE_URL, JWT_SECRET, ADMIN_PASSWORD, SUPER_ADMIN_PASSWORD,
-# SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_BUCKET
+# 以下敏感值通过 GitHub Actions secrets 注入：
+# DATABASE_URL, SUPABASE_SERVICE_KEY, JWT_SECRET, ADMIN_PASSWORD,
+# SUPER_ADMIN_PASSWORD, SUPABASE_BUCKET
