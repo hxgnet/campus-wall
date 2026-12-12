@@ -79,6 +79,7 @@ export default function CreatePost() {
   const { user } = useAuth();
   const [content, setContent] = useState('');
   const [anonymous, setAnonymous] = useState(false);
+  const [displayMode, setDisplayMode] = useState('standard');
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState([]);
   const [media, setMedia] = useState([]);
@@ -227,6 +228,7 @@ export default function CreatePost() {
       fd.append('content', content);
       fd.append('anonymous', anonymous ? 'true' : 'false');
       fd.append('tags', JSON.stringify(tags));
+      fd.append('displayMode', displayMode);
       media.filter((m) => m.file).forEach((m) => fd.append('media', m.file));
       const preUploaded = media.filter((m) => m.serverOnly).map((m) => (
         m.type === 'live' ? { type: 'live', url: m.url, video: m.video } : { type: m.type, url: m.url }
@@ -303,6 +305,14 @@ export default function CreatePost() {
                 ))}
               </div>
             )}
+          </div>
+
+          <div className="form-group compose-section">
+            <label className="form-label">帖子图片展示</label>
+            <div className="post-display-mode-picker" role="group" aria-label="帖子图片展示方式">
+              <button type="button" className={displayMode === 'standard' ? 'active' : ''} onClick={() => setDisplayMode('standard')}><span className="mode-preview mode-preview-large"><i/><i/><i/></span><strong>常规展示</strong><small>图片按内容正常展开</small></button>
+              <button type="button" className={displayMode === 'thumbnail' ? 'active' : ''} onClick={() => setDisplayMode('thumbnail')}><span className="mode-preview mode-preview-grid"><i/><i/><i/><i/></span><strong>小红书式缩略图</strong><small>信息流紧凑排列，点开看大图</small></button>
+            </div>
           </div>
 
           <div className="form-group compose-section">
