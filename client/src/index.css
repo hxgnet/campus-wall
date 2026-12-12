@@ -578,3 +578,61 @@ body.reduce-motion .feed-list .post-card,body.reduce-motion .chat-bubble,body.re
   }
   .bottom-nav-primary.active { background: transparent; }
 }
+
+
+/* 手机端：顶部工具栏 + 覆盖式侧边抽屉，抽屉不参与主内容布局 */
+.mobile-menu-button{display:none}
+.mobile-drawer-layer{display:none}
+@media(max-width:900px){
+  .site-header{
+    z-index:120;
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:flex-start;
+    gap:12px;
+    height:64px;
+    padding:0 14px;
+    background:var(--ios-glass,var(--paper));
+    border:0;
+    border-bottom:1px solid var(--line);
+    box-shadow:0 2px 14px rgba(0,0,0,.06);
+  }
+  .mobile-menu-button{
+    display:flex;flex:0 0 40px;width:40px;height:40px;
+    flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    border:0;border-radius:12px;background:var(--primary-light);color:var(--primary);
+    cursor:pointer;
+  }
+  .mobile-menu-button span{display:block;width:18px;height:2px;border-radius:2px;background:currentColor}
+  .site-header>.site-brand{flex:1;min-width:0;padding:0;gap:8px}
+  .site-header .site-brand-mark{width:36px;height:36px;border-radius:11px}
+  .site-header .site-brand-mark svg{width:29px;height:29px}
+  .site-header .site-brand-copy strong{font-size:16px}
+  .site-header .site-brand-copy small{font-size:9px}
+  .site-header>.site-nav,.site-header>.site-sidebar-footer{display:none!important}
+  .site-header .site-search-shortcut{flex:0 0 36px}
+  .mobile-drawer-layer{
+    display:block;position:fixed;z-index:119;inset:64px 0 0;
+    background:rgba(0,0,0,.38);backdrop-filter:blur(2px);
+    -webkit-backdrop-filter:blur(2px);
+    animation:drawerBackdropIn .18s ease both;
+  }
+  .mobile-drawer{
+    position:absolute;inset:0 auto 0 0;width:min(310px,84vw);max-width:calc(100vw - 48px);
+    display:flex;flex-direction:column;padding:18px 15px 16px;
+    background:var(--paper);border-right:1px solid var(--line);
+    box-shadow:16px 0 42px rgba(0,0,0,.2);
+    animation:drawerSlideIn .24s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .mobile-drawer-head{display:flex;align-items:center;gap:11px;padding:2px 5px 22px;border-bottom:1px solid var(--line);margin-bottom:15px}
+  .mobile-drawer-head .site-brand-copy{flex:1}
+  .mobile-drawer-close{width:34px;height:34px;border:0;border-radius:50%;background:var(--canvas);color:var(--muted);font-size:25px;line-height:1}
+  .mobile-drawer .site-nav{display:grid;gap:5px;overflow:auto;overscroll-behavior:contain}
+  .mobile-drawer .site-nav-link{min-height:49px}
+  .mobile-drawer .site-sidebar-footer{display:block!important;margin-top:auto;padding-top:13px}
+  .app-main{margin:0!important;width:100%;max-width:100%;padding-top:78px!important}
+}
+@keyframes drawerSlideIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@keyframes drawerBackdropIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.mobile-drawer,.mobile-drawer-layer{animation:none!important}}
