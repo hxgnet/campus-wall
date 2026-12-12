@@ -1033,3 +1033,72 @@ body.dark .chat-bubble.mine{
   background:var(--primary-light)!important;
   color:var(--primary)!important;
 }
+
+
+/* 修复个人资料弹窗在 Android WebView 中表单脱离卡片的问题 */
+.profile-edit-overlay{
+  display:flex!important;
+  position:fixed!important;
+  inset:0!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+  padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))!important;
+}
+.profile-edit-overlay .profile-edit-card{
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  flex:0 1 auto!important;
+  width:min(560px,100%)!important;
+  height:min(820px,calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px))!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  background:var(--paper)!important;
+  isolation:isolate;
+}
+.profile-edit-card>.profile-edit-title,
+.profile-edit-card>.profile-edit-actions{flex:0 0 auto!important}
+.profile-edit-card>.profile-edit-body{
+  display:block!important;
+  position:relative!important;
+  flex:1 1 0!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.profile-edit-body>.profile-fields{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-content:start!important;
+  align-items:start!important;
+  gap:12px!important;
+}
+.profile-edit-body .profile-field{
+  display:flex!important;
+  flex-direction:column!important;
+  align-self:start!important;
+  min-width:0!important;
+  height:auto!important;
+  box-sizing:border-box!important;
+}
+.profile-edit-body .profile-field .form-input{flex:0 0 auto!important}
+@media(max-width:700px){
+  .profile-edit-overlay{padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))!important}
+  .profile-edit-overlay .profile-edit-card{
+    width:100%!important;
+    height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px)!important;
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px)!important;
+    border-radius:20px!important;
+    padding:14px!important;
+  }
+}
+@media(max-width:420px){
+  .profile-edit-body>.profile-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .profile-edit-body .profile-field{padding:10px!important}
+}
