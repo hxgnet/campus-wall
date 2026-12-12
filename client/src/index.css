@@ -1469,3 +1469,28 @@ html{scroll-behavior:auto}
 }
 .nav-drawer-scrim{position:absolute!important;inset:0!important;z-index:0!important}
 .nav-drawer{position:absolute!important;z-index:1!important}
+
+/* 导航固定显示与层级统一：弹窗 > 左侧导航 > 底部导航 */
+.bottom-nav{
+  z-index:50!important;
+}
+.nav-drawer-layer{
+  position:fixed!important;
+  inset:0!important;
+  z-index:1300!important;
+  isolation:isolate!important;
+}
+.nav-drawer-scrim{z-index:0!important}
+.nav-drawer{
+  z-index:1!important;
+  animation:none!important;
+  transition:none!important;
+}
+/* 弹窗必须始终高于两套导航，底部导航不得覆盖弹窗交互 */
+.modal-overlay,.app-dialog-overlay{z-index:1500!important}
+.image-modal{z-index:2000!important}
+.toast{z-index:3000!important}
+@media(max-width:700px){
+  .bottom-nav{z-index:50!important}
+  .nav-drawer-layer{z-index:1300!important}
+}
