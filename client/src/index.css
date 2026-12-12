@@ -1422,81 +1422,16 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
   .feed-grid-mode>.post-card .post-content{font-size:12px!important}
 }
 
-/* 底部导航智能收起：滚动浏览/输入编辑时让出屏幕操作空间 */
-.bottom-nav{transition:transform .22s ease,opacity .22s ease,width .22s ease,padding .22s ease!important}
-.bottom-nav-collapse-toggle{
-  position:absolute!important;
-  right:5px!important;
-  top:-22px!important;
-  width:30px!important;
-  height:20px!important;
-  display:grid!important;
-  place-items:center!important;
-  border:1px solid var(--line)!important;
-  border-radius:9px 9px 0 0!important;
-  background:color-mix(in srgb,var(--paper) 88%,transparent)!important;
-  color:var(--muted)!important;
-  font-size:13px!important;
-  line-height:1!important;
-  padding:0!important;
-  box-shadow:0 -3px 12px rgba(25,42,74,.06)!important;
-}
-.bottom-nav-collapsed{
-  width:42px!important;
-  min-width:42px!important;
-  max-width:42px!important;
-  padding:3px!important;
-  opacity:.78!important;
-  transform:translateX(-50%) translateY(2px)!important;
-  border-radius:14px!important;
-}
-.bottom-nav-collapsed .bottom-nav-inner{display:none!important}
-.bottom-nav-collapsed .bottom-nav-collapse-toggle{
-  position:relative!important;
-  inset:auto!important;
-  width:34px!important;
-  height:25px!important;
-  border:0!important;
-  border-radius:10px!important;
-  background:var(--paper)!important;
-  box-shadow:none!important;
-  font-size:18px!important;
-}
 
-/* 最终覆盖层：确保智能收起规则优先于旧版导航尺寸规则 */
+/* 统一导航层级：侧边栏及遮罩始终高于底部导航 */
+.bottom-nav{z-index:120!important}
+.nav-drawer-layer{z-index:100000!important}
+.nav-drawer-scrim{z-index:0!important}
+.nav-drawer{z-index:1!important}
 @media(max-width:700px){
-  .bottom-nav.bottom-nav-collapsed{
-    left:50%!important;right:auto!important;
-    width:44px!important;min-width:44px!important;max-width:44px!important;
-    padding:3px!important;
-    opacity:.88!important;
-    transform:translateX(-50%)!important;
-    border-radius:14px!important;
-  }
-  .bottom-nav.bottom-nav-collapsed .bottom-nav-inner{display:none!important}
-  .bottom-nav.bottom-nav-collapsed .bottom-nav-collapse-toggle{
-    display:grid!important;position:static!important;
-    width:36px!important;height:28px!important;
-    margin:0 auto!important;padding:0!important;
-    border:0!important;border-radius:10px!important;
-    background:var(--paper)!important;color:var(--ink)!important;
-    box-shadow:none!important;font-size:19px!important;
-  }
-  .bottom-nav:not(.bottom-nav-collapsed) .bottom-nav-collapse-toggle{
-    position:absolute!important;right:5px!important;top:-19px!important;
-    width:27px!important;height:18px!important;
-    display:grid!important;place-items:center!important;
-    border:1px solid var(--line)!important;border-radius:8px 8px 0 0!important;
-    background:var(--paper)!important;color:var(--muted)!important;
-    padding:0!important;font-size:12px!important;
-  }
-}
-
-/* 网页与 Android WebView 共用同一套底部导航尺寸，不按 50vw 缩放 */
-@media(max-width:700px){
-  .bottom-nav:not(.bottom-nav-collapsed){
+  .bottom-nav{
     display:block!important;position:fixed!important;
-    z-index:99999!important;left:50%!important;right:auto!important;
+    z-index:120!important;left:50%!important;right:auto!important;
     bottom:calc(8px + env(safe-area-inset-bottom))!important;
     transform:translateX(-50%)!important;
     width:min(520px,calc(100vw - 32px))!important;
@@ -1505,44 +1440,20 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
     border-radius:18px!important;visibility:visible!important;
     opacity:1!important;pointer-events:auto!important;
   }
-  .bottom-nav:not(.bottom-nav-collapsed) .bottom-nav-inner{
-    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-    width:100%!important;gap:4px!important;margin:0 auto!important;
-  }
-  .bottom-nav:not(.bottom-nav-collapsed) .bottom-nav-item{
-    display:flex!important;min-width:0!important;width:100%!important;
-    height:48px!important;min-height:48px!important;padding:3px 0!important;
-    align-items:center!important;justify-content:center!important;
-    border-radius:13px!important;
-  }
-  .bottom-nav:not(.bottom-nav-collapsed) .bottom-nav-label{display:none!important}
-  .bottom-nav:not(.bottom-nav-collapsed) .bottom-nav-icon{
-    display:grid!important;place-items:center!important;
-    width:25px!important;height:25px!important;flex:0 0 25px!important;
-    font-size:20px!important;
-  }
-  .bottom-nav.bottom-nav-collapsed{
-    display:block!important;position:fixed!important;
-    z-index:99999!important;left:50%!important;right:auto!important;
-    bottom:calc(8px + env(safe-area-inset-bottom))!important;
-    width:44px!important;min-width:44px!important;max-width:44px!important;
-    padding:3px!important;transform:translateX(-50%)!important;
-    border-radius:14px!important;opacity:.9!important;
-  }
-  .bottom-nav.bottom-nav-collapsed .bottom-nav-inner{display:none!important}
-  .bottom-nav.bottom-nav-collapsed .bottom-nav-collapse-toggle{
-    display:grid!important;position:static!important;
-    width:36px!important;height:28px!important;margin:0 auto!important;
-    padding:0!important;border:0!important;border-radius:10px!important;
-    background:var(--paper)!important;color:var(--ink)!important;
-    box-shadow:none!important;font-size:19px!important;
-  }
-  .bottom-nav:not(.bottom-nav-collapsed) .bottom-nav-collapse-toggle{
-    position:absolute!important;right:5px!important;top:-19px!important;
-    width:27px!important;height:18px!important;display:grid!important;
-    place-items:center!important;border:1px solid var(--line)!important;
-    border-radius:8px 8px 0 0!important;background:var(--paper)!important;
-    color:var(--muted)!important;padding:0!important;font-size:12px!important;
-  }
+  .bottom-nav-inner{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;width:100%!important;gap:4px!important;margin:0 auto!important}
+  .bottom-nav-item{display:flex!important;min-width:0!important;width:100%!important;height:48px!important;min-height:48px!important;padding:3px 0!important;align-items:center!important;justify-content:center!important;border-radius:13px!important}
+  .bottom-nav-label{display:none!important}
+  .bottom-nav-icon{display:grid!important;place-items:center!important;width:25px!important;height:25px!important;flex:0 0 25px!important;font-size:20px!important}
   .app-main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
 }
+/* 低端 Android WebView 性能优化：减少持续重绘与大面积模糊 */
+@media(max-width:700px){
+  .bottom-nav,.topbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .nav-drawer-scrim{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .nav-drawer{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .page{animation:none!important}
+  .skeleton-line,.skeleton-media{animation:none!important;background:var(--line)!important}
+  .post-card{transition:none!important}
+}
+html{scroll-behavior:auto}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
