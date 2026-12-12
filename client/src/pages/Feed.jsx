@@ -75,6 +75,8 @@ export default function Feed() {
   const pinned = pinnedQuery.data || [];
   const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
   const activities = activitiesQuery.data?.posts || [];
+  // 活动轮播只展示确实带图片的活动，避免出现空白图层的活动卡片。
+  const activitiesWithImages = activities.filter((post) => !!getActivityImage(post));
   useEffect(() => {
     const track = categoryTrackRef.current;
     if (!track) return;
@@ -83,8 +85,8 @@ export default function Feed() {
     setCategoryIndicator({ x: active.offsetLeft, width: active.offsetWidth, visible: true });
   }, [category, categories]);
   // 第 0 张恢复鹏山校园墙品牌页，其余位置轮播活动。
-  const carouselCount = activities.length + 1;
-  const activeActivity = activityIndex > 0 ? activities[activityIndex - 1] : null;
+  const carouselCount = activitiesWithImages.length + 1;
+  const activeActivity = activityIndex > 0 ? activitiesWithImages[activityIndex - 1] : null;
   const activityImage = activeActivity ? getActivityImage(activeActivity) : null;
   const loading = feed.loading;
 
@@ -217,7 +219,7 @@ export default function Feed() {
             }
           }}
         >
-          {activeActivity && activityImage && <img className="activity-carousel-image" src={activityImage} alt="" />}
+          {activeActivity && activityImage && <img className="activity-carousel-image" src={activityImage} alt={`${activeActivity.title || '校园活动'}活动图片`} loading="eager" />}
           <div className="activity-carousel-shade" />
           {activeActivity ? (
             <div className="activity-carousel-content" key={activeActivity.id}>
@@ -237,7 +239,7 @@ export default function Feed() {
             </div>
           )}
           {carouselCount > 1 && (
-            <div className="activity-carousel-indicators" aria-label={activeActivity ? `活动 ${activityIndex}，共 ${activities.length} 个` : '鹏山校园墙首页'}>
+            <div className="activity-carousel-indicators" aria-label={activeActivity ? `活动 ${activityIndex}，共 ${activitiesWithImages.length} 个` : '鹏山校园墙首页'}>
               {Array.from({ length: carouselCount }, (_, index) => (
                 <i key={index} className={index === activityIndex ? 'active' : ''} />
               ))}
