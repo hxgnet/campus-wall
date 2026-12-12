@@ -96,10 +96,10 @@ export default function Withdraw() {
   };
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page withdraw-page">
+      <div className="container withdraw-container">
         <button className="back-btn" onClick={() => navigate('/wallet')}>← 钱包</button>
-        <h1 className="page-title">鹏币提现</h1>
+        <header className="section-page-heading"><span className="page-eyebrow">WALLET · WITHDRAWAL</span><h1 className="page-title">鹏币提现</h1><p>提交提现前请核对收款方式、金额和手续费。</p></header>
 
         <div className="withdraw-hero">
           <div className="wallet-label">可提现鹏币</div>

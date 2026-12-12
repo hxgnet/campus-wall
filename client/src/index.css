@@ -129,3 +129,12 @@
 .nearby-page .detail-card{border-radius:16px}
 .nearby-page .section-page-heading p{max-width:600px}
 @media(max-width:700px){.friends-page-heading{align-items:flex-start}.friends-page-heading .page-title{font-size:22px}.nearby-page .detail-card{padding:14px}}
+
+/* 帖子详情与提现表单 */
+.post-detail-container{width:100%;max-width:820px;margin-left:auto;margin-right:auto}
+.post-detail-card{border-radius:19px}
+.post-detail-page .comments-section{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:15px}
+.withdraw-container{width:100%;max-width:720px;margin-left:auto;margin-right:auto}
+.withdraw-page .withdraw-form{border-radius:18px;padding:21px}
+.withdraw-page .withdraw-hero{box-shadow:0 12px 32px rgba(20,35,60,.12)}
+@media(max-width:700px){.post-detail-page .comments-section{padding:13px}.withdraw-page .withdraw-form{padding:15px}}

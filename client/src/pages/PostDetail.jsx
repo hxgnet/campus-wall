@@ -223,10 +223,10 @@ export default function PostDetail() {
   const repliesOf = (cid) => comments.filter((c) => c.parent_id === cid);
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page post-detail-page">
+      <div className="container post-detail-container">
         <button className="back-btn" onClick={() => navigate(-1)}>← 返回</button>
-        <div className="detail-card">
+        <div className="detail-card post-detail-card">
           {post.category === '活动' && <MediaView media={post.media} images={post.images} stacked fullImage />}
 
           <div className="post-meta">
