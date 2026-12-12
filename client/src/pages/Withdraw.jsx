@@ -5,7 +5,7 @@ import { useAuth } from '../AuthContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 
-const RATE = 100;
+const RATE = 200;
 const STATUS = {
   pending: '待打款',
   paid: '已打款',
@@ -72,7 +72,7 @@ export default function Withdraw() {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 100 鹏币'); return; }
+    if (!Number.isInteger(amountNum) || amountNum < RATE) { alert('最低提现 200 鹏币'); return; }
     if (amountNum > coins) { alert('提现金额不能超过当前余额'); return; }
     if (!account.trim()) { alert('请填写收款微信号或手机号'); return; }
     if (!boundEmail) { alert('请先绑定提现邮箱'); return; }
@@ -104,7 +104,7 @@ export default function Withdraw() {
         <div className="withdraw-hero">
           <div className="wallet-label">可提现鹏币</div>
           <div className="wallet-amount">🪙 {coins}</div>
-          <div className="withdraw-rate">100 鹏币 = 1 元 · 手续费 1%（不足 1 分按 1 分计）· 最低提现 100 鹏币 · 仅支持微信收款</div>
+          <div className="withdraw-rate">200 鹏币 = 1 元 · 手续费 1%（不足 1 分按 1 分计）· 最低提现 200 鹏币 · 仅支持微信收款</div>
         </div>
 
         <form className="detail-card withdraw-form" onSubmit={submit}>
@@ -145,7 +145,7 @@ export default function Withdraw() {
               step={1}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="例如 1000（=10 元，扣费后到账）"
+              placeholder="例如 1000（=5 元，扣费后到账）"
             />
             <div className="withdraw-quick">
               {[200, 1000, 2000, 10000].map((v) => (
@@ -178,7 +178,7 @@ export default function Withdraw() {
           </label>
 
           <button className="btn btn-primary btn-block" type="submit" disabled={busy || coins < RATE}>
-            {busy ? '提交中...' : coins < RATE ? '余额不足 100 鹏币' : '提交提现申请'}
+            {busy ? '提交中...' : coins < RATE ? '余额不足 200 鹏币' : '提交提现申请'}
           </button>
           <p className="legal-notice">提交后立即扣除鹏币；审核拒绝将原路退回。预计 4 个工作日内打款。</p>
         </form>

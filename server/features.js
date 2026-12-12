@@ -631,13 +631,13 @@ module.exports.register = function register(ctx) {
   });
 
   // ---------- 鹏币提现（200 鹏币 = 1 元，人工打款） ----------
-  const WITHDRAW_RATE = 100;
+  const WITHDRAW_RATE = 200;
 
   router.post('/coins/withdraw', auth, async (req, res) => {
     const coins = Number(req.body.amount);
     const account = String(req.body.account || '').trim();
     const realName = String(req.body.realName || '').trim().slice(0, 20);
-    if (!Number.isInteger(coins) || coins < 100) return res.status(400).json({ error: '最低提现 100 鹏币' });
+    if (!Number.isInteger(coins) || coins < 200) return res.status(400).json({ error: '最低提现 200 鹏币' });
     
     if (coins > 1000000) return res.status(400).json({ error: '单笔最高提现 1000000 鹏币' });
     if (!/^[A-Za-z0-9_-]{4,40}$/.test(account) && !/^1\d{10}$/.test(account)) {
