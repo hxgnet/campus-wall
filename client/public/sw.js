@@ -1,4 +1,4 @@
-const VERSION = 'campus-wall-shell-v4';
+const VERSION = 'campus-wall-shell-v5';
 const SHELL = [ '/', '/index.html' ];
 const MEDIA_CACHE = 'campus-wall-media-v3';
 const MAX_MEDIA_ITEMS = 300;
@@ -8,11 +8,15 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys
-      .filter((key) => key.startsWith('campus-wall-') && key !== VERSION && key !== MEDIA_CACHE)
-      .map((key) => caches.delete(key))))
-    .then(() => self.clients.claim()));
+  // 每次新版本激活时清空 CacheStorage 中的全部旧缓存（包括媒体缓存），
+  // 再从当前网络版本重建页面壳；不触碰 localStorage / IndexedDB / Cookie。
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((key) => caches.delete(key)));
+    const shell = await caches.open(VERSION);
+    await shell.addAll(SHELL).catch(() => {});
+    await self.clients.claim();
+  })());
 });
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SET_CACHE_PREFS') { mediaCacheEnabled = event.data.media !== false; return; }
