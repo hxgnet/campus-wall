@@ -36,7 +36,8 @@ export default function Feed() {
   const [sort, setSort] = useState('new');
   const [feedMode, setFeedMode] = useState('all');
   // 首页帖子布局：双列卡片或单列完整卡片。
-  const [feedLayoutMode, setFeedLayoutMode] = useState('single');
+  const [feedLayoutMode, setFeedLayoutMode] = useState(() => { try { return localStorage.getItem('campus-wall:feed-layout') === 'grid' ? 'grid' : 'single'; } catch { return 'single'; } });
+  const changeFeedLayout = (mode) => { setFeedLayoutMode(mode); try { localStorage.setItem('campus-wall:feed-layout', mode); } catch {} };
   const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
   const [loadingMore, setLoadingMore] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState(() => new Set());
@@ -270,8 +271,8 @@ export default function Feed() {
 
         <div className="feed-layout-switch" role="group" aria-label="帖子排列方式">
           <span>帖子排列</span>
-          <button type="button" className={feedLayoutMode === 'grid' ? 'active' : ''} aria-pressed={feedLayoutMode === 'grid'} onClick={() => setFeedLayoutMode('grid')}>▦ 双列列表</button>
-          <button type="button" className={feedLayoutMode === 'single' ? 'active' : ''} aria-pressed={feedLayoutMode === 'single'} onClick={() => setFeedLayoutMode('single')}>☰ 单列展示</button>
+          <button type="button" className={feedLayoutMode === 'grid' ? 'active' : ''} aria-pressed={feedLayoutMode === 'grid'} onClick={() => changeFeedLayout('grid')}>▦ 双列列表</button>
+          <button type="button" className={feedLayoutMode === 'single' ? 'active' : ''} aria-pressed={feedLayoutMode === 'single'} onClick={() => changeFeedLayout('single')}>☰ 单列展示</button>
         </div>
         <div className={`feed-list ${feedLayoutMode === 'grid' ? 'feed-grid-mode' : 'feed-single-mode'}`}>
           {loading && posts.length === 0 ? <div className="loading">加载中...</div> :
