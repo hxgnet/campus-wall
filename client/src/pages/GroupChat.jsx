@@ -287,13 +287,13 @@ export default function GroupChat() {
     finally { setJoinBusy(false); }
   };
 
-  if (loading) return <div className="page"><div className="container"><div className="loading">加载中...</div></div></div>;
+  if (loading) return <div className="page group-chat-page"><div className="container group-chat-container"><div className="loading">加载中...</div></div></div>;
 
   if (group && !isMember) {
     const pendingJoin = joinStatus === 'pending';
     return (
-      <div className="page">
-        <div className="container">
+      <div className="page group-chat-page">
+        <div className="container group-chat-container">
           <div className="chat-top-links">
             <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
           </div>
@@ -329,8 +329,8 @@ export default function GroupChat() {
   }
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page group-chat-page">
+      <div className="container group-chat-container">
         <div className="chat-top-links">
           <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
           {coins != null && <span className="coin-badge">🪙 {coins} 鹏币</span>}
@@ -362,7 +362,7 @@ export default function GroupChat() {
           <div className="group-members-hint">成员：{members.slice(0, 8).map((m) => m.nickname || m.uid).join('、')}{members.length > 8 ? ' 等' : ''}</div>
         )}
 
-        <div className="chat-box">
+        <div className="chat-box" role="log" aria-live="polite" aria-label="群聊消息记录">
           {messages.length === 0 ? <div className="search-hint">还没有消息，快来聊第一句吧～</div> : messages.map((m) => {
             const mine = m.from_uid === user.uid;
             return (
@@ -434,6 +434,7 @@ export default function GroupChat() {
           <div ref={bottomRef} />
         </div>
 
+        <div className="chat-composer-area">
         {pending.length > 0 && (
           <div className="composer-media">
             {pending.map((m, i) => (
@@ -473,6 +474,7 @@ export default function GroupChat() {
             {sending ? '发送中...' : uploading ? '上传中...' : '发送'}
           </button>
         </form>
+        </div>
         <p className="chat-legal">
           聊天请遵守社区公约，禁止骚扰、诈骗、侵权或泄露隐私 ·
           <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>用户协议</button>

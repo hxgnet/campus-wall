@@ -76,10 +76,10 @@ export default function Notifications() {
   if (!user) return null;
 
   return (
-    <div className="page">
-      <div className="container">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <h1 className="page-title" style={{ margin: 0 }}>通知</h1>
+    <div className="page notifications-page">
+      <div className="container notifications-container">
+        <div className="notifications-page-heading">
+          <div><span className="page-eyebrow">UPDATES · CAMPUS WALL</span><h1 className="page-title" style={{ margin: 0 }}>通知</h1><p>好友请求、私信和社区动态都在这里提醒你。</p></div>
           <button className="btn btn-secondary" onClick={() => navigate('/messages')}>💬 私信中心</button>
         </div>
 

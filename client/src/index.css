@@ -138,3 +138,16 @@
 .withdraw-page .withdraw-form{border-radius:18px;padding:21px}
 .withdraw-page .withdraw-hero{box-shadow:0 12px 32px rgba(20,35,60,.12)}
 @media(max-width:700px){.post-detail-page .comments-section{padding:13px}.withdraw-page .withdraw-form{padding:15px}}
+
+/* 群聊与通知中心 */
+.group-chat-container,.notifications-container{width:100%;max-width:860px;margin-left:auto;margin-right:auto}
+.group-chat-page .chat-header{position:sticky;top:0;z-index:5;background:var(--canvas);padding:12px 0;border-bottom:1px solid var(--line)}
+.group-chat-page .chat-box{min-height:42vh;max-height:none;flex:1;overscroll-behavior:contain}
+.group-chat-page .chat-composer-area{position:sticky;bottom:0;z-index:4;background:var(--canvas);padding:9px 0 max(8px,env(safe-area-inset-bottom))}
+.group-chat-page .chat-composer-area .chat-form{margin:0}
+.group-chat-page .group-join-card{max-width:600px;margin:24px auto}
+.notifications-page .notifications-page-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:3px 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.notifications-page-heading .page-title{font-size:clamp(23px,3vw,30px);margin-top:5px!important}
+.notifications-page-heading p{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
+.notifications-page .admin-post{border-radius:15px}
+@media(max-width:700px){.group-chat-page .chat-box{min-height:38vh;padding-bottom:12px}.notifications-page .notifications-page-heading{align-items:flex-start}.notifications-page-heading .btn{padding:8px 10px;min-height:38px}}
