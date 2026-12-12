@@ -370,51 +370,56 @@ export default function Profile() {
             {isMe && <input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} />}
           </label>
           {editing ? (
-            <Portal><div className="modal-overlay" onClick={() => setEditing(false)}><div className="modal-card" onClick={(e) => e.stopPropagation()}>
-              <div className="modal-title">编辑个人资料</div>
-              <div>
-              <input className="form-input" style={{ marginBottom: 8, textAlign: 'center' }} value={nickname} onChange={(e) => setNickname(e.target.value)} />
-              <input className="form-input" style={{ marginBottom: 8 }} placeholder="个性签名" value={bio} onChange={(e) => setBio(e.target.value)} />
-              <div className="profile-field" style={{ marginBottom: 12 }}>
-                <label>性别</label>
-                <select className="form-input" value={profileGender} onChange={(e) => setProfileGender(e.target.value)}>
-                  <option value="">请选择</option><option value="男">男</option><option value="女">女</option><option value="保密">保密</option>
-                </select>
-                <label>所属学部</label>
-                <select className="form-input" value={department} onChange={(e) => setDepartment(e.target.value)}>
-                  <option value="">请选择</option>
-                  <option value="primary">小学部</option>
-                  <option value="middle">初中部</option>
-                </select>
-                <label style={{ marginTop: 8 }}>入学年份</label>
-                <input className="form-input" type="number" placeholder="如 2023" value={grade} onChange={(e) => setGrade(e.target.value)} />
-                <label className="anon-toggle" style={{ marginTop: 6, fontSize: 12 }}>
-                  <input type="checkbox" checked={showFields.show_uid} onChange={(e) => setShowFields({ ...showFields, show_uid: e.target.checked })} />
-                  <span>在我的主页公开显示 ID</span>
-                </label>
-              </div>
-              <div className="profile-fields">
-                {PRIVATE_FIELDS.map((f) => (
-                  <div className="profile-field" key={f.key}>
-                    <label>{f.label}</label>
-                    <input className="form-input" placeholder="选填" value={extra[f.key]} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} />
-                    <label className="anon-toggle" style={{ marginTop: 4, fontSize: 12 }}>
-                      <input type="checkbox" checked={showFields[`show_${f.key}`]}
-                        onChange={(e) => setShowFields({ ...showFields, [`show_${f.key}`]: e.target.checked })} />
-                      <span>公开</span>
-                    </label>
+            <Portal>
+              <div className="modal-overlay profile-edit-overlay" onClick={() => setEditing(false)}>
+                <div className="modal-card profile-edit-card" role="dialog" aria-modal="true" aria-label="编辑个人资料" onClick={(e) => e.stopPropagation()}>
+                  <div className="modal-title profile-edit-title">编辑个人资料</div>
+                  <div className="profile-edit-body">
+                    <input className="form-input" style={{ marginBottom: 8, textAlign: 'center' }} value={nickname} onChange={(e) => setNickname(e.target.value)} />
+                    <input className="form-input" style={{ marginBottom: 8 }} placeholder="个性签名" value={bio} onChange={(e) => setBio(e.target.value)} />
+                    <div className="profile-field" style={{ marginBottom: 12 }}>
+                      <label>性别</label>
+                      <select className="form-input" value={profileGender} onChange={(e) => setProfileGender(e.target.value)}>
+                        <option value="">请选择</option><option value="男">男</option><option value="女">女</option><option value="保密">保密</option>
+                      </select>
+                      <label>所属学部</label>
+                      <select className="form-input" value={department} onChange={(e) => setDepartment(e.target.value)}>
+                        <option value="">请选择</option>
+                        <option value="primary">小学部</option>
+                        <option value="middle">初中部</option>
+                      </select>
+                      <label style={{ marginTop: 8 }}>入学年份</label>
+                      <input className="form-input" type="number" placeholder="如 2023" value={grade} onChange={(e) => setGrade(e.target.value)} />
+                      <label className="anon-toggle" style={{ marginTop: 6, fontSize: 12 }}>
+                        <input type="checkbox" checked={showFields.show_uid} onChange={(e) => setShowFields({ ...showFields, show_uid: e.target.checked })} />
+                        <span>在我的主页公开显示 ID</span>
+                      </label>
+                    </div>
+                    <div className="profile-fields">
+                      {PRIVATE_FIELDS.map((f) => (
+                        <div className="profile-field" key={f.key}>
+                          <label>{f.label}</label>
+                          <input className="form-input" placeholder="选填" value={extra[f.key]} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} />
+                          <label className="anon-toggle" style={{ marginTop: 4, fontSize: 12 }}>
+                            <input type="checkbox" checked={showFields[`show_${f.key}`]}
+                              onChange={(e) => setShowFields({ ...showFields, [`show_${f.key}`]: e.target.checked })} />
+                            <span>公开</span>
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="profile-privacy-extra">
+                      <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_liked_posts} onChange={(e) => setShowFields({ ...showFields, show_liked_posts: e.target.checked })} /><span>允许在主页展示我点赞过的帖子</span></label>
+                      <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} /><span>允许在主页展示我评论过的帖子</span></label>
+                    </div>
                   </div>
-                ))}
+                  <div className="profile-edit-actions">
+                    <button className="btn btn-primary" onClick={saveProfile}>保存</button>
+                    <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
+                  </div>
+                </div>
               </div>
-              <div className="profile-privacy-extra">
-                <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_liked_posts} onChange={(e) => setShowFields({ ...showFields, show_liked_posts: e.target.checked })} /><span>允许在主页展示我点赞过的帖子</span></label>
-                <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} /><span>允许在主页展示我评论过的帖子</span></label>
-              </div>
-              
-              <button className="btn btn-primary" style={{ marginRight: 8 }} onClick={saveProfile}>保存</button>
-              <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
-              </div>
-            </div></div></Portal>
+            </Portal>
           ) : (
             <div>
               <h2 style={{ margin: '8px 0 4px' }}>
