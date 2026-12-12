@@ -1285,3 +1285,11 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
   font-size:20px!important;
 }
 .app-main{padding-bottom:calc(105px + env(safe-area-inset-bottom))!important}
+
+
+/* 首页帖子图片布局切换：网页与 Android WebView 使用同一套显式控件 */
+.feed-layout-switch{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:10px 0 12px;padding:9px 11px;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:12px}
+.feed-layout-switch>span{font-weight:800;color:var(--ink);margin-right:3px}
+.feed-layout-switch>button{border:1px solid var(--line);background:var(--canvas);color:var(--ink);border-radius:999px;padding:7px 11px;font-size:11px;font-weight:750;cursor:pointer;white-space:nowrap}
+.feed-layout-switch>button.active{background:var(--primary-light);border-color:var(--primary);color:var(--primary-dark)}
+@media(max-width:480px){.feed-layout-switch{gap:5px;padding:8px}.feed-layout-switch>button{padding:7px 9px}}
