@@ -1295,6 +1295,56 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
 @media(max-width:480px){.feed-layout-switch{gap:5px;padding:8px}.feed-layout-switch>button{padding:7px 9px}}
 
 
+/* 全站信息流标签按钮统一尺寸：分类、排序、动态范围、布局切换 */
+.feed-mode-tabs .feed-mode-tab,
+.toolbar-scroll .sort-tab,
+.toolbar-scroll .cat-tab,
+.feed-layout-switch>button,
+.filter-chip,
+.tab-button{
+  box-sizing:border-box!important;
+  display:inline-flex!important;
+  flex:0 0 92px!important;
+  width:92px!important;
+  min-width:92px!important;
+  max-width:92px!important;
+  height:36px!important;
+  min-height:36px!important;
+  padding:0 7px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  line-height:1.15!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  border-radius:10px!important;
+}
+.feed-mode-tabs .feed-mode-tab,
+.toolbar-scroll .sort-tab,
+.toolbar-scroll .cat-tab,
+.feed-layout-switch>button{
+  font-size:12px!important;
+  font-weight:750!important;
+}
+@media(max-width:480px){
+  .feed-mode-tabs .feed-mode-tab,
+  .toolbar-scroll .sort-tab,
+  .toolbar-scroll .cat-tab,
+  .feed-layout-switch>button,
+  .filter-chip,
+  .tab-button{
+    flex-basis:84px!important;
+    width:84px!important;
+    min-width:84px!important;
+    max-width:84px!important;
+    height:34px!important;
+    min-height:34px!important;
+    padding:0 5px!important;
+    font-size:11px!important;
+  }
+}
+
 /* 首页帖子双列/单列布局：双列时封面在上、文字在下 */
 .feed-list.feed-grid-mode{
   display:grid!important;
