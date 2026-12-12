@@ -5,7 +5,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
 
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
-export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, onImageClick, onVideoClick }) {
+export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, verticalList = false, onImageClick, onVideoClick }) {
   const [previewIndex, setPreviewIndex] = useState(null);
   const [liveItem, setLiveItem] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -196,7 +196,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   return (
     <>
-      <div className={`media-grid ${small ? 'media-small' : ''} ${stackedImages ? 'media-stacked' : ''} ${fullImage ? 'media-full-image' : ''} ${compactGrid ? 'media-compact-grid' : ''}`}>
+      <div className={`media-grid ${small ? 'media-small' : ''} ${stackedImages ? 'media-stacked' : ''} ${fullImage ? 'media-full-image' : ''} ${compactGrid ? 'media-compact-grid' : ''} ${verticalList ? 'media-vertical-list' : ''}`}>
         {stickerItems.length > 0 && (
           <div className="media-stickers">
             {stickerItems.map((m, i) => (
