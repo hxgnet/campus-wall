@@ -127,9 +127,9 @@ export default function Settings() {
   };
 
   return (
-    <div className="page">
-      <div className="container">
-        <h1 className="page-title">⚙️ 设置</h1>
+    <div className="page settings-page">
+      <div className="container settings-container">
+        <header className="settings-page-heading"><span className="page-eyebrow">PREFERENCES · PRIVACY</span><h1 className="page-title">设置与隐私</h1><p>调整外观、设备存储和账号安全选项。</p></header>
         <div className="settings-hero">
           <div className="settings-hero-title">{user ? (user.nickname || '校园墙用户') : '鹏山校园墙'}</div>
           <div className="settings-hero-sub">{user ? '账号设置、隐私管理与设备存储' : '偏好设置与本地缓存管理'} · 设置仅保存在当前设备</div>

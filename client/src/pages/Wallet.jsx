@@ -372,8 +372,9 @@ export default function Wallet() {
   }
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page wallet-page">
+      <div className="container wallet-container">
+        <header className="wallet-page-heading"><div><span className="page-eyebrow">CAMPUS COINS · WALLET</span><h1>鹏币钱包</h1><p>查看余额、签到奖励、收付款和资金记录。</p></div></header>
         <div className="wallet-hero">
           <div className="wallet-label">我的鹏币</div>
           <div className="wallet-amount">🪙 {data.coins ?? 0}</div>
