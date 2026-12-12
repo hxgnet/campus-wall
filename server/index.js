@@ -877,7 +877,7 @@ app.post('/api/location/record', auth, async (req, res) => {
   }
   const locationAddress = await reverseGeocodeAddress(latitude, longitude);
   await db.prepare(`UPDATE users
-    SET latitude = ?, longitude = ?, address = ?,
+    SET latitude = ?, longitude = ?, address = COALESCE(NULLIF(?, ''), address),
         show_address = FALSE,
         location_history = COALESCE(location_history, '[]'::jsonb) ||
           jsonb_build_array(jsonb_build_object(
