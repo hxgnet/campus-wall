@@ -16,6 +16,7 @@ export default function BottomNav() {
   const { user } = useAuth();
   const location = useLocation();
   const [unread, setUnread] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     if (!user) { setUnread(0); return; }
     if (location.pathname === '/messages') { setUnread(0); return; }
@@ -26,7 +27,45 @@ export default function BottomNav() {
     window.addEventListener('notifications-read', clear);
     return () => window.removeEventListener('notifications-read', clear);
   }, []);
-  return <nav className="bottom-nav" aria-label="底部导航"><div className="bottom-nav-inner">
+  // 向下滚动时自动收起，向上滚动时恢复；输入框聚焦时收起，避免挡住编辑和操作。
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        const y = window.scrollY;
+        if (Math.abs(y - lastY) > 8) {
+          if (y > lastY + 8 && y > 100) setCollapsed(true);
+          else if (y < lastY - 8) setCollapsed(false);
+          lastY = y;
+        }
+        raf = 0;
+      });
+    };
+    const onFocusIn = (event) => {
+      const el = event.target;
+      if (el && (el.matches('input,textarea,select,[contenteditable="true"]'))) setCollapsed(true);
+    };
+    const onFocusOut = () => {
+      window.setTimeout(() => {
+        const el = document.activeElement;
+        if (!el || !el.matches('input,textarea,select,[contenteditable="true"]')) setCollapsed(false);
+      }, 120);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
+  }, []);
+  return <nav className={`bottom-nav${collapsed ? ' bottom-nav-collapsed' : ''}`} aria-label="底部导航">
+    <button type="button" className="bottom-nav-collapse-toggle" aria-label={collapsed ? '展开底部导航' : '收起底部导航'} onClick={() => setCollapsed(value => !value)}>{collapsed ? '⌃' : '⌄'}</button>
+    <div className="bottom-nav-inner">
     {ITEMS.map(item => {
       let to = item.to;
       if (to === '/create' && !user) to = '/login';
