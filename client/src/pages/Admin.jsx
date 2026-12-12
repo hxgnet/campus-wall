@@ -2045,8 +2045,8 @@ export default function Admin() {
             </div>
 
             <div className="admin-detail-section">
-              <h4>资料填写历史（含修改前内容）</h4>
-              {profileHistoryLoading ? <div className="loading">正在读取历史记录...</div> : userProfileHistory.length === 0 ? (
+              <h4>资料修改完整历史（修改前 / 修改后）</h4>
+              {profileHistoryLoading ? <div className="loading">正在读取全部历史记录...</div> : userProfileHistory.length === 0 ? (
                 <p className="muted">暂无历史记录</p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -2055,19 +2055,27 @@ export default function Admin() {
                     const after = record.new_values || {};
                     const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
                     return (
-                      <div key={record.id} style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 10 }}>
+                      <div key={record.id} style={{ padding: 10, border: '1px solid var(--border)', borderRadius: 10, minWidth: 0 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 12 }}>
                           <strong>{record.action === 'baseline' ? '首次记录 / 当前资料基线' : record.actor_type === 'super' ? '超管修改' : '用户修改'}</strong>
                           <span className="post-time">{record.created_at || '—'}</span>
                         </div>
-                        {record.reason && <div className="post-time">原因：{record.reason}</div>}
+                        {record.reason && <div className="post-time" style={{ marginTop: 4 }}>原因：{record.reason}</div>}
                         {keys.length === 0 ? <div className="muted" style={{ marginTop: 6 }}>已记录当时填写内容</div> : (
-                          <div style={{ marginTop: 7, display: 'grid', gap: 6 }}>
+                          <div style={{ marginTop: 8, display: 'grid', gap: 8 }}>
                             {keys.map((key) => (
-                              <div key={key} style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
-                                <strong>{PROFILE_HISTORY_LABELS[key] || key}</strong>
-                                <div style={{ color: 'var(--text-light)' }}>修改前：{before[key] == null || before[key] === '' ? '（空）' : String(before[key])}</div>
-                                <div>修改后：{after[key] == null || after[key] === '' ? '（空）' : String(after[key])}</div>
+                              <div key={key} style={{ minWidth: 0, fontSize: 12, overflowWrap: 'anywhere' }}>
+                                <strong style={{ display: 'block', marginBottom: 4 }}>{PROFILE_HISTORY_LABELS[key] || key}</strong>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 6, alignItems: 'stretch' }}>
+                                  <div style={{ minWidth: 0, padding: '7px 8px', borderRadius: 8, background: 'var(--surface, rgba(120,130,150,.10))', overflowWrap: 'anywhere' }}>
+                                    <span style={{ display: 'block', color: 'var(--text-light)', fontWeight: 600, marginBottom: 3 }}>修改前</span>
+                                    {before[key] == null || before[key] === '' ? '（空）' : String(before[key])}
+                                  </div>
+                                  <div style={{ minWidth: 0, padding: '7px 8px', borderRadius: 8, background: 'var(--surface, rgba(120,130,150,.10))', overflowWrap: 'anywhere' }}>
+                                    <span style={{ display: 'block', color: 'var(--text-light)', fontWeight: 600, marginBottom: 3 }}>修改后</span>
+                                    {after[key] == null || after[key] === '' ? '（空）' : String(after[key])}
+                                  </div>
+                                </div>
                               </div>
                             ))}
                           </div>
