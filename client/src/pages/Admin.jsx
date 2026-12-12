@@ -429,7 +429,7 @@ export default function Admin() {
       `注册时间：${u.created_at || '—'}`,
       `真实姓名：${u.real_name || '—'}`,
       `班级：${u.class_name || '—'}`,
-      `住址：${u.address || '—'}`,
+      `定位反查地址：${u.location_address || '暂无定位或反查失败'}`,
       `邮箱：${u.email || '—'}`,
       `微信：${u.wechat || '—'}`,
       `QQ：${u.qq || '—'}`,
@@ -438,7 +438,7 @@ export default function Admin() {
       `入学年份：${u.grade != null ? `${u.grade}级` : '—'}`,
       `身份标签：${u.tag === 'graduate' ? '毕业生' : u.tag === 'student' ? '在校生' : '—'}`,
       `经纬度：${u.latitude ?? '—'}, ${u.longitude ?? '—'}`,
-      `定位历史：${(u.location_history || []).map((p) => `${p.captured_at || '时间未知'} 纬度${p.latitude} 经度${p.longitude}`).join('；') || '暂无'}`,
+      `定位历史：${(u.location_history || []).map((p) => `${p.captured_at || '时间未知'} ${p.address || '地址未记录'} 纬度${p.latitude} 经度${p.longitude}`).join('；') || '暂无'}`,
       `帖子数：${d.posts.length}`,
     ].join('\n');
     copyText(text);
@@ -467,7 +467,6 @@ export default function Admin() {
         avatar: d.user.avatar || '',
         real_name: d.user.real_name || '',
         class_name: d.user.class_name || '',
-        address: d.user.address || '',
         email: d.user.email || '',
         wechat: d.user.wechat || '',
         qq: d.user.qq || '',
@@ -812,7 +811,6 @@ export default function Admin() {
         avatar: userEdit.avatar || '',
         real_name: userEdit.real_name,
         class_name: userEdit.class_name,
-        address: userEdit.address,
         email: userEdit.email,
         wechat: userEdit.wechat,
         qq: userEdit.qq,
@@ -863,7 +861,6 @@ export default function Admin() {
       nickname: app.nickname || '',
       real_name: app.real_name || '',
       class_name: app.class_name || '',
-      address: app.address || '',
       email: app.email || '',
       wechat: app.wechat || '',
       qq: app.qq || '',
@@ -1844,7 +1841,6 @@ export default function Admin() {
                   <div className="admin-detail-item"><span className="admin-detail-label">昵称</span><span>{detail.author.nickname || '—'}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">真实姓名</span><span>{detail.author.real_name || '—'}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">班级</span><span>{detail.author.class_name || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">住址</span><span>{detail.author.address || '—'}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">邮箱</span><span>{detail.author.email || '—'}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">微信</span><span>{detail.author.wechat || '—'}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">QQ</span><span>{detail.author.qq || '—'}</span></div>
@@ -1980,8 +1976,8 @@ export default function Admin() {
               <h4>详细地址与定位记录（仅超管可见）</h4>
               <div className="admin-detail-grid">
                 <div className="admin-detail-item admin-detail-wide">
-                  <span className="admin-detail-label">用户填写的详细住址</span>
-                  <span className="admin-detail-content">{userDetail.user.address || '用户未填写'}</span>
+                  <span className="admin-detail-label">系统根据经纬度反查的详细地址（仅超管可见）</span>
+                  <span className="admin-detail-content">{userDetail.user.location_address || '暂无定位地址，或地图反查暂不可用'}</span>
                 </div>
                 <div className="admin-detail-item">
                   <span className="admin-detail-label">最近一次定位经纬度</span>
@@ -1998,6 +1994,7 @@ export default function Admin() {
                       {userDetail.user.location_history.map((point,index)=>(
                         <div key={index} style={{padding:'9px 10px',borderRadius:10,background:'var(--canvas)',minWidth:0}}>
                           <div style={{fontSize:12,color:'var(--muted)'}}>第 {index+1} 次定位 · {point.captured_at || '时间未知'}</div>
+                          {point.address && <div className="admin-detail-content" style={{overflowWrap:'anywhere'}}>反查地址：{point.address}</div>}
                           <div className="admin-detail-content" style={{overflowWrap:'anywhere'}}>纬度：{point.latitude ?? '—'}　经度：{point.longitude ?? '—'}</div>
                           {point.latitude != null && point.longitude != null && <a className="btn btn-secondary" style={{display:'inline-flex',marginTop:6,padding:'4px 10px',fontSize:12}} href={`https://www.google.com/maps?q=${encodeURIComponent(point.latitude+','+point.longitude)}`} target="_blank" rel="noreferrer">查看地图位置</a>}
                         </div>
@@ -2063,7 +2060,6 @@ export default function Admin() {
               <div className="admin-detail-grid">
                 <div className="admin-detail-item"><span className="admin-detail-label">真实姓名</span><span>{userDetail.user.real_name || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">班级</span><span>{userDetail.user.class_name || '—'}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">住址</span><span>{userDetail.user.address || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">邮箱</span><span>{userDetail.user.email || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">提现绑定邮箱</span><span>{userDetail.user.bound_email || '未绑定'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">微信</span><span>{userDetail.user.wechat || '—'}</span></div>
@@ -2164,7 +2160,6 @@ export default function Admin() {
                   ['email', '邮箱'],
                   ['wechat', '微信'],
                   ['qq', 'QQ'],
-                  ['address', '住址'],
                   ['bio', '个性签名'],
                 ].map(([key, label]) => (
                   <div className="form-group" style={{ margin: '4px 0' }} key={key}>
@@ -2333,7 +2328,6 @@ export default function Admin() {
                   { k: 'nickname', l: '昵称' },
                   { k: 'real_name', l: '真实姓名' },
                   { k: 'class_name', l: '班级' },
-                  { k: 'address', l: '住址' },
                   { k: 'email', l: '邮箱' },
                   { k: 'wechat', l: '微信' },
                   { k: 'qq', l: 'QQ' },
