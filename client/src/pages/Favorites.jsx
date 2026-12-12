@@ -25,7 +25,7 @@ export default function Favorites() {
         {loading ? <div className="loading">加载中...</div> :
           posts.length === 0 ? (
             <div className="empty"><div className="empty-icon">⭐</div><div>还没有收藏的帖子</div></div>
-          ) : posts.map((p) => <PostCard key={p.id} post={p} />)
+          ) : posts.map((p) => <PostCard key={p.id} post={p} favorited onFavoriteChange={(id, isFavorited) => { if (!isFavorited) setPosts((current) => current.filter((item) => String(item.id) !== String(id))); }} />)
         }
       </div>
     </div>
