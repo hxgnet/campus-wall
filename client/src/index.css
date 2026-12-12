@@ -1422,3 +1422,44 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
   .feed-grid-mode>.post-card{padding:8px!important}
   .feed-grid-mode>.post-card .post-content{font-size:12px!important}
 }
+
+/* 底部导航智能收起：滚动浏览/输入编辑时让出屏幕操作空间 */
+.bottom-nav{transition:transform .22s ease,opacity .22s ease,width .22s ease,padding .22s ease!important}
+.bottom-nav-collapse-toggle{
+  position:absolute!important;
+  right:5px!important;
+  top:-22px!important;
+  width:30px!important;
+  height:20px!important;
+  display:grid!important;
+  place-items:center!important;
+  border:1px solid var(--line)!important;
+  border-radius:9px 9px 0 0!important;
+  background:color-mix(in srgb,var(--paper) 88%,transparent)!important;
+  color:var(--muted)!important;
+  font-size:13px!important;
+  line-height:1!important;
+  padding:0!important;
+  box-shadow:0 -3px 12px rgba(25,42,74,.06)!important;
+}
+.bottom-nav-collapsed{
+  width:42px!important;
+  min-width:42px!important;
+  max-width:42px!important;
+  padding:3px!important;
+  opacity:.78!important;
+  transform:translateX(-50%) translateY(2px)!important;
+  border-radius:14px!important;
+}
+.bottom-nav-collapsed .bottom-nav-inner{display:none!important}
+.bottom-nav-collapsed .bottom-nav-collapse-toggle{
+  position:relative!important;
+  inset:auto!important;
+  width:34px!important;
+  height:25px!important;
+  border:0!important;
+  border-radius:10px!important;
+  background:var(--paper)!important;
+  box-shadow:none!important;
+  font-size:18px!important;
+}
