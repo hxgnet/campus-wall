@@ -150,8 +150,12 @@ export default function Feed() {
   }, []);
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page feed-page">
+      <div className="container feed-container">
+        <div className="feed-overview">
+          <div><span className="feed-eyebrow">PENGSHAN CAMPUS · COMMUNITY</span><h1>校园广场</h1><p>发现校园新鲜事，分享今天的精彩。</p></div>
+          <button type="button" className="btn btn-primary feed-create-button" onClick={() => navigate("/create")}>＋ 发布动态</button>
+        </div>
         {/* 搜索栏优先展示在页面最顶部 */}
         <div className="top-search-wrap">
           <div className="search-bar search-trigger" onClick={() => navigate('/search')}>

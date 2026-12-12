@@ -171,8 +171,8 @@ export default function Messages() {
   if (!user) return null;
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page direct-chat-page">
+      <div className="container direct-chat-container">
         <div className="chat-top-links">
           <button className="back-btn" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/messages'); }}>← 返回</button>
           <button className="btn-text" onClick={() => navigate('/messages')}>💬 私信中心</button>
@@ -190,7 +190,7 @@ export default function Messages() {
             {blocked ? '取消拉黑' : '拉黑'}
           </button>
         </div>
-        <div className="chat-box">
+        <div className="chat-box" role="log" aria-live="polite" aria-label="私信消息记录">
           {loading ? <div className="loading">加载中...</div> :
             messages.length === 0 ? <div className="search-hint">还没有消息，说点什么吧～</div> :
             messages.map((m) => (
@@ -226,6 +226,7 @@ export default function Messages() {
           <div ref={bottomRef} />
         </div>
 
+        <div className="chat-composer-area">
         {pending.length > 0 && (
           <div className="composer-media">
             {pending.map((m, i) => (
@@ -272,6 +273,7 @@ export default function Messages() {
             {sending ? '发送中...' : uploading ? '上传中...' : '发送'}
           </button>
         </form>
+        </div>
         <p className="chat-legal">
           聊天请遵守社区公约，禁止骚扰、诈骗、侵权或泄露隐私 ·
           <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>用户协议</button>

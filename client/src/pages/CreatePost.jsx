@@ -241,10 +241,11 @@ export default function CreatePost() {
   };
 
   return (
-    <div className="page">
-      <div className="container">
-        <h1 className="page-title">发布新帖</h1>
-        <form onSubmit={submit}>
+    <div className="page compose-page">
+      <div className="container compose-container">
+        <header className="compose-heading"><div><span className="compose-eyebrow">CREATE · CAMPUS WALL</span><h1 className="page-title">发布动态</h1><p>记录校园生活，和同学分享值得记住的瞬间。</p></div><span className="compose-count">{content.length}<small>/3000</small></span></header>
+        <form className="compose-form" onSubmit={submit}>
+          <div className="compose-panel">
           {quote && (
             <div className="quote-card">
               <div className="quote-head">
@@ -255,7 +256,7 @@ export default function CreatePost() {
             </div>
           )}
 
-          <div className="form-group" style={{ position: 'relative' }}>
+          <div className="form-group compose-section style={{ position: 'relative' }}>
             <label className="form-label">内容</label>
             <textarea
               ref={textareaRef}
@@ -289,7 +290,7 @@ export default function CreatePost() {
             )}
           </div>
 
-          <div className="form-group">
+          <div className="form-group compose-section>
             <label className="form-label">标签（最多5个，可选）</label>
             <div style={{ display: 'flex', gap: 6 }}>
               <input className="form-input" placeholder="输入标签后回车" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} />
@@ -304,7 +305,7 @@ export default function CreatePost() {
             )}
           </div>
 
-          <div className="form-group">
+          <div className="form-group compose-section>
             <label className="form-label">图片 / 视频（可选，数量不限）</label>
             <div className="image-preview">
               {media.map((m, i) => (
@@ -339,7 +340,7 @@ export default function CreatePost() {
             <p className="anon-hint">支持图片、视频与语音（单个文件最大 40MB）；「实况」为 1 张照片 + 约 3 秒短视频的伪实况。</p>
           </div>
 
-          <div className="form-group">
+          <div className="form-group compose-section>
             <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '4px 0' }}>发帖昵称将使用你当前的昵称「{user.nickname}」</p>
             <label className="anon-toggle">
               <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
@@ -348,13 +349,16 @@ export default function CreatePost() {
             <p className="anon-hint">开启后其他同学只会看到「匿名同学」，看不到你的昵称、头像与主页入口。</p>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block" disabled={loading || uploading}>{loading ? '发布中...' : uploading ? '媒体上传中...' : '发布帖子'}</button>
-          <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>发布后审核通过即可显示</p>
-          <p className="legal-notice">
-            发布即表示你已阅读并同意
-            <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
-            ，请勿发布违法、侵权、骚扰或泄露他人隐私的内容。
-          </p>
+          </div>
+          <div className="compose-submit-panel">
+            <button type="submit" className="btn btn-primary btn-block" disabled={loading || uploading}>{loading ? '发布中...' : uploading ? '媒体上传中...' : '发布动态'}</button>
+            <p className="compose-review-hint">发布内容将按社区规则进入审核流程，通过后公开展示。</p>
+            <p className="legal-notice">
+              发布即表示你已阅读并同意
+              <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
+              ，请勿发布违法、侵权、骚扰或泄露他人隐私的内容。
+            </p>
+          </div>
         </form>
       </div>
       {showCamera && (

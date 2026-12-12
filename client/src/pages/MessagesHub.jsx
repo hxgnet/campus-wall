@@ -62,16 +62,16 @@ export default function MessagesHub() {
   };
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page messages-hub-page">
+      <div className="container messages-hub-container">
         <button className="back-btn" onClick={() => navigate('/notifications')}>← 通知</button>
         <div className="hub-head">
-          <h1 className="page-title" style={{ margin: 0 }}>💬 私信中心</h1>
+          <div className="hub-heading-copy"><span className="hub-eyebrow">MESSAGES · CAMPUS WALL</span><h1 className="page-title" style={{ margin: 0 }}>消息</h1><p>私信和群聊都在这里继续。</p></div>
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>＋ 创建群聊</button>
         </div>
 
-        <div className="hub-section">
-          <div className="hub-section-title">群聊（{groups.length}）</div>
+        <section className="hub-section hub-group-section">
+          <div className="hub-section-heading"><div><span className="hub-section-kicker">GROUPS</span><div className="hub-section-title">群聊</div></div><span className="hub-section-count">{groups.length}</span></div>
           <div className="hub-list">
             {groups.map((g) => (
               <button key={g.id} className="hub-item" onClick={() => navigate(`/groups/${g.id}`)}>
@@ -93,10 +93,10 @@ export default function MessagesHub() {
             ))}
             {groups.length === 0 && <div className="muted">暂无群聊</div>}
           </div>
-        </div>
+        </section>
 
-        <div className="hub-section">
-          <div className="hub-section-title">私信（{conversations.length}）</div>
+        <section className="hub-section hub-direct-section">
+          <div className="hub-section-heading"><div><span className="hub-section-kicker">DIRECT MESSAGES</span><div className="hub-section-title">私信</div></div><span className="hub-section-count">{conversations.length}</span></div>
           <div className="hub-list">
             {conversations.map((c) => (
               <button key={c.uid} className="hub-item" onClick={() => navigate(`/messages/${c.uid}`)}>
@@ -113,9 +113,9 @@ export default function MessagesHub() {
                 <span className="hub-time">{c.last_time || ''}</span>
               </button>
             ))}
-            {conversations.length === 0 && <div className="muted">暂无私信，去同学主页发起聊天吧</div>}
+            {conversations.length === 0 && <div className="muted hub-empty">暂无私信，去同学主页发起聊天吧</div>}
           </div>
-        </div>
+        </section>
       </div>
 
       {showCreate && (

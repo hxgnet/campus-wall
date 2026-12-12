@@ -360,9 +360,9 @@ export default function Profile() {
   );
 
   return (
-    <div className="page">
-      <div className="container">
-        <div className="profile-header">
+    <div className="page profile-page">
+      <div className="container profile-container">
+        <div className="profile-header profile-hero">
           <label style={{ cursor: isMe ? 'pointer' : 'default' }}>
             <div className="avatar">
               {profile.avatar ? <img src={profile.avatar} alt="" /> : profile.nickname[0]}
@@ -534,7 +534,6 @@ export default function Profile() {
               <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
               <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系</button>
               <button className="btn btn-secondary" onClick={() => navigate('/nearby')}>📍 附近的人</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/pages')}>📄 我的页面</button>
               <button className="btn btn-secondary" onClick={() => navigate('/favorites')}>⭐ 收藏</button>
               <button className="btn btn-secondary" onClick={() => navigate('/apply')}>📨 申请</button>
               <button className="btn btn-secondary" onClick={() => navigate('/settings')}>⚙️ 设置与隐私</button>
