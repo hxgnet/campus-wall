@@ -65,8 +65,9 @@ export default function Search() {
     && !postQuery.loading && !groupQuery.loading && results.length === 0;
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page search-page">
+      <div className="container search-container">
+        <header className="search-page-heading"><span className="page-eyebrow">EXPLORE · CAMPUS WALL</span><h1 className="page-title">搜索校园内容</h1><p>查找同学、群聊、帖子与热门动态。</p></header>
         <form className="search-bar" onSubmit={submit}>
           <input
             autoFocus

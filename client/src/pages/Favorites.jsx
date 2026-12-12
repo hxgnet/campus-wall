@@ -19,9 +19,9 @@ export default function Favorites() {
   if (!user) return null;
 
   return (
-    <div className="page">
-      <div className="container">
-        <h1 className="page-title">⭐ 我的收藏</h1>
+    <div className="page favorites-page">
+      <div className="container favorites-container">
+        <header className="section-page-heading"><span className="page-eyebrow">SAVED · CAMPUS WALL</span><h1 className="page-title">我的收藏</h1><p>保存的帖子会集中显示在这里。</p></header>
         {loading ? <div className="loading">加载中...</div> :
           posts.length === 0 ? (
             <div className="empty"><div className="empty-icon">⭐</div><div>还没有收藏的帖子</div></div>

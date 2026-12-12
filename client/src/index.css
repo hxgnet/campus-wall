@@ -151,3 +151,13 @@
 .notifications-page-heading p{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
 .notifications-page .admin-post{border-radius:15px}
 @media(max-width:700px){.group-chat-page .chat-box{min-height:38vh;padding-bottom:12px}.notifications-page .notifications-page-heading{align-items:flex-start}.notifications-page-heading .btn{padding:8px 10px;min-height:38px}}
+
+/* 搜索与收藏页面 */
+.search-container,.favorites-container{width:100%;max-width:860px;margin-left:auto;margin-right:auto}
+.search-page-heading{margin:3px 0 16px}
+.search-page-heading .page-title{font-size:clamp(23px,3vw,30px);letter-spacing:-.035em;margin:5px 0}
+.search-page-heading p{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
+.search-page .search-bar{margin-bottom:13px}
+.search-page .search-users-section,.search-page .search-groups-section,.search-page .hot-section{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.search-page .search-user-row{border-radius:12px}
+.favorites-page .feed-list{gap:13px}
