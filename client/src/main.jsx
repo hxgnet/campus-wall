@@ -9,8 +9,18 @@ import { getCachePreferences } from './queryCache.js';
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
+      const hadController = Boolean(navigator.serviceWorker.controller);
       const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
       await registration.update().catch(() => {});
+      if (hadController) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          try {
+            if (sessionStorage.getItem('__sw_updated_reload__') === '1') return;
+            sessionStorage.setItem('__sw_updated_reload__', '1');
+          } catch {}
+          window.location.reload();
+        }, { once: true });
+      }
       await navigator.serviceWorker.ready;
       navigator.serviceWorker.controller?.postMessage({
         type: 'SET_CACHE_PREFS',
