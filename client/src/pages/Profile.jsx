@@ -15,7 +15,6 @@ import { copyToClipboard } from '../clipboard.js';
 const PRIVATE_FIELDS = [
   { key: 'real_name', label: '真实姓名' },
   { key: 'class_name', label: '班级' },
-  { key: 'address', label: '住址' },
   { key: 'email', label: '邮箱' },
   { key: 'wechat', label: '微信' },
   { key: 'qq', label: 'QQ' },
@@ -42,7 +41,7 @@ export default function Profile() {
   const [friendStatus, setFriendStatus] = useState('none');
   const [blocked, setBlocked] = useState(false);
   const [extra, setExtra] = useState({
-    real_name: '', class_name: '', address: '', email: '', wechat: '', qq: '', phone: '',
+    real_name: '', class_name: '', email: '', wechat: '', qq: '', phone: '',
     kuaishou_id: '', douyin_id: '', bilibili_id: '', xiaohongshu_id: '', weibo_id: '',
   });
   const [showFields, setShowFields] = useState({
@@ -153,7 +152,6 @@ export default function Profile() {
       setExtra({
         real_name: me.real_name || '',
         class_name: me.class_name || '',
-        address: me.address || '',
         email: me.email || '',
         wechat: me.wechat || '',
         qq: me.qq || '',
@@ -228,12 +226,14 @@ export default function Profile() {
   const saveProfile = async () => {
     try {
       const payload = { nickname, bio, profile_gender: profileGender, ...extra, ...showFields };
+      delete payload.address;
+      payload.show_address = false;
       payload.department = department || null;
       if (grade.trim() !== '') payload.grade = Number(grade);
       else payload.grade = null;
       await api.updateProfile(payload);
       if (isMe) updateUser({ ...user, nickname, bio });
-      setProfile({ ...profile, nickname, bio, profile_gender: profileGender, ...extra, ...showFields, department: department || null, grade: grade.trim() !== '' ? Number(grade) : null, show_uid: showFields.show_uid });
+      setProfile({ ...profile, nickname, bio, profile_gender: profileGender, ...extra, ...showFields, address: undefined, show_address: false, department: department || null, grade: grade.trim() !== '' ? Number(grade) : null, show_uid: showFields.show_uid });
       if (department !== (profile.department || '')) {
         setGradeSetByAdmin(false);
         setProfile((p) => ({ ...p, tag: null, department: department || null, grade_set_by_admin: false }));
