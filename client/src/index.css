@@ -1494,3 +1494,69 @@ html{scroll-behavior:auto}
   .bottom-nav{z-index:50!important}
   .nav-drawer-layer{z-index:1300!important}
 }
+
+
+/* 个人资料编辑弹窗恢复旧版普通卡片布局；整体滚动并严格限制在视口内 */
+.profile-edit-overlay{
+  position:fixed!important;
+  inset:0!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:hidden!important;
+  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))!important;
+}
+.profile-edit-overlay .profile-edit-card{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:min(520px,100%)!important;
+  height:auto!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  padding:18px!important;
+  border-radius:18px!important;
+}
+.profile-edit-card>.profile-edit-title{
+  position:static!important;
+  margin:0 0 14px!important;
+  padding:0 0 10px!important;
+}
+.profile-edit-card>.profile-edit-body{
+  display:block!important;
+  position:static!important;
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  overflow:visible!important;
+  padding:0!important;
+}
+.profile-edit-body>.profile-fields{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+.profile-edit-card>.profile-edit-actions{
+  display:flex!important;
+  position:static!important;
+  padding-top:12px!important;
+  margin-top:14px!important;
+}
+@media(max-width:700px){
+  .profile-edit-overlay{
+    padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;
+  }
+  .profile-edit-overlay .profile-edit-card{
+    width:100%!important;
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)!important;
+    padding:14px!important;
+    border-radius:16px!important;
+  }
+  .profile-edit-body>.profile-fields{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:9px!important;
+  }
+}
