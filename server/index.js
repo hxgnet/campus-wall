@@ -152,10 +152,12 @@ function parseMedia(value) {
     return arr
       .filter((m) => m && m.url && /^(image|video|live|audio|file|sticker)$/.test(m.type || ''))
       .map((m) => {
-        if (m.type === 'live' && m.video) return { type: 'live', url: String(m.url), video: String(m.video) };
-        if (m.type === 'live') return { type: 'image', url: String(m.url) };
-        if (m.type === 'file') return { type: 'file', url: String(m.url), name: String(m.name || '文件') };
-        return { type: m.type, url: String(m.url) };
+        // 保留帖子展示模式；旧帖子或未知值默认常规展示。
+        const displayMode = m.displayMode === 'thumbnail' ? 'thumbnail' : 'standard';
+        if (m.type === 'live' && m.video) return { type: 'live', url: String(m.url), video: String(m.video), displayMode };
+        if (m.type === 'live') return { type: 'image', url: String(m.url), displayMode };
+        if (m.type === 'file') return { type: 'file', url: String(m.url), name: String(m.name || '文件'), displayMode };
+        return { type: m.type, url: String(m.url), displayMode };
       });
   } catch {
     return [];
