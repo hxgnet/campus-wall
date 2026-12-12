@@ -247,6 +247,7 @@ export const api = {
 
   // 表情包库（投稿 / 定价 / 保存 / 审核）
   getStickerMarket: () => request('/sticker-market'),
+  searchStickerMarket: (q) => request(`/sticker-market/search?q=${encodeURIComponent(q)}`),
   getMyStickerPacks: () => request('/sticker-market/mine'),
   getStickerPack: (id) => request(`/sticker-market/${id}`),
   createStickerPack: (name, price, items = [], stickerIds = []) =>
