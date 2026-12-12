@@ -224,25 +224,8 @@ export default function Wallet() {
     } catch (error) {
       if (error?.name === 'AbortError') return;
     }
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-      } else {
-        const input = document.createElement('textarea');
-        input.value = url;
-        input.style.position = 'fixed';
-        input.style.opacity = '0';
-        document.body.appendChild(input);
-        input.focus();
-        input.select();
-        const copied = document.execCommand('copy');
-        input.remove();
-        if (!copied) throw new Error('复制功能不可用');
-      }
-      alert('付款链接已复制，可以粘贴发送给对方。');
-    } catch {
-      await appPrompt('请复制下面的付款链接', url);
-    }
+    const copied = await copyToClipboard(url);
+    alert(copied ? '付款链接已复制，可以粘贴发送给对方。' : '复制失败，请检查应用的剪贴板权限后重试。');
   };
 
   const submitTransfer = async (e) => {
@@ -300,12 +283,8 @@ export default function Wallet() {
 
   const copyUid = async () => {
     if (!uid) return;
-    try {
-      await navigator.clipboard.writeText(uid);
-      alert('UID 已复制，赞赏时请粘贴到留言中');
-    } catch {
-      await appPrompt('请复制你的 UID，赞赏时填写到留言中', uid);
-    }
+    const copied = await copyToClipboard(uid);
+    alert(copied ? 'UID 已复制，赞赏时请粘贴到留言中' : '复制失败，请检查应用的剪贴板权限后重试。');
   };
 
   const submitPay = async (e) => {
