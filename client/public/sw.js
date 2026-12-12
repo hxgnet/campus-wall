@@ -1,4 +1,4 @@
-const VERSION = 'campus-wall-shell-v5';
+const VERSION = 'campus-wall-shell-v6';
 const SHELL = [ '/', '/index.html' ];
 const MEDIA_CACHE = 'campus-wall-media-v3';
 const MAX_MEDIA_ITEMS = 300;
@@ -8,11 +8,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
-  // 只清理旧版页面壳缓存，保留媒体缓存，避免部署后图片全部重新下载。
-  // 不触碰 localStorage / IndexedDB / Cookie。
+  // 每次正式版本升级时清除所有旧 Cache Storage（包括媒体缓存），让所有用户只更新一次。
+  // 不触碰 localStorage / IndexedDB / Cookie，保留登录态、设置和本地布局偏好。
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== MEDIA_CACHE && key !== VERSION).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)));
     const shell = await caches.open(VERSION);
     await shell.addAll(SHELL).catch(() => {});
     await self.clients.claim();
