@@ -5,10 +5,12 @@ import MediaView from './MediaView.jsx';
 import ForwardModal from './ForwardModal.jsx';
 import { appPrompt } from './AppDialog.jsx';
 
-function PostCard({ post, onLikeChange }) {
+function PostCard({ post, onLikeChange, favorited: favoriteProp, onFavoriteChange }) {
   const navigate = useNavigate();
   const [likes, setLikes] = useState(post.likes);
   const [liked, setLiked] = useState(false);
+  const [favorited, setFavorited] = useState(Boolean(favoriteProp ?? post.favorited));
+  const [favoriteBusy, setFavoriteBusy] = useState(false);
   const [forwarding, setForwarding] = useState(false);
   const [forwardAnchor, setForwardAnchor] = useState(null);
   const [signupBusy, setSignupBusy] = useState(false);
@@ -17,6 +19,7 @@ function PostCard({ post, onLikeChange }) {
   const isSuper = localStorage.getItem('admin_token') && sessionStorage.getItem('admin_role') === 'super';
 
   useEffect(() => { setLikes(post.likes); }, [post.likes]);
+  useEffect(() => { setFavorited(Boolean(favoriteProp ?? post.favorited)); }, [favoriteProp, post.favorited]);
 
   const handleLike = async (e) => {
     e.stopPropagation();
@@ -26,6 +29,20 @@ function PostCard({ post, onLikeChange }) {
       setLikes(r.likes);
       if (onLikeChange) onLikeChange(post.id, r.likes);
     } catch (err) { alert(err.message); }
+  };
+
+  const handleFavorite = async (e) => {
+    e.stopPropagation();
+    if (!localStorage.getItem('token')) { alert('请先登录后收藏'); navigate('/login'); return; }
+    if (favoriteBusy) return;
+    setFavoriteBusy(true);
+    try {
+      const result = await api.favoritePost(post.id);
+      const next = Boolean(result.favorited);
+      setFavorited(next);
+      onFavoriteChange?.(post.id, next);
+    } catch (err) { alert(err.message || '收藏失败，请稍后重试'); }
+    finally { setFavoriteBusy(false); }
   };
 
   const superDelete = async (e) => {
@@ -113,6 +130,7 @@ function PostCard({ post, onLikeChange }) {
         <button className={`post-action ${liked ? 'liked' : ''}`} onClick={handleLike}>
           <span>{liked ? '❤️' : '🤍'}</span><span>{likes}</span>
         </button>
+        <button type="button" className={`post-action ${favorited ? 'liked' : ''}`} onClick={handleFavorite} disabled={favoriteBusy} aria-label={favorited ? '取消收藏' : '收藏帖子'}><span>{favorited ? '⭐' : '☆'}</span><span>{favoriteBusy ? '处理中' : (favorited ? '已收藏' : '收藏')}</span></button>
         <span className="post-action"><span>💬</span><span>评论</span></span>
         <span className="post-action"><span>👁️</span><span>{post.views || 0}</span></span>
         <button className="post-action" onClick={shareLink}><span>🔗</span></button>
