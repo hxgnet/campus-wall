@@ -185,23 +185,6 @@ module.exports.register = function register(ctx) {
   });
 
   // 公开列表：仅已通过审核的包
-  router.get('/sticker-market', auth, async (req, res) => {')}%`;
-    const list = await db.prepare(
-      `SELECT p.id, p.name, p.price, p.cover_url, p.downloads, p.created_at,
-              u.uid, u.nickname,
-              (SELECT COUNT(*) FROM sticker_pack_items i WHERE i.pack_id = p.id) AS item_count,
-              (p.user_id = ?) AS owned,
-              EXISTS(SELECT 1 FROM sticker_purchases s WHERE s.pack_id = p.id AND s.user_id = ?) AS purchased
-       FROM sticker_packs p JOIN users u ON u.id = p.user_id
-       WHERE p.status = 'approved'
-         AND (p.name ILIKE ? ESCAPE '\\\\'
-           OR EXISTS (SELECT 1 FROM sticker_pack_items i WHERE i.pack_id = p.id AND i.name ILIKE ? ESCAPE '\\\\'))
-       ORDER BY p.downloads DESC, p.id DESC LIMIT 60`
-    ).all(req.user.dbId, req.user.dbId, like, like);
-    res.json(list);
-  });
-
-  // 公开列表：仅已通过审核的包
   router.get('/sticker-market', auth, async (req, res) => {
     const list = await db.prepare(
       `SELECT p.id, p.name, p.price, p.cover_url, p.downloads, p.created_at,
