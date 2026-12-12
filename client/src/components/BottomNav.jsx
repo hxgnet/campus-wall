@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
+import NavGlyph from './NavGlyph.jsx';
 
 const ITEMS = [
-  { to: '/', label: '首页', icon: '⌂', end: true },
-  { to: '/activities', label: '活动', icon: '▦' },
-  { to: '/create', label: '发帖', icon: '+', primary: true },
-  { to: '/messages', label: '消息', icon: '✉' },
-  { to: '/mine', label: '我的', icon: '○' },
+  { to: '/', label: '首页', icon: 'home', end: true },
+  { to: '/activities', label: '活动', icon: 'calendar' },
+  { to: '/create', label: '发帖', icon: 'plus', primary: true },
+  { to: '/messages', label: '消息', icon: 'message' },
+  { to: '/mine', label: '我的', icon: 'user' },
 ];
 
 export default function BottomNav() {
@@ -32,7 +33,7 @@ export default function BottomNav() {
       if (to === '/mine') to = user ? `/profile/${user.uid}` : '/login';
       return <NavLink key={item.label} to={to} end={item.end}
         className={({isActive}) => `bottom-nav-item${isActive ? ' active' : ''}${item.primary ? ' bottom-nav-primary' : ''}`}>
-        <span className="bottom-nav-icon">{item.icon}
+        <span className="bottom-nav-icon"><NavGlyph name={item.icon}/>
           {item.to === '/messages' && unread > 0 && <span className="bottom-nav-badge">{unread > 99 ? '99+' : unread}</span>}
         </span><span className="bottom-nav-label">{item.label}</span>
       </NavLink>;

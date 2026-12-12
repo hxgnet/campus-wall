@@ -1,16 +1,17 @@
 import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from './BrandMark.jsx';
+import NavGlyph from './NavGlyph.jsx';
 
 const NAV = [
-  { to: '/', label: '动态', icon: '⌂', end: true },
-  { to: '/activities', label: '校园活动', icon: '▦' },
-  { to: '/messages', label: '消息', icon: '✉' },
-  { to: '/friends', label: '好友', icon: '♧' },
-  { to: '/nearby', label: '附近的人', icon: '⌖' },
-  { to: '/wallet', label: '鹏币钱包', icon: '◇' },
-  { to: '/about', label: '校园介绍', icon: 'ⓘ' },
-  { to: '/settings', label: '设置', icon: '⚙' },
+  { to: '/', label: '动态', icon: 'home', end: true },
+  { to: '/activities', label: '校园活动', icon: 'calendar' },
+  { to: '/messages', label: '消息', icon: 'message' },
+  { to: '/friends', label: '好友', icon: 'users' },
+  { to: '/nearby', label: '附近的人', icon: 'location' },
+  { to: '/wallet', label: '鹏币钱包', icon: 'wallet' },
+  { to: '/about', label: '校园介绍', icon: 'info' },
+  { to: '/settings', label: '设置', icon: 'settings' },
 ];
 
 export default function Header() {
@@ -23,12 +24,12 @@ export default function Header() {
           <span className="site-brand-mark"><BrandMark /></span>
           <span className="site-brand-copy"><strong>鹏墙</strong><small>石狮市鹏山实验学校</small></span>
         </Link>
-        <Link to="/search" className="site-search-shortcut" aria-label="搜索">⌕</Link>
+        <Link to="/search" className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
       </div>
       <nav className="site-nav" aria-label="主导航">
         {NAV.map(item => <NavLink key={item.to} to={item.to} end={item.end}
           className={({isActive}) => `site-nav-link${isActive ? ' is-active' : ''}`}>
-          <span className="site-nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+          <span className="site-nav-icon" aria-hidden="true"><NavGlyph name={item.icon} /></span><span>{item.label}</span>
         </NavLink>)}
       </nav>
       <div className="site-sidebar-footer">
