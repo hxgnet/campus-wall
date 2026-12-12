@@ -34,10 +34,15 @@ export default function Search() {
     { enabled: !!query }
   );
   const productQuery = useCachedQuery(makeQueryKey('sticker-market-search', { q: query }), () => api.searchStickerMarket(query), { enabled: !!query });
+  const recommendedProductQuery = useCachedQuery('sticker-market:recommended-search', () => api.getStickerMarket());
   const hotQuery = useCachedQuery('posts:hot', () => api.getHotPosts());
   const results = postQuery.data?.posts || [];
   const groups = groupQuery.data || [];
   const products = productQuery.data || [];
+  const recommendedProductsAll = recommendedProductQuery.data || [];
+  const matchedProductIds = new Set(products.map((p) => String(p.id)));
+  const otherRecommendedProducts = recommendedProductsAll.filter((p) => !matchedProductIds.has(String(p.id)));
+  const relatedProducts = (otherRecommendedProducts.length ? otherRecommendedProducts : recommendedProductsAll).slice(0, 6);
   const hotPosts = hotQuery.data || [];
 
   useEffect(() => {
@@ -200,6 +205,24 @@ export default function Search() {
                     ))}
                   </div>
                 ) : <div className="empty">没有找到相关商品或表情包</div>}
+              </section>
+            )}
+
+            {tab === 'all' && relatedProducts.length > 0 && (
+              <section className="search-related-products" style={{ marginBottom: 18 }}>
+                <div className="search-header"><span>为你推荐 · 相关商品</span><span className="search-related-caption">热门表情包</span></div>
+                {recommendedProductQuery.loading ? <div className="loading">正在整理推荐商品...</div> : (
+                  <div className="search-product-grid">
+                    {relatedProducts.map((p) => (
+                      <button type="button" key={`related-${p.id}`} className="search-product-card" onClick={() => openProduct(p)}>
+                        <img src={p.cover_url || '/icon-192.png'} alt="" />
+                        <span className="search-product-name">{p.name}</span>
+                        <span className="search-product-meta">{p.item_count} 个表情 · {p.downloads || 0} 次保存</span>
+                        <strong>{p.owned ? '我的商品' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 鹏币' : '免费'}</strong>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </section>
             )}
 
