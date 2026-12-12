@@ -104,6 +104,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <Header />
+        <AppErrorBoundary>
         <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Feed />} />
@@ -131,6 +132,7 @@ export default function App() {
           <Route path="/admin" element={<Admin />} />
         </Routes>
         </Suspense>
+        </AppErrorBoundary>
         <BottomNav />
         {/* 旧邮箱用户：登录后强制设置新密码迁移到 Supabase Auth，覆盖全站 */}
         <ResetPasswordGate />
