@@ -1349,7 +1349,6 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
 .feed-list.feed-grid-mode{
   display:grid!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-auto-rows:1fr!important;
   align-items:stretch!important;
   gap:12px!important;
 }
