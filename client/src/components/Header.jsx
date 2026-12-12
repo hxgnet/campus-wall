@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from './BrandMark.jsx';
@@ -49,7 +50,7 @@ export default function Header() {
         <Link to="/search" className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
       </div>
     </header>
-    {drawerOpen && <div className="mobile-drawer-layer" role="presentation" onClick={closeDrawer}>
+    {drawerOpen && createPortal(<div className="mobile-drawer-layer" role="presentation" onClick={closeDrawer}>
       <aside className="mobile-drawer" role="dialog" aria-modal="true" aria-label="导航菜单" onClick={e => e.stopPropagation()}>
         <div className="mobile-drawer-head">
           <span className="site-brand-mark"><BrandMark /></span>
@@ -71,6 +72,6 @@ export default function Header() {
           </Link>
         </div>
       </aside>
-    </div>}
+    </div>, document.body)}
   </>;
 }
