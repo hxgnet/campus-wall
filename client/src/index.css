@@ -758,3 +758,48 @@ button:active:not(:disabled),.btn:active:not(:disabled),.button:active:not(:disa
 .media-full-image .media-image-link img,.media-full-image .media-stack .media-image-link img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;border-radius:14px}
 .media-full-image .media-stack{display:block;width:100%;height:auto;overflow:visible}
 .media-full-image .media-stack-count{top:10px;right:10px}
+
+
+/* 迷你悬浮下导航：严格限制为视口宽度的 50%，避免挤压页面内容 */
+@media(max-width:700px){
+  .bottom-nav{
+    display:block!important;
+    box-sizing:border-box!important;
+    width:50vw!important;
+    max-width:50vw!important;
+    min-width:0!important;
+    left:50%!important;
+    right:auto!important;
+    transform:translateX(-50%)!important;
+    bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    padding:5px 4px!important;
+    border:1px solid rgba(255,255,255,.48)!important;
+    border-radius:999px!important;
+    overflow:hidden!important;
+  }
+  .bottom-nav-inner{
+    width:100%!important;
+    max-width:none!important;
+    display:grid!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    gap:1px!important;
+  }
+  .bottom-nav-item{
+    min-width:0!important;
+    min-height:42px!important;
+    height:42px!important;
+    padding:2px 0!important;
+    gap:0!important;
+    border-radius:999px!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  .bottom-nav-icon{width:24px!important;height:24px!important;flex:0 0 24px!important}
+  .bottom-nav-icon svg{width:20px!important;height:20px!important}
+  .bottom-nav-label{display:none!important}
+  .bottom-nav-primary .bottom-nav-icon{width:24px!important;height:24px!important;margin:0!important}
+}
+@media(min-width:701px){
+  .bottom-nav{display:none!important}
+}
