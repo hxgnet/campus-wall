@@ -18,7 +18,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
   const stickerItems = items.filter((m) => m.type === 'sticker');
   const stackedImages = stacked && !small && !fullImage;
-  const canBrowse = stackedImages && imageItems.length > 1;
+  const canBrowse = stacked && !small && imageItems.length > 1;
 
   useEffect(() => {
     if (previewIndex !== null && previewIndex >= imageItems.length) setPreviewIndex(null);
@@ -145,7 +145,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
       const pts = [...pointers.current.values()];
       gesture.current = { mode: 'pinch', distance: distanceOf(pts[0], pts[1]), zoom: viewRef.current.zoom, pan: { ...viewRef.current.pan } };
     } else {
-      gesture.current = { mode: 'pan', x: e.clientX, y: e.clientY, pan: { ...viewRef.current.pan } };
+      gesture.current = { mode: 'pan', x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, pan: { ...viewRef.current.pan } };
     }
   };
   const handlePointerMove = (e) => {
@@ -167,14 +167,22 @@ export default function MediaView({ media, images, small = false, stacked = fals
     }
   };
   const handlePointerUp = (e) => {
+    const finished = gesture.current;
     pointers.current.delete(e.pointerId);
     const remaining = [...pointers.current.values()];
     if (remaining.length === 1) {
       const p = remaining[0];
-      gesture.current = { mode: 'pan', x: p.x, y: p.y, pan: { ...viewRef.current.pan } };
-    } else {
-      gesture.current = null;
+      gesture.current = { mode: 'pan', x: p.x, y: p.y, startX: p.x, startY: p.y, pan: { ...viewRef.current.pan } };
+      return;
     }
+    if (remaining.length === 0 && finished?.mode === 'pan' && viewRef.current.zoom <= 1.02 && canBrowse) {
+      const dx = e.clientX - finished.startX;
+      const dy = e.clientY - finished.startY;
+      if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        setPreviewIndex((current) => (current + (dx < 0 ? 1 : -1) + imageItems.length) % imageItems.length);
+      }
+    }
+    gesture.current = null;
   };
   const handleWheel = (e) => {
     e.preventDefault();

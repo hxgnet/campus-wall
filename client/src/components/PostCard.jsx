@@ -76,7 +76,6 @@ function PostCard({ post, onLikeChange, favorited: favoriteProp, onFavoriteChang
         media={post.media}
         images={post.images}
         stacked
-        fullImage
         onImageClick={() => navigate(`/post/${post.id}`)}
         onVideoClick={() => navigate(`/post/${post.id}`)}
       />

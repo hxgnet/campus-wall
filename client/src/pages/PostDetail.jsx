@@ -227,7 +227,7 @@ export default function PostDetail() {
       <div className="container post-detail-container">
         <button className="back-btn" onClick={() => navigate(-1)}>← 返回</button>
         <div className="detail-card post-detail-card">
-          {post.category === '活动' && <MediaView media={post.media} images={post.images} stacked fullImage />}
+          {post.category === '活动' && <MediaView media={post.media} images={post.images} stacked />}
 
           <div className="post-meta">
             <span className={`post-cat cat-${post.category}`}>{post.category}</span>
