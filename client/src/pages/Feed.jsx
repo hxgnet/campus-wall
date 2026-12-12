@@ -6,6 +6,29 @@ import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
 
+function getActivityImage(post) {
+  const parseList = (value) => {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+      try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; }
+      catch { return value.trim() ? [value.trim()] : []; }
+    }
+    return [];
+  };
+  const media = parseList(post?.media);
+  const images = parseList(post?.images);
+  const candidates = [
+    ...media.filter((item) => typeof item === 'string' || ['image', 'photo', 'live'].includes(item?.type)),
+    ...images,
+    post?.cover_image, post?.coverImage, post?.image,
+  ];
+  for (const item of candidates) {
+    const url = typeof item === 'string' ? item : (item?.url || item?.src);
+    if (typeof url === 'string' && url.trim()) return url.trim();
+  }
+  return null;
+}
+
 export default function Feed() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -62,13 +85,7 @@ export default function Feed() {
   // 第 0 张恢复鹏山校园墙品牌页，其余位置轮播活动。
   const carouselCount = activities.length + 1;
   const activeActivity = activityIndex > 0 ? activities[activityIndex - 1] : null;
-  const activityMedia = activeActivity?.media;
-  const mediaItem = Array.isArray(activityMedia)
-    ? activityMedia.find((m) => typeof m === 'string' || ((m?.type === 'image' || m?.type === 'photo' || !m?.type) && (m?.url || m?.src)))
-    : null;
-  const activityImage = activeActivity
-    ? (typeof mediaItem === 'string' ? mediaItem : (mediaItem?.url || mediaItem?.src || activeActivity.images?.[0] || null))
-    : null;
+  const activityImage = activeActivity ? getActivityImage(activeActivity) : null;
   const loading = feed.loading;
 
   useEffect(() => { setActivityIndex(0); }, [activities.length]);
