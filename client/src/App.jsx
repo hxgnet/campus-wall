@@ -102,7 +102,9 @@ export default function App() {
     <AppErrorBoundary>
     <ThemeProvider>
       <AuthProvider>
+        <div className="app-frame">
         <Header />
+        <main className="app-main">
         <AppErrorBoundary>
         <Suspense fallback={<PageFallback />}>
         <Routes>
@@ -130,7 +132,9 @@ export default function App() {
         </Routes>
         </Suspense>
         </AppErrorBoundary>
+        </main>
         <BottomNav />
+        </div>
         {/* 旧邮箱用户：登录后强制设置新密码迁移到 Supabase Auth，覆盖全站 */}
         <ResetPasswordGate />
         {/* 已登录但未绑定邮箱的老用户：强制弹出绑定遮罩，覆盖全站 */}
