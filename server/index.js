@@ -446,6 +446,7 @@ async function reverseGeocodeAddress(latitude, longitude) {
     url.searchParams.set('addressdetails', '1');
     const response = await fetch(url.toString(), {
       headers: { 'Accept': 'application/json', 'User-Agent': 'PengshanCampusWall/1.0 (location reverse geocoding)' },
+      signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) return '';
     const data = await response.json();
@@ -988,7 +989,8 @@ app.get('/api/users/:id', async (req, res) => {
       out.uid = user.uid;
       out.show_uid = !!user.show_uid;
     }
-    const contactFields = ['real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
+    const contactFields = ['real_name', 'class_name', 'email', 'wechat', 'qq', 'phone', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
+    // 地址由坐标反查且仅超管可见，任何公开资料展示开关都不能暴露地址。
     for (const f of contactFields) if (user[`show_${f}`] && user[f]) out[f] = user[f];
     if (viewer && viewer.uid !== user.uid) {
       try {
