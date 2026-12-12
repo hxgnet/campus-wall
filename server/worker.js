@@ -113,6 +113,52 @@ export default {
       const url = new URL(request.url);
       const method = request.method.toUpperCase();
 
+      // 只返回配置是否存在与依赖是否可用，不返回任何密钥、连接串或底层错误详情。
+      if (method === 'GET' && url.pathname === '/__diagnostics') {
+        const config = {
+          databaseUrlConfigured: !!env.DATABASE_URL,
+          supabaseUrlConfigured: !!env.SUPABASE_URL,
+          serviceKeyConfigured: !!env.SUPABASE_SERVICE_KEY,
+          jwtSecretConfigured: !!env.JWT_SECRET,
+        };
+        let databaseQueryOk = false;
+        let failure = null;
+        try {
+          const app = await getApp(env);
+          await app.db.runInRequestContext(() => app.db.prepare('SELECT 1 AS ok').get());
+          databaseQueryOk = true;
+        } catch (err) {
+          const message = String(err && err.message || '').toLowerCase();
+          if (!config.databaseUrlConfigured) failure = 'database_url_missing';
+          else if (/timeout|timed out|etimedout/.test(message)) failure = 'database_connection_timeout';
+          else if (/password authentication|authentication failed|28p01/.test(message)) failure = 'database_authentication_failed';
+          else failure = 'database_initialization_failed';
+        }
+        let supabaseAuthReachable = false;
+        if (config.supabaseUrlConfigured && config.serviceKeyConfigured) {
+          try {
+            const base = String(env.SUPABASE_URL).replace(/\\/+$/, '');
+            const probe = await fetch(base + '/auth/v1/settings', {
+              headers: { apikey: env.SUPABASE_SERVICE_KEY },
+              signal: AbortSignal.timeout(5000),
+            });
+            supabaseAuthReachable = probe.ok;
+          } catch { supabaseAuthReachable = false; }
+        }
+        const ok = databaseQueryOk && config.supabaseUrlConfigured && config.serviceKeyConfigured;
+        return new Response(JSON.stringify({
+          status: ok ? 'ok' : 'degraded',
+          worker: env.CF_PAGES ? 'campus-wall' : undefined,
+          ...config,
+          databaseQueryOk,
+          supabaseAuthReachable,
+          failure,
+        }), {
+          status: ok ? 200 : 503,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+        });
+      }
+
       // 二维码 PNG 下载：通过真实 HTTP attachment 响应交给 Android WebView 下载器，确保文件名和 .png 后缀不丢失。
       if (method === 'POST' && url.pathname === '/api/media/download-png') {
         let form;
