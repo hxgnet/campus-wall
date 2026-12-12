@@ -9,6 +9,7 @@ const TABS = [
   { key: 'posts', label: '帖子' },
   { key: 'users', label: '用户' },
   { key: 'groups', label: '群聊' },
+  { key: 'products', label: '商品/表情包' },
 ];
 
 export default function Search() {
@@ -18,6 +19,9 @@ export default function Search() {
   const [tab, setTab] = useState('all');
   const query = params.get('q') || '';
   const [users, setUsers] = useState([]);
+  const [productDetail, setProductDetail] = useState(null);
+  const [payPassword, setPayPassword] = useState('');
+  const [buyingProduct, setBuyingProduct] = useState(false);
   const searchParams = { q: query, page: 1, pageSize: 20, sort: 'new' };
   const postQuery = useCachedQuery(
     makeQueryKey('posts', searchParams),
@@ -29,9 +33,11 @@ export default function Search() {
     () => api.searchGroups(query),
     { enabled: !!query }
   );
+  const productQuery = useCachedQuery(makeQueryKey('sticker-market-search', { q: query }), () => api.searchStickerMarket(query), { enabled: !!query });
   const hotQuery = useCachedQuery('posts:hot', () => api.getHotPosts());
   const results = postQuery.data?.posts || [];
   const groups = groupQuery.data || [];
+  const products = productQuery.data || [];
   const hotPosts = hotQuery.data || [];
 
   useEffect(() => {
@@ -61,8 +67,31 @@ export default function Search() {
   const showUsers = tab === 'all' || tab === 'users';
   const showGroups = tab === 'all' || tab === 'groups';
   const showPosts = tab === 'all' || tab === 'posts';
-  const allEmpty = users.length === 0 && groups.length === 0
-    && !postQuery.loading && !groupQuery.loading && results.length === 0;
+  const showProducts = tab === 'all' || tab === 'products';
+
+  const openProduct = async (product) => {
+    try {
+      setProductDetail(await api.getStickerPack(product.id));
+      setPayPassword('');
+    } catch (error) { alert(error.message); }
+  };
+  const buyProduct = async () => {
+    if (!productDetail) return;
+    const pack = productDetail.pack;
+    const needPay = !pack.owned && !pack.purchased && Number(pack.price) > 0;
+    if (needPay && !/^\\d{6}$/.test(payPassword)) { alert('请输入 6 位数字支付密码'); return; }
+    setBuyingProduct(true);
+    try {
+      await api.downloadStickerPack(pack.id, needPay ? payPassword : '');
+      setProductDetail(await api.getStickerPack(pack.id));
+      setPayPassword('');
+      productQuery.reload();
+      alert('商品已保存到我的表情包');
+    } catch (error) { alert(error.message); }
+    finally { setBuyingProduct(false); }
+  };
+  const allEmpty = users.length === 0 && groups.length === 0 && products.length === 0
+    && !postQuery.loading && !groupQuery.loading && !productQuery.loading && results.length === 0;
 
   return (
     <div className="page search-page">
@@ -156,6 +185,24 @@ export default function Search() {
               </section>
             )}
 
+            {showProducts && (
+              <section className="search-products-section" style={{ marginBottom: 16 }}>
+                <div className="search-header"><span>相关商品 / 表情包 · {products.length} 件</span></div>
+                {productQuery.loading ? <div className="loading">搜索商品中...</div> : products.length ? (
+                  <div className="search-product-grid">
+                    {products.map((p) => (
+                      <button type="button" key={p.id} className="search-product-card" onClick={() => openProduct(p)}>
+                        <img src={p.cover_url} alt="" />
+                        <span className="search-product-name">{p.name}</span>
+                        <span className="search-product-meta">{p.item_count} 个表情 · {p.downloads || 0} 次保存</span>
+                        <strong>{p.owned ? '我的商品' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 鹏币' : '免费'}</strong>
+                      </button>
+                    ))}
+                  </div>
+                ) : <div className="empty">没有找到相关商品或表情包</div>}
+              </section>
+            )}
+
             {showPosts && (
               <section>
                 <div className="search-header"><span>相关帖子 · {results.length} 条</span></div>
@@ -176,6 +223,27 @@ export default function Search() {
           </>
         ) : (
           <div className="search-hint">输入关键词后按回车或点击搜索</div>
+        )}
+
+        {productDetail && (
+          <div className="modal-overlay" onClick={() => setProductDetail(null)}>
+            <div className="modal-card search-product-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-title">{productDetail.pack.name}</div>
+              <p className="muted">@{productDetail.pack.nickname || productDetail.pack.uid} · {productDetail.pack.item_count} 个表情 · 保存 {productDetail.pack.downloads || 0}</p>
+              {productDetail.unlocked ? (
+                <div className="sticker-grid search-product-stickers">
+                  {productDetail.items.map((item) => <img key={item.id} src={item.url} alt="" />)}
+                </div>
+              ) : <p>该表情包售价 <strong>{Number(productDetail.pack.price) > 0 ? productDetail.pack.price + ' 鹏币' : '免费'}</strong>，保存后可在聊天和发帖时使用。</p>}
+              {!productDetail.pack.owned && !productDetail.pack.purchased && Number(productDetail.pack.price) > 0 && (
+                <input className="form-input" type="password" inputMode="numeric" maxLength={6} placeholder="6 位数字支付密码" value={payPassword} onChange={(e) => setPayPassword(e.target.value.replace(/\\D/g,''))} />
+              )}
+              <div className="search-product-actions">
+                <button type="button" className="btn btn-secondary" onClick={() => setProductDetail(null)}>关闭</button>
+                {!productDetail.pack.owned && !productDetail.pack.purchased && <button type="button" className="btn btn-primary" disabled={buyingProduct} onClick={buyProduct}>{buyingProduct ? '处理中…' : Number(productDetail.pack.price) > 0 ? '购买并保存' : '免费保存'}</button>}
+              </div>
+            </div>
+          </div>
         )}
 
         <section className="hot-section">
