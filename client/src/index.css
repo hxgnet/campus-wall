@@ -1457,3 +1457,15 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
 }
 html{scroll-behavior:auto}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* 左侧主导航通过 Portal 挂到 body，脱离 Header/页面的层叠上下文 */
+.bottom-nav{z-index:100!important}
+.nav-drawer-layer{
+  position:fixed!important;
+  inset:0!important;
+  z-index:2147483000!important;
+  isolation:isolate!important;
+  pointer-events:auto!important;
+}
+.nav-drawer-scrim{position:absolute!important;inset:0!important;z-index:0!important}
+.nav-drawer{position:absolute!important;z-index:1!important}
