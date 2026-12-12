@@ -557,3 +557,57 @@ body.reduce-motion .feed-list .post-card,body.reduce-motion .chat-bubble,body.re
  .bottom-nav-primary .bottom-nav-label{color:inherit;font-weight:750}
  .bottom-nav-badge{position:absolute;top:-5px;right:-9px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border-radius:10px;background:#ed4b5c;color:#fff;font-size:9px;font-weight:800;border:2px solid var(--paper)}
 }
+
+
+/* 全站统一液态玻璃控件：去除浏览器原生按钮外观 */
+button,.btn,.button,[role="button"],.cat-tab,.post-action,.media-btn,.site-search-shortcut,.nav-drawer-close,.image-modal-nav,.image-modal-close,.media-save,.media-open-video{
+ -webkit-appearance:none;appearance:none;
+ font:inherit;
+}
+button:not([class*="native-"]):not(.image-modal-stage button),
+.btn,.button,[role="button"],.cat-tab,.post-action,.media-btn,.site-search-shortcut,.nav-drawer-close,.media-save,.media-open-video,
+input[type="submit"],input[type="button"]{
+ border:1px solid rgba(255,255,255,.24);
+ border-radius:14px;
+ background:linear-gradient(145deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.12) 38%,rgba(255,255,255,.035) 72%,rgba(255,255,255,.16) 100%),color-mix(in srgb,var(--paper) 76%,var(--primary) 24%);
+ color:var(--ink);
+ box-shadow:0 8px 22px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.62),inset 0 -1px 0 rgba(0,0,0,.08);
+ -webkit-backdrop-filter:blur(18px) saturate(190%);
+ backdrop-filter:blur(18px) saturate(190%);
+ text-shadow:0 1px 0 rgba(255,255,255,.12);
+ transition:transform .18s ease,box-shadow .18s ease,filter .18s ease,background .18s ease;
+}
+body.dark button:not([class*="native-"]),body.dark .btn,body.dark .button,body.dark [role="button"],body.dark .cat-tab,body.dark .post-action,body.dark .media-btn,body.dark .site-search-shortcut,body.dark .nav-drawer-close,body.dark .media-save,body.dark .media-open-video{
+ background:linear-gradient(145deg,rgba(255,255,255,.20),rgba(255,255,255,.075) 42%,rgba(255,255,255,.025) 72%,rgba(255,255,255,.10)),color-mix(in srgb,var(--paper) 82%,var(--primary) 18%);
+ border-color:rgba(255,255,255,.18);
+ box-shadow:0 9px 24px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.22);
+}
+button::before,.btn::before,.button::before,.cat-tab::before,.post-action::before,.media-btn::before{
+ pointer-events:none;
+}
+button:hover:not(:disabled),.btn:hover:not(:disabled),.button:hover:not(:disabled),.cat-tab:hover,.post-action:hover,.media-btn:hover{
+ filter:brightness(1.08);transform:translateY(-1px);
+ box-shadow:0 11px 27px rgba(0,0,0,.17),inset 0 1px 0 rgba(255,255,255,.72);
+}
+button:active:not(:disabled),.btn:active:not(:disabled),.button:active:not(:disabled),.cat-tab:active,.post-action:active,.media-btn:active{
+ transform:translateY(1px) scale(.97);filter:brightness(1.12);
+ box-shadow:0 3px 9px rgba(0,0,0,.18),inset 0 2px 6px rgba(0,0,0,.12);
+}
+.btn-primary,.button-primary,.btn-success,.btn-danger{
+ color:#fff!important;border-color:rgba(255,255,255,.38)!important;
+ background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.08) 42%,rgba(0,0,0,.08)),var(--primary)!important;
+ box-shadow:0 8px 25px color-mix(in srgb,var(--primary) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.56),inset 0 -2px 0 rgba(0,0,0,.12)!important;
+}
+button:focus-visible,.btn:focus-visible,.cat-tab:focus-visible,.post-action:focus-visible{outline:2px solid color-mix(in srgb,var(--primary) 65%,white);outline-offset:3px}
+.media-full-image{display:block;width:100%;margin:0 0 12px}
+.media-full-image .media-image-link{display:block;width:100%;max-width:100%;height:auto}
+.media-full-image .media-image-link img{display:block;width:100%;height:auto;max-width:100%;max-height:none;object-fit:contain;border-radius:14px;background:rgba(0,0,0,.04)}
+.media-full-image .media-stack{display:block;width:100%;height:auto}
+.media-full-image .media-stack .media-image-link{position:relative;inset:auto;width:100%;height:auto;max-width:100%;transform:none!important;pointer-events:auto;margin:0 0 8px}
+.media-full-image .media-stack .media-image-link img{width:100%;height:auto;max-height:none;object-fit:contain}
+.media-full-image .media-stack-count{top:10px;right:10px}
+@media(max-width:700px){
+ .media-full-image .media-image-link img{max-height:none}
+ .media-full-image .media-stack{height:auto}
+ .media-full-image .media-stack .media-image-link{height:auto}
+}
