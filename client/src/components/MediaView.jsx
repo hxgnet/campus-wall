@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Portal from './Portal.jsx';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
@@ -226,7 +227,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
         ))}
       </div>
       {currentImage && (
-        <div
+        <Portal><div
           className="image-modal"
           role="dialog"
           aria-modal="true"
@@ -245,25 +246,25 @@ export default function MediaView({ media, images, small = false, stacked = fals
           )}
           <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
           <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
-        </div>
+        </div></Portal>
       )}
       {videoPreview && (
-        <div className="video-modal" role="dialog" aria-modal="true" aria-label="视频播放" onClick={() => setVideoPreview(null)}>
+        <Portal><div className="video-modal" role="dialog" aria-modal="true" aria-label="视频播放" onClick={() => setVideoPreview(null)}>
           <video src={videoPreview.url} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} />
           <button type="button" className="image-modal-close" aria-label="关闭视频" onClick={(e) => { e.stopPropagation(); setVideoPreview(null); }}>×</button>
-        </div>
+        </div></Portal>
       )}
       {liveItem?.type === 'save-preview' && (
-        <div className="image-modal" role="dialog" aria-modal="true" onClick={() => setLiveItem(null)}>
+        <Portal><div className="image-modal" role="dialog" aria-modal="true" onClick={() => setLiveItem(null)}>
           <div className="image-modal-stage" onClick={(e) => e.stopPropagation()}>
             <img src={liveItem.url} alt="待保存图片" style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
             <p style={{ color: '#fff', textAlign: 'center', fontSize: 13 }}>长按图片，在系统菜单中选择“保存图片”</p>
           </div>
           <button type="button" className="image-modal-close" onClick={() => setLiveItem(null)}>×</button>
-        </div>
+        </div></Portal>
       )}
       {liveItem?.type === 'live' && (
-        <div
+        <Portal><div
           className="live-player"
           role="dialog"
           aria-modal="true"
@@ -279,7 +280,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
             onEnded={() => setLiveItem(null)}
           />
           <button type="button" className="live-player-close" aria-label="关闭实况" onClick={(e) => { e.stopPropagation(); setLiveItem(null); }}>×</button>
-        </div>
+        </div></Portal>
       )}
     </>
   );
