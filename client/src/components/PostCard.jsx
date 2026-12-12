@@ -6,7 +6,7 @@ import ForwardModal from './ForwardModal.jsx';
 import { appPrompt } from './AppDialog.jsx';
 import { copyToClipboard } from '../clipboard.js';
 
-function PostCard({ post, onLikeChange, favorited: favoriteProp, onFavoriteChange }) {
+function PostCard({ post, feedDisplayMode = 'saved', onLikeChange, favorited: favoriteProp, onFavoriteChange }) {
   const navigate = useNavigate();
   const [likes, setLikes] = useState(post.likes);
   const [liked, setLiked] = useState(false);
@@ -114,7 +114,7 @@ function PostCard({ post, onLikeChange, favorited: favoriteProp, onFavoriteChang
         media={post.media}
         images={post.images}
         stacked
-        compactGrid={post.media?.[0]?.displayMode === 'thumbnail'}
+        compactGrid={feedDisplayMode === 'thumbnail' || (feedDisplayMode === 'saved' && post.media?.[0]?.displayMode === 'thumbnail')}
         onImageClick={() => navigate(`/post/${post.id}`)}
       />
       )}
