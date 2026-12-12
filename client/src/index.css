@@ -1133,3 +1133,33 @@ body.dark .chat-bubble.mine{
   .bottom-nav-icon{display:grid!important;place-items:center!important;width:25px!important;height:25px!important;flex:0 0 25px!important;font-size:20px!important}
   .app-main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* 搜索商品卡片与详情 */
+.search-product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.search-product-card{display:flex;flex-direction:column;gap:5px;min-width:0;padding:10px;text-align:left;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink);cursor:pointer}
+.search-product-card img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px;background:var(--canvas)}
+.search-product-name{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-product-meta{font-size:11px;color:var(--muted)}
+.search-product-card strong{font-size:12px;color:var(--primary)}
+.search-product-stickers{max-height:45dvh;overflow:auto}
+.search-product-stickers img{width:76px;height:76px;object-fit:contain}
+.search-product-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.activity-carousel-shade{background:linear-gradient(90deg,rgba(3,12,29,.94) 0%,rgba(3,12,29,.76) 48%,rgba(3,12,29,.20) 100%)!important}
+.activity-carousel-content{position:relative;z-index:3!important;max-width:min(88%,680px)!important;padding:28px 22px 42px!important;color:#fff!important;text-shadow:0 2px 5px rgba(0,0,0,.95),0 5px 18px rgba(0,0,0,.85)!important}
+.activity-carousel-content h2{color:#fff!important;font-size:clamp(21px,4vw,30px)!important;font-weight:900!important;line-height:1.25!important}
+.activity-carousel-content p{color:#fff!important;font-weight:650!important;opacity:1!important}
+.activity-carousel-kicker,.activity-carousel-link{color:#fff!important;font-weight:850!important}
+.activity-carousel-link{background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.45);border-radius:30px;padding:6px 12px}
+body.dark .search-product-card{background:var(--paper);color:var(--ink);border-color:var(--line)}
+body.dark .search-product-meta{color:#c0cbe0}
+body.dark .search-page-heading p,body.dark .search-hint,body.dark .hot-meta,body.dark .hot-rank{color:#c0cbe0}
+body.dark .announcement-marquee{color:#f4f7ff}
+body.dark .search-product-modal{color:var(--ink)}
+body.dark .search-product-modal .muted{color:#c0cbe0}
+body.dark .search-product-modal input{color:var(--ink);background:var(--canvas);border-color:#52617a}
+body.dark .form-label,body.dark .settings-row-title,body.dark .admin-detail-label,body.dark .activity-signup-meta{color:#c4cee0}
+body.dark .post-meta,body.dark .post-time,body.dark .muted,body.dark .anon-hint,body.dark .hub-meta,body.dark .hub-time{color:#b9c6dc}
+body.dark .empty,body.dark .loading{color:#c2cde0}
+body.dark .search-product-card:focus-visible{outline-color:#a9c5ff}
+@media(max-width:520px){.search-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
