@@ -63,10 +63,11 @@ function PostCard({ post, onLikeChange, favorited: favoriteProp, onFavoriteChang
     finally { setSignupBusy(false); }
   };
 
-  const shareLink = (e) => {
+  const shareLink = async (e) => {
     e.stopPropagation();
     const url = `${window.location.origin}/post/${post.id}`;
-    navigator.clipboard.writeText(url).then(() => alert('链接已复制：' + url)).catch(() => appPrompt('复制链接', url));
+    const copied = await copyToClipboard(url);
+    alert(copied ? '链接已复制，可以直接粘贴分享。' : '复制失败，请检查应用的剪贴板权限后重试。');
   };
 
   return (
