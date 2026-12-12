@@ -803,3 +803,50 @@ button:active:not(:disabled),.btn:active:not(:disabled),.button:active:not(:disa
 @media(min-width:701px){
   .bottom-nav{display:none!important}
 }
+
+
+/* 移动端帖子防横向溢出：卡片、媒体、操作栏均不得撑宽视口 */
+html,body,#root,.app-frame,.app-main,.page,.container,.feed-container,.feed-list{
+  width:100%;max-width:100%;min-width:0;
+}
+.app-main,.page,.container,.feed-container{box-sizing:border-box;min-width:0}
+.post-card,.detail-card,.admin-post,.post-content,.post-meta,.post-footer,
+.quote-card,.activity-signup-line,.post-author,.post-nick{
+  box-sizing:border-box;min-width:0;max-width:100%;
+}
+.post-card{width:100%;overflow:hidden}
+.post-content,.quote-body,.post-meta,.post-nick,.user-custom-tag{
+  overflow-wrap:anywhere;word-break:break-word;
+}
+.post-footer{
+  display:flex;flex-wrap:wrap;align-items:center;gap:7px!important;
+  width:100%;max-width:100%;overflow:hidden;
+}
+.post-footer .post-action{
+  flex:0 1 auto;min-width:0;max-width:100%;white-space:normal;
+  padding:6px 8px;font-size:12px;
+}
+.post-footer .post-author{
+  flex:1 1 100%;width:100%;max-width:100%;margin-left:0!important;
+  overflow:hidden;
+}
+.post-footer .post-nick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media-grid,.media-stack,.media-full-image,.media-view,.media-container,
+.media-image-link,.media-video-wrap,.media-video-link{
+  box-sizing:border-box;max-width:100%;min-width:0;
+}
+.media-grid img,.media-stack img,.media-full-image img,.media-view img,
+.media-grid video,.media-stack video,.media-view video{
+  max-width:100%;height:auto;object-fit:contain;
+}
+@media(max-width:700px){
+  html,body{overflow-x:clip}
+  .app-main{margin-left:0;width:100%;padding-left:12px;padding-right:12px;padding-bottom:104px}
+  .page{padding-left:0;padding-right:0}
+  .post-card{padding:13px 12px!important;border-radius:15px}
+  .post-footer{gap:6px!important}
+  .post-footer .post-action{padding:6px 7px;font-size:11px}
+  .post-footer .post-author{padding-top:5px}
+  .post-meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .post-time{margin-left:auto;max-width:100%;overflow-wrap:anywhere}
+}
