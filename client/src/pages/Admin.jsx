@@ -4,6 +4,7 @@ import MediaView from '../components/MediaView.jsx';
 import Portal from '../components/Portal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
+import { copyToClipboard } from '../clipboard.js';
 
 const ADMIN_CACHE_PREFIX = 'campus_admin_cache_v1:';
 const ADMIN_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
