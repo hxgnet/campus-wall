@@ -1,5 +1,6 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from './BrandMark.jsx';
 import NavGlyph from './NavGlyph.jsx';
@@ -61,7 +62,7 @@ export default function Header() {
         </div>
         <Link to="/search" className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
       </header>
-      {drawerOpen && (
+      {drawerOpen && createPortal(
         <div className="nav-drawer-layer" role="presentation" onKeyDown={(event) => { if (event.key === 'Escape') setDrawerOpen(false); }}>
           <button type="button" className="nav-drawer-scrim" aria-label="关闭导航栏" onClick={() => setDrawerOpen(false)} />
           <aside className="nav-drawer" role="dialog" aria-modal="true" aria-label="主导航">
@@ -85,7 +86,8 @@ export default function Header() {
               </Link>
             </div>
           </aside>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
