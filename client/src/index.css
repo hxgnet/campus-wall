@@ -961,3 +961,58 @@ body.dark input[type="file"]::file-selector-button{color:var(--ink);background:l
     box-shadow:0 12px 36px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.58)!important;
   }
 }
+
+
+/* 个人资料编辑弹窗：沿用全站弹窗规范，视口内固定标题和操作区，表单独立滚动 */
+.profile-edit-overlay{
+  box-sizing:border-box!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;
+}
+.profile-edit-overlay .profile-edit-card{
+  display:flex!important;
+  flex-direction:column!important;
+  width:min(560px,100%)!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  padding:18px!important;
+  border-radius:20px!important;
+}
+.profile-edit-title{
+  flex:0 0 auto;
+  position:sticky;top:0;z-index:2;
+  margin:0 0 12px!important;
+  padding:2px 0 10px;
+  background:var(--paper);
+  border-bottom:1px solid var(--line);
+}
+.profile-edit-body{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:2px 2px 12px 0;
+}
+.profile-edit-body .form-input{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.profile-edit-actions{
+  flex:0 0 auto;display:flex;gap:10px;
+  padding-top:12px;margin-top:8px;
+  border-top:1px solid var(--line);
+  background:var(--paper);
+}
+.profile-edit-actions .btn{flex:1;min-width:0}
+@media(max-width:700px){
+  .profile-edit-overlay{
+    padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))!important;
+  }
+  .profile-edit-overlay .profile-edit-card{
+    width:100%!important;
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px)!important;
+    padding:14px!important;
+    border-radius:18px!important;
+  }
+  .profile-edit-title{font-size:17px;margin-bottom:8px!important;padding-bottom:9px}
+  .profile-edit-actions{padding-top:10px;margin-top:6px}
+}
