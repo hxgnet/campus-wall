@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { api } from '../api.js';
 import MediaView from '../components/MediaView.jsx';
 import Portal from '../components/Portal.jsx';
@@ -85,6 +85,7 @@ export default function Admin() {
   const [coinBusy, setCoinBusy] = useState(false);
   const [userDetail, setUserDetail] = useState(null);
   const [userDetailLoading, setUserDetailLoading] = useState(false);
+  const userDetailRequestRef = useRef(0);
   const [userProfileHistory, setUserProfileHistory] = useState([]);
   const [profileHistoryLoading, setProfileHistoryLoading] = useState(false);
   const [notifyContent, setNotifyContent] = useState('');
@@ -455,14 +456,17 @@ export default function Admin() {
     copyText(text);
   };
   const openUserDetail = async (uid) => {
+    // 每次打开都先清空上一个用户，避免旧详情闪现；请求序号阻止快速切换时旧请求覆盖新用户。
+    const requestId = ++userDetailRequestRef.current;
+    setUserDetail(null);
+    setUserProfileHistory([]);
+    setUserEdit({});
+    setProfileHistoryLoading(true);
     setUserDetailLoading(true);
     try {
       const d = await api.getUserDetail(uid);
+      if (requestId !== userDetailRequestRef.current) return;
       setUserDetail(d);
-      setProfileHistoryLoading(true);
-      try { setUserProfileHistory(await api.getUserProfileHistory(uid)); }
-      catch (historyError) { setUserProfileHistory([]); alert(`资料历史加载失败：${historyError.message}`); }
-      finally { setProfileHistoryLoading(false); }
       setUserEdit({
         uid: d.user.uid,
         newUid: d.user.uid || '',
@@ -485,8 +489,37 @@ export default function Admin() {
         coinAmount: '',
         coinReason: '',
       });
-    } catch (e) { alert(e.message); }
-    finally { setUserDetailLoading(false); }
+      setUserDetailLoading(false);
+
+      // 资料历史不阻塞主详情显示，避免超管详情长时间卡在旧弹窗或加载层。
+      api.getUserProfileHistory(uid)
+        .then((history) => {
+          if (requestId === userDetailRequestRef.current) setUserProfileHistory(history || []);
+        })
+        .catch((historyError) => {
+          if (requestId === userDetailRequestRef.current) {
+            setUserProfileHistory([]);
+            alert(`资料历史加载失败：${historyError.message}`);
+          }
+        })
+        .finally(() => {
+          if (requestId === userDetailRequestRef.current) setProfileHistoryLoading(false);
+        });
+    } catch (e) {
+      if (requestId === userDetailRequestRef.current) {
+        setUserDetail(null);
+        setProfileHistoryLoading(false);
+        alert(e.message);
+      }
+    } finally {
+      if (requestId === userDetailRequestRef.current) setUserDetailLoading(false);
+    }
+  };
+  const closeUserDetail = () => {
+    userDetailRequestRef.current += 1;
+    setUserDetail(null);
+    setUserDetailLoading(false);
+    setProfileHistoryLoading(false);
   };
 
   const restoreReputation = async (uid, current) => {
@@ -1771,7 +1804,7 @@ export default function Admin() {
 
       {detail && (
         <Portal><div className="modal-overlay" onClick={() => setDetail(null)}>
-          <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box admin-detail-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>帖子详情 #{detail.post.id}</h3>
               <button className="btn btn-secondary" onClick={() => setDetail(null)}>关闭</button>
@@ -1933,11 +1966,11 @@ export default function Admin() {
       )}
 
       {userDetail && (
-        <Portal><div className="modal-overlay" onClick={() => setUserDetail(null)}>
+        <Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
               <h3>用户详情 · {userDetail.user.nickname} (@{userDetail.user.username})</h3>
-              <button className="btn btn-secondary" onClick={() => setUserDetail(null)}>关闭</button>
+              <button className="btn btn-secondary" onClick={closeUserDetail}>关闭</button>
             </div>
 
             <div className="admin-detail-section">
