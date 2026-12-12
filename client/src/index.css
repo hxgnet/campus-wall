@@ -1658,3 +1658,79 @@ html,body{scroll-behavior:auto!important;overflow-anchor:none}
 }
 .profile-edit-overlay *,
 .admin-detail-overlay *{scroll-behavior:auto!important}
+
+
+/* 资料编辑与超管用户详情：统一强液态玻璃层，避免退化为普通实色弹窗 */
+.profile-edit-overlay,
+.admin-detail-overlay{
+  background:rgba(7,15,29,.48)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(175%)!important;
+  backdrop-filter:blur(22px) saturate(175%)!important;
+}
+.profile-edit-overlay .profile-edit-card,
+.admin-detail-overlay .admin-detail-box{
+  background:linear-gradient(145deg,rgba(255,255,255,.76),rgba(231,240,255,.48))!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(190%)!important;
+  backdrop-filter:blur(34px) saturate(190%)!important;
+  box-shadow:0 28px 90px rgba(4,16,38,.30),inset 0 1px 0 rgba(255,255,255,.88),inset 0 -1px 0 rgba(255,255,255,.22)!important;
+  color:#182338!important;
+}
+.profile-edit-overlay .profile-edit-title,
+.profile-edit-overlay .profile-edit-actions,
+.admin-detail-overlay .admin-detail-head{
+  background:transparent!important;
+  -webkit-backdrop-filter:blur(20px)!important;
+  backdrop-filter:blur(20px)!important;
+}
+.profile-edit-overlay .profile-edit-title,
+.admin-detail-overlay .admin-detail-head{border-color:rgba(255,255,255,.48)!important}
+.profile-edit-overlay .profile-edit-body,
+.admin-detail-overlay .admin-detail-box{scrollbar-color:rgba(70,100,145,.35) transparent}
+.profile-edit-overlay .form-input,
+.profile-edit-overlay .form-textarea,
+.profile-edit-overlay .form-select{
+  background:rgba(255,255,255,.48)!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  box-shadow:inset 0 1px 3px rgba(25,45,75,.06),0 5px 18px rgba(30,55,90,.06)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(160%)!important;
+  backdrop-filter:blur(16px) saturate(160%)!important;
+  color:#182338!important;
+}
+.admin-detail-overlay .admin-detail-section{
+  background:rgba(255,255,255,.22)!important;
+  border:1px solid rgba(255,255,255,.42)!important;
+  border-radius:16px!important;
+  padding:13px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 8px 24px rgba(35,55,85,.05)!important;
+}
+.admin-detail-overlay .admin-detail-item{
+  background:rgba(255,255,255,.42)!important;
+  border:1px solid rgba(255,255,255,.48)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+  backdrop-filter:blur(14px)!important;
+}
+.admin-detail-overlay .admin-detail-label{color:#52627b!important}
+body.dark .profile-edit-overlay .profile-edit-card,
+body.dark .admin-detail-overlay .admin-detail-box{
+  background:linear-gradient(145deg,rgba(36,49,70,.82),rgba(16,27,45,.76))!important;
+  border-color:rgba(255,255,255,.20)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(255,255,255,.06)!important;
+  color:#edf3ff!important;
+}
+body.dark .profile-edit-overlay .form-input,
+body.dark .profile-edit-overlay .form-textarea,
+body.dark .profile-edit-overlay .form-select{
+  background:rgba(7,15,29,.34)!important;
+  border-color:rgba(255,255,255,.18)!important;
+  color:#edf3ff!important;
+}
+body.dark .admin-detail-overlay .admin-detail-section{
+  background:rgba(255,255,255,.045)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body.dark .admin-detail-overlay .admin-detail-item{
+  background:rgba(255,255,255,.075)!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark .admin-detail-overlay .admin-detail-label{color:#b8c6dc!important}
