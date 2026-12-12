@@ -977,11 +977,11 @@ export default function Admin() {
   }
 
   return (
-    <div className="page">
-      <div className="container">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h1 className="page-title" style={{ margin: 0 }}>管理后台{isSuper ? ' · 超级管理员' : ''}</h1>
-          <button className="btn btn-secondary" onClick={logout}>退出登录</button>
+    <div className="page admin-page">
+      <div className="container admin-container">
+        <div className="admin-dashboard-head">
+          <div><span className="page-eyebrow">CAMPUS WALL · CONTROL CENTER</span><h1 className="page-title" style={{ margin: 0 }}>管理后台{isSuper ? ' · 超级管理员' : ''}</h1><p>审核内容、处理反馈并维护校园社区。</p></div>
+          <button className="btn btn-secondary admin-logout" onClick={logout}>退出登录</button>
         </div>
 
         {isSuper && stats && (

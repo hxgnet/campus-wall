@@ -14,9 +14,9 @@ export default function Activities() {
   }));
 
   return (
-    <div className="page">
-      <div className="container">
-        <h1 className="page-title">🎉 近期活动</h1>
+    <div className="page activities-page">
+      <div className="container activities-container">
+        <header className="section-page-heading"><span className="page-eyebrow">CAMPUS EVENTS</span><h1 className="page-title">校园活动</h1><p>查看近期校园活动、报名信息与活动动态。</p></header>
         <div className="feed-list">
           {query.loading ? (
             <div className="loading">加载中...</div>
