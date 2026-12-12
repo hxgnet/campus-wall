@@ -27,6 +27,7 @@ export default function Header() {
         </NavLink>
         <nav className="nav-links">
           <div className="nav-inner">
+            <NavLink to="/pages">📄 我的页面</NavLink>
             <NavLink to="/about">校园介绍</NavLink>
             <NavLink to="/nearby">📍 附近的人</NavLink>
             <NavLink to="/settings">⚙️ 设置</NavLink>
