@@ -1560,3 +1560,53 @@ html{scroll-behavior:auto}
     gap:9px!important;
   }
 }
+
+
+/* 修复 Android WebView 弹窗无法滑动：改为遮罩层承载整张弹窗的纵向滚动，避免嵌套滚动容器失效 */
+.profile-edit-overlay,
+.admin-detail-overlay{
+  position:fixed!important;
+  inset:0!important;
+  display:block!important;
+  box-sizing:border-box!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior-y:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  padding: max(16px,env(safe-area-inset-top)) 12px max(24px,env(safe-area-inset-bottom))!important;
+}
+.profile-edit-overlay .profile-edit-card,
+.admin-detail-overlay .admin-detail-box{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:min(560px,100%)!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  margin:0 auto!important;
+  touch-action:pan-y!important;
+}
+.profile-edit-overlay .profile-edit-body{
+  display:block!important;
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  overflow:visible!important;
+  touch-action:pan-y!important;
+}
+.profile-edit-overlay .profile-edit-actions{position:static!important}
+.admin-detail-overlay .admin-detail-head{position:static!important}
+@media(max-width:700px){
+  .profile-edit-overlay,
+  .admin-detail-overlay{
+    padding:max(14px,env(safe-area-inset-top)) 10px max(28px,env(safe-area-inset-bottom))!important;
+  }
+  .profile-edit-overlay .profile-edit-card,
+  .admin-detail-overlay .admin-detail-box{
+    width:100%!important;
+    padding:14px!important;
+    border-radius:18px!important;
+  }
+}
