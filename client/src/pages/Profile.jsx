@@ -10,6 +10,7 @@ import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appAlert, appConfirm } from '../components/AppDialog.jsx';
+import { copyToClipboard } from '../clipboard.js';
 
 const PRIVATE_FIELDS = [
   { key: 'real_name', label: '真实姓名' },
