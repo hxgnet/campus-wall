@@ -7,6 +7,7 @@ import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appPrompt, appConfirm } from '../components/AppDialog.jsx';
 import { drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
+import { copyToClipboard } from '../clipboard.js';
 
 const TYPE_LABEL = {
   admin_grant: '超管发放',
