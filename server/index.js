@@ -1258,6 +1258,9 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
   // 允许客户端先通过 /api/upload/media 上传后回传 URL
   const preMedia = parseMedia(req.body.mediaUrls || req.body.media);
   for (const m of preMedia) mediaList.push(m);
+  const displayMode = req.body.displayMode === 'thumbnail' ? 'thumbnail' : 'standard';
+  // 展示方式随媒体 JSON 保存，不新增数据库列，兼容旧帖子。
+  for (const item of mediaList) item.displayMode = displayMode;
   const images = mediaList.filter((m) => m.type === 'image').map((m) => m.url);
 
   // 引用帖子校验
