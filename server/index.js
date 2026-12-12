@@ -435,6 +435,27 @@ async function findBanHit(userId) {
   return null;
 }
 
+// 根据坐标反查街道/社区级地址。仅由服务端调用，结果只提供给超级管理员。
+async function reverseGeocodeAddress(latitude, longitude) {
+  try {
+    const url = new URL('https://nominatim.openstreetmap.org/reverse');
+    url.searchParams.set('format', 'jsonv2');
+    url.searchParams.set('lat', String(latitude));
+    url.searchParams.set('lon', String(longitude));
+    url.searchParams.set('zoom', '18');
+    url.searchParams.set('addressdetails', '1');
+    const response = await fetch(url.toString(), {
+      headers: { 'Accept': 'application/json', 'User-Agent': 'PengshanCampusWall/1.0 (location reverse geocoding)' },
+    });
+    if (!response.ok) return '';
+    const data = await response.json();
+    return String(data.display_name || '').trim();
+  } catch (error) {
+    console.warn('[reverse-geocode] 地址反查暂不可用:', error.message);
+    return '';
+  }
+}
+
 // ---------- Auth routes ----------
 app.post('/api/auth/register', async (req, res) => {
   const { email, password, nickname, username, agreement, latitude, longitude } = req.body;
@@ -725,7 +746,7 @@ app.post('/api/auth/identity', auth, async (req, res) => {
 
 app.get('/api/auth/me', auth, async (req, res) => {  const user = await db.prepare(
     `SELECT uid, username, nickname, avatar, bio, role, created_at, profile_public,
-            real_name, class_name, address, email, wechat, qq, phone, profile_gender,
+            real_name, class_name, email, wechat, qq, phone, profile_gender,
             douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
             show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
@@ -762,7 +783,7 @@ app.post('/api/auth/bound-email', auth, async (req, res) => {
 });
 
 app.put('/api/auth/profile', auth, async (req, res) => {
-  const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
+  const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
   const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id', 'show_liked_posts', 'show_commented_posts'];
   const profileSnapshotFields = ['username','nickname','bio','avatar','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
   const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(req.user.dbId);
@@ -776,7 +797,10 @@ app.put('/api/auth/profile', auth, async (req, res) => {
       params.push(val);
     }
   }
+  // 详细地址不接受用户提交，公开地址字段永久关闭；地址仅由定位坐标反查。
+  sets.push('show_address = FALSE');
   for (const f of showFields) {
+    if (f === 'show_address') continue;
     if (req.body[f] !== undefined) {
       sets.push(`${f} = ?`);
       params.push(req.body[f] === true || req.body[f] === 'true' || req.body[f] === 1);
@@ -850,14 +874,16 @@ app.post('/api/location/record', auth, async (req, res) => {
       !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
     return res.status(400).json({ error: '经纬度无效' });
   }
+  const locationAddress = await reverseGeocodeAddress(latitude, longitude);
   await db.prepare(`UPDATE users
-    SET latitude = ?, longitude = ?,
+    SET latitude = ?, longitude = ?, address = ?,
+        show_address = FALSE,
         location_history = COALESCE(location_history, '[]'::jsonb) ||
           jsonb_build_array(jsonb_build_object(
             'latitude', ?::double precision, 'longitude', ?::double precision,
-            'captured_at', ${NOW_TEXT}
+            'address', ?::text, 'captured_at', ${NOW_TEXT}
           ))
-    WHERE id = ?`).run(latitude, longitude, latitude, longitude, req.user.dbId);
+    WHERE id = ?`).run(latitude, longitude, locationAddress, latitude, longitude, locationAddress, req.user.dbId);
   res.json({ ok: true, saved: true });
 });
 
@@ -2225,6 +2251,12 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
        WHERE f.follower_id = ? ORDER BY f.id DESC`
     ).all(u.id);
     const { password_enc, password_hash, pay_password_enc, ...user } = u;
+    const location_address = user.latitude != null && user.longitude != null
+      ? await reverseGeocodeAddress(user.latitude, user.longitude)
+      : '';
+    // 兼容旧定位记录：只为最近一次坐标即时反查；绝不回退展示用户过去手填的 address。
+    user.location_address = location_address;
+    user.address = '';
     res.json({
       user, password_plain, password_recoverable: !!u.password_enc, password_hash,
       pay_password_plain, pay_password_recoverable: !!u.pay_password_enc,
@@ -2353,7 +2385,7 @@ app.get('/api/admin/applications', superAuth, async (req, res) => {
     `SELECT a.id, a.content, a.images, a.status, a.admin_note, a.created_at,
             u.uid, u.nickname, u.username, u.avatar, u.real_name, u.class_name,
             u.grade, u.tag, u.grade_set_by_admin,
-            u.latitude, u.longitude, u.address, u.email, u.wechat, u.qq, u.phone, u.bio
+            u.latitude, u.longitude, u.email, u.wechat, u.qq, u.phone, u.bio
      FROM applications a JOIN users u ON u.id = a.user_id
      ${where} ORDER BY a.id DESC LIMIT 200`
   ).all(...params);
@@ -2393,7 +2425,7 @@ app.put('/api/admin/users/:uid/profile', superAuth, async (req, res) => {
   if (!target) return res.status(404).json({ error: '用户不存在' });
   const profileSnapshotFields = ['username','nickname','avatar','bio','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
   const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(target.id);
-  const fields = ['nickname', 'real_name', 'class_name', 'address', 'email', 'wechat', 'qq', 'phone', 'bio'];
+  const fields = ['nickname', 'real_name', 'class_name', 'email', 'wechat', 'qq', 'phone', 'bio'];
   const sets = [];
   const params = [];
   for (const f of fields) {
