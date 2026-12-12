@@ -39,3 +39,7 @@ jobs:
           npm run build --prefix client
       - name: Deploy Pages to psxyq
         run: npx --yes wrangler@4.156.0 pages deploy client/dist --project-name=psxyq --branch=main
+      - name: Print safe runtime diagnostics
+        if: always()
+        run: |
+          curl -sS --max-time 60 -w '\\nHTTP_STATUS=%{http_code}\\n' https://campus-wall-api.hxgnet.workers.dev/__diagnostics || true
