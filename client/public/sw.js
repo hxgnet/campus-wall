@@ -8,11 +8,11 @@ self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
-  // 每次新版本激活时清空 CacheStorage 中的全部旧缓存（包括媒体缓存），
-  // 再从当前网络版本重建页面壳；不触碰 localStorage / IndexedDB / Cookie。
+  // 只清理旧版页面壳缓存，保留媒体缓存，避免部署后图片全部重新下载。
+  // 不触碰 localStorage / IndexedDB / Cookie。
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => key !== MEDIA_CACHE && key !== VERSION).map((key) => caches.delete(key)));
     const shell = await caches.open(VERSION);
     await shell.addAll(SHELL).catch(() => {});
     await self.clients.claim();
