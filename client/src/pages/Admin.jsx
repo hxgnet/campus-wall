@@ -1977,6 +1977,38 @@ export default function Admin() {
             </div>
 
             <div className="admin-detail-section">
+              <h4>详细地址与定位记录（仅超管可见）</h4>
+              <div className="admin-detail-grid">
+                <div className="admin-detail-item admin-detail-wide">
+                  <span className="admin-detail-label">用户填写的详细住址</span>
+                  <span className="admin-detail-content">{userDetail.user.address || '用户未填写'}</span>
+                </div>
+                <div className="admin-detail-item">
+                  <span className="admin-detail-label">最近一次定位经纬度</span>
+                  <span className="admin-detail-content">{userDetail.user.latitude != null && userDetail.user.longitude != null ? `${userDetail.user.latitude}, ${userDetail.user.longitude}` : '暂无定位'}</span>
+                </div>
+                <div className="admin-detail-item">
+                  <span className="admin-detail-label">附近的人功能</span>
+                  <span>{userDetail.user.nearby_enabled ? '已开启' : '未开启'}</span>
+                </div>
+                <div className="admin-detail-item admin-detail-wide">
+                  <span className="admin-detail-label">全部定位历史（按记录顺序）</span>
+                  {(Array.isArray(userDetail.user.location_history) ? userDetail.user.location_history : []).length ? (
+                    <div style={{display:'grid',gap:8,marginTop:8}}>
+                      {userDetail.user.location_history.map((point,index)=>(
+                        <div key={index} style={{padding:'9px 10px',borderRadius:10,background:'var(--canvas)',minWidth:0}}>
+                          <div style={{fontSize:12,color:'var(--muted)'}}>第 {index+1} 次定位 · {point.captured_at || '时间未知'}</div>
+                          <div className="admin-detail-content" style={{overflowWrap:'anywhere'}}>纬度：{point.latitude ?? '—'}　经度：{point.longitude ?? '—'}</div>
+                          {point.latitude != null && point.longitude != null && <a className="btn btn-secondary" style={{display:'inline-flex',marginTop:6,padding:'4px 10px',fontSize:12}} href={`https://www.google.com/maps?q=${encodeURIComponent(point.latitude+','+point.longitude)}`} target="_blank" rel="noreferrer">查看地图位置</a>}
+                        </div>
+                      ))}
+                    </div>
+                  ) : <span className="admin-detail-content">暂无历史定位记录</span>}
+                </div>
+              </div>
+            </div>
+
+            <div className="admin-detail-section">
               <h4>超管操作 · UID / 用户名 / 自定义标签</h4>
               <div className="admin-detail-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 <div className="form-group" style={{ margin: '4px 0' }}>
