@@ -850,3 +850,41 @@ html,body,#root,.app-frame,.app-main,.page,.container,.feed-container,.feed-list
   .post-meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
   .post-time{margin-left:auto;max-width:100%;overflow-wrap:anywhere}
 }
+
+
+/* 超管用户详情：手机屏幕内完整显示，内容在弹窗内部滚动 */
+.admin-detail-overlay{
+  align-items:center!important;
+  justify-content:center!important;
+  padding:max(16px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;
+}
+.admin-detail-overlay .admin-detail-box{
+  width:min(560px,100%)!important;
+  max-width:100%!important;
+  max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)))!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  border-radius:20px!important;
+  padding:16px!important;
+}
+.admin-detail-overlay .admin-detail-head{
+  position:sticky;top:-16px;z-index:5;
+  background:var(--paper);
+  padding:8px 0 12px;
+  margin:-8px 0 10px;
+}
+.admin-detail-overlay .admin-detail-head h3{min-width:0;overflow-wrap:anywhere;font-size:16px}
+@media(max-width:700px){
+  .admin-detail-overlay{padding:max(16px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom))!important}
+  .admin-detail-overlay .admin-detail-box{
+    width:100%!important;
+    max-height:calc(100dvh - max(32px,env(safe-area-inset-top) + env(safe-area-inset-bottom) + 24px))!important;
+    border:1px solid var(--line)!important;
+    border-radius:20px!important;
+    padding:14px!important;
+    animation:dialog-enter .2s ease both!important;
+  }
+}
