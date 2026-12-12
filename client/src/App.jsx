@@ -3,7 +3,6 @@ import { useEffect, lazy, Suspense } from 'react';
 import { AuthProvider } from './AuthContext.jsx';
 import { ThemeProvider } from './ThemeContext.jsx';
 import Header from './components/Header.jsx';
-import BottomNav from './components/BottomNav.jsx';
 import BindEmailGate from './components/BindEmailGate.jsx';
 import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 import { AppDialogHost } from './components/AppDialog.jsx';
@@ -133,7 +132,6 @@ export default function App() {
         </Suspense>
         </AppErrorBoundary>
         </main>
-        <BottomNav />
         </div>
         {/* 旧邮箱用户：登录后强制设置新密码迁移到 Supabase Auth，覆盖全站 */}
         <ResetPasswordGate />
