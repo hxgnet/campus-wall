@@ -181,12 +181,16 @@ export default function Feed() {
           </div>
         </div>
 
-        {announcements.length > 0 && <div className="announcement-marquee" onClick={() => setAnnouncementPopup(announcements[announcementIndex])} role="button" tabIndex={0}><strong>📢 校园公告</strong><span key={announcements[announcementIndex]?.id}>{announcements[announcementIndex]?.title}：{announcements[announcementIndex]?.content}</span></div>}
+        {announcements.length > 0 && <div className="announcement-marquee announcement-visual" onClick={() => setAnnouncementPopup(announcements[announcementIndex])} role="button" tabIndex={0}>
+          {announcements[announcementIndex]?.image && <img className="announcement-visual-image" src={announcements[announcementIndex].image} alt="" />}
+          <div className="announcement-visual-shade" />
+          <div className="announcement-visual-copy"><strong>📢 校园公告</strong><span key={announcements[announcementIndex]?.id}>{announcements[announcementIndex]?.title}：{announcements[announcementIndex]?.content}</span></div>
+        </div>}
         <PinnedCarousel posts={pinned} onOpen={(id) => navigate(`/post/${id}`)} />
 
         <section
           className={`activity-carousel ${activeActivity ? 'activity-slide' : 'brand-slide'}`}
-          style={activeActivity && activityImage ? { backgroundImage: `linear-gradient(90deg, rgba(4,25,38,.82), rgba(4,25,38,.22)), url("${activityImage}")` } : undefined}
+          style={undefined}
           onClick={() => activeActivity && navigate(`/post/${activeActivity.id}`)}
           role={activeActivity ? 'button' : undefined}
           tabIndex={activeActivity ? 0 : undefined}
@@ -213,6 +217,7 @@ export default function Feed() {
             }
           }}
         >
+          {activeActivity && activityImage && <img className="activity-carousel-image" src={activityImage} alt="" />}
           <div className="activity-carousel-shade" />
           {activeActivity ? (
             <div className="activity-carousel-content" key={activeActivity.id}>
