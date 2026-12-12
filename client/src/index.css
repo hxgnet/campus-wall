@@ -1349,7 +1349,8 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
 .feed-list.feed-grid-mode{
   display:grid!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:start!important;
+  grid-auto-rows:1fr!important;
+  align-items:stretch!important;
   gap:12px!important;
 }
 .feed-grid-mode>.post-card{
@@ -1357,6 +1358,7 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
   flex-direction:column!important;
   min-width:0!important;
   width:100%!important;
+  height:100%!important;
   overflow:hidden!important;
   padding:10px!important;
   gap:0!important;
