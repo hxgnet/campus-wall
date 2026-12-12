@@ -1956,8 +1956,10 @@ export default function Admin() {
               <button className="btn btn-secondary" onClick={closeUserDetail}>关闭</button>
             </div>
 
-            <div className="admin-detail-section">
-              <h4>账号信息</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">账号信息</summary>
+              <div className="admin-detail-section-content">
+              
               <div className="admin-detail-grid">
                 <div className="admin-detail-item"><span className="admin-detail-label">UID</span><span>{userDetail.user.uid}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">用户名</span><span>@{userDetail.user.username}</span></div>
@@ -1970,9 +1972,12 @@ export default function Admin() {
                 <div className="admin-detail-item"><span className="admin-detail-label">封禁状态</span><span>{userDetail.user.banned ? `已封禁（${userDetail.user.banned_reason || '无原因'} · ${userDetail.user.banned_at || ''}）` : '正常'}</span></div>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>详细地址与定位记录（仅超管可见）</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">详细地址与定位记录（仅超管可见）</summary>
+              <div className="admin-detail-section-content">
+              
               <div className="admin-detail-grid">
                 <div className="admin-detail-item admin-detail-wide">
                   <span className="admin-detail-label">系统根据经纬度反查的详细地址（仅超管可见 · OpenStreetMap）</span>
@@ -2003,9 +2008,12 @@ export default function Admin() {
                 </div>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>超管操作 · UID / 用户名 / 自定义标签</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">超管操作 · UID / 用户名 / 自定义标签</summary>
+              <div className="admin-detail-section-content">
+              
               <div className="admin-detail-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
                 <div className="form-group" style={{ margin: '4px 0' }}>
                   <label style={{ fontSize: 12, color: 'var(--text-light)' }}>6-20 位字母或数字 UID</label>
@@ -2035,9 +2043,12 @@ export default function Admin() {
                 </div>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>账号密码</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">账号密码</summary>
+              <div className="admin-detail-section-content">
+              
               <div className="admin-detail-grid">
                 <div className="admin-detail-item admin-detail-wide">
                   <span className="admin-detail-label">登录明文密码</span>
@@ -2053,9 +2064,12 @@ export default function Admin() {
                 </div>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>个人资料</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">个人资料</summary>
+              <div className="admin-detail-section-content">
+              
               <div className="admin-detail-grid">
                 <div className="admin-detail-item"><span className="admin-detail-label">真实姓名</span><span>{userDetail.user.real_name || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">班级</span><span>{userDetail.user.class_name || '—'}</span></div>
@@ -2070,9 +2084,12 @@ export default function Admin() {
                 <div className="admin-detail-item"><span className="admin-detail-label">身份标签</span><span>{userDetail.user.tag === 'graduate' ? '🎓 毕业生' : userDetail.user.tag === 'student' ? '📚 在校生' : '—'}{userDetail.user.grade_set_by_admin ? '（管理员确认）' : ''}</span></div>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>资料修改完整历史（修改前 / 修改后）</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">资料修改完整历史（修改前 / 修改后）</summary>
+              <div className="admin-detail-section-content">
+              
               {profileHistoryLoading ? <div className="loading">正在读取全部历史记录...</div> : userProfileHistory.length === 0 ? (
                 <p className="muted">暂无历史记录</p>
               ) : (
@@ -2113,9 +2130,12 @@ export default function Admin() {
                 </div>
               )}
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>学部与毕业生确认</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">学部与毕业生确认</summary>
+              <div className="admin-detail-section-content">
+              
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <select className="form-input" style={{ width: 150 }} value={userEdit.department || ''} onChange={(e) => setUserEdit({ ...userEdit, department: e.target.value })}>
                   <option value="">未设置学部</option>
@@ -2129,9 +2149,12 @@ export default function Admin() {
                 确认后系统按学部自动判定：小学部满 6 年、初中部满 3 年（过 9 月 1 日）授予「毕业生」。
               </p>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>超管编辑个人资料（保存后通知用户）</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">超管编辑个人资料（保存后通知用户）</summary>
+              <div className="admin-detail-section-content">
+              
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '4px 0 10px' }}>
                 <span className="avatar" style={{ width: 56, height: 56, fontSize: 20 }}>
                   {userEdit.avatar ? <img src={userEdit.avatar} alt="" /> : (userEdit.nickname || '?').slice(0, 1)}
@@ -2170,9 +2193,12 @@ export default function Admin() {
               </div>
               <button className="btn btn-primary" style={{ marginTop: 6 }} onClick={saveAdminProfile}>保存个人信息并通知用户</button>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>关注 / 粉丝</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">关注 / 粉丝</summary>
+              <div className="admin-detail-section-content">
+              
               <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', fontSize: 13, marginBottom: 8 }}>
                 <span>关注 {userDetail.following?.length || 0} 人</span>
                 <span>粉丝 {userDetail.followers?.length || 0} 人</span>
@@ -2198,9 +2224,12 @@ export default function Admin() {
                 </div>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>鹏币操作（当前余额：{userDetail.user.coins ?? 0}）</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">鹏币操作（当前余额：{userDetail.user.coins ?? 0}）</summary>
+              <div className="admin-detail-section-content">
+              
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <input className="form-input" style={{ width: 150 }} type="number" min="1" placeholder="数量" value={userEdit.coinAmount || ''} onChange={(e) => setUserEdit({ ...userEdit, coinAmount: e.target.value })} />
                 <input className="form-input" style={{ flex: 1, minWidth: 160 }} placeholder="必填理由" value={userEdit.coinReason || ''} onChange={(e) => setUserEdit({ ...userEdit, coinReason: e.target.value })} />
@@ -2208,9 +2237,12 @@ export default function Admin() {
                 <button className="btn btn-danger" disabled={coinBusy} onClick={() => adjustCoins(userDetail.user.uid, userEdit.coinAmount, userEdit.coinReason, -1)}>收回</button>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>网络信息</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">网络信息</summary>
+              <div className="admin-detail-section-content">
+              
               <div className="admin-detail-grid">
                 <div className="admin-detail-item admin-detail-wide">
                   <span className="admin-detail-label">经纬度</span>
@@ -2234,9 +2266,12 @@ export default function Admin() {
                 </div>
               </div>
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>历史帖子（{userDetail.posts.length}）</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">历史帖子（{userDetail.posts.length}）</summary>
+              <div className="admin-detail-section-content">
+              
               {userDetail.posts.length === 0 ? (
                 <p style={{ color: 'var(--text-light)', fontSize: 13 }}>该用户暂无帖子</p>
               ) : (
@@ -2261,9 +2296,12 @@ export default function Admin() {
                 </div>
               )}
             </div>
+            </details>
 
-            <div className="admin-detail-section">
-              <h4>历史评论（{(userDetail.comments || []).length}）</h4>
+            <details className="admin-detail-section admin-collapsible-section" open>
+              <summary className="admin-detail-summary">历史评论（{(userDetail.comments || []).length}）</summary>
+              <div className="admin-detail-section-content">
+              
               {(userDetail.comments || []).length === 0 ? (
                 <p style={{ color: 'var(--text-light)', fontSize: 13 }}>该用户暂无评论</p>
               ) : (
@@ -2287,6 +2325,7 @@ export default function Admin() {
                 </div>
               )}
             </div>
+            </details>
 
             <div className="admin-detail-actions">
               <button className="btn btn-primary" onClick={() => copyUserInfo(userDetail)}>📋 复制用户信息</button>
