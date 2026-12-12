@@ -1530,7 +1530,6 @@ export default function Admin() {
                   <div className="post-time" style={{ marginBottom: 4, fontSize: 12, lineHeight: 1.7 }}>
                     {u.real_name && <div>真实姓名：{u.real_name}</div>}
                     {u.class_name && <div>班级：{u.class_name}</div>}
-                    {u.address && <div>住址：{u.address}</div>}
                     {u.email && <div>邮箱：{u.email}</div>}
                     {u.wechat && <div>微信：{u.wechat}</div>}
                     {u.qq && <div>QQ：{u.qq}</div>}
@@ -1976,7 +1975,7 @@ export default function Admin() {
               <h4>详细地址与定位记录（仅超管可见）</h4>
               <div className="admin-detail-grid">
                 <div className="admin-detail-item admin-detail-wide">
-                  <span className="admin-detail-label">系统根据经纬度反查的详细地址（仅超管可见）</span>
+                  <span className="admin-detail-label">系统根据经纬度反查的详细地址（仅超管可见 · OpenStreetMap）</span>
                   <span className="admin-detail-content">{userDetail.user.location_address || '暂无定位地址，或地图反查暂不可用'}</span>
                 </div>
                 <div className="admin-detail-item">
@@ -1994,7 +1993,7 @@ export default function Admin() {
                       {userDetail.user.location_history.map((point,index)=>(
                         <div key={index} style={{padding:'9px 10px',borderRadius:10,background:'var(--canvas)',minWidth:0}}>
                           <div style={{fontSize:12,color:'var(--muted)'}}>第 {index+1} 次定位 · {point.captured_at || '时间未知'}</div>
-                          {point.address && <div className="admin-detail-content" style={{overflowWrap:'anywhere'}}>反查地址：{point.address}</div>}
+                          {(point.address || (index === userDetail.user.location_history.length - 1 ? userDetail.user.location_address : '')) && <div className="admin-detail-content" style={{overflowWrap:'anywhere'}}>反查地址：{point.address || userDetail.user.location_address}</div>}
                           <div className="admin-detail-content" style={{overflowWrap:'anywhere'}}>纬度：{point.latitude ?? '—'}　经度：{point.longitude ?? '—'}</div>
                           {point.latitude != null && point.longitude != null && <a className="btn btn-secondary" style={{display:'inline-flex',marginTop:6,padding:'4px 10px',fontSize:12}} href={`https://www.google.com/maps?q=${encodeURIComponent(point.latitude+','+point.longitude)}`} target="_blank" rel="noreferrer">查看地图位置</a>}
                         </div>
