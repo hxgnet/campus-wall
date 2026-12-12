@@ -119,3 +119,13 @@
 .section-page-heading .page-title{font-size:clamp(23px,3vw,30px);letter-spacing:-.035em;margin:5px 0}
 .activities-page .feed-list{gap:14px}
 @media(max-width:700px){.admin-dashboard-head{align-items:flex-start}.admin-dashboard-head .admin-logout{padding:8px 10px;min-height:38px}.admin-page .cat-tabs{top:60px;padding:8px 0}}
+
+/* 好友关系与附近发现 */
+.friends-container,.nearby-container{width:100%;max-width:860px;margin-left:auto;margin-right:auto}
+.friends-page-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:17px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.friends-page-heading .page-title{font-size:clamp(22px,3vw,29px)}
+.friends-page-heading p{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.6}
+.friends-page .detail-card,.friends-page .admin-post{border-radius:15px}
+.nearby-page .detail-card{border-radius:16px}
+.nearby-page .section-page-heading p{max-width:600px}
+@media(max-width:700px){.friends-page-heading{align-items:flex-start}.friends-page-heading .page-title{font-size:22px}.nearby-page .detail-card{padding:14px}}

@@ -109,10 +109,10 @@ export default function Nearby() {
   if (!user) return <div className="page"><div className="container"><div className="empty">请先登录后使用附近的人</div><button className="btn btn-primary" onClick={() => navigate('/login')}>去登录</button></div></div>;
 
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page nearby-page">
+      <div className="container nearby-container">
         <button type="button" className="back-btn" onClick={() => navigate(-1)}>← 返回</button>
-        <h1 className="page-title">📍 附近的人</h1>
+        <header className="section-page-heading"><span className="page-eyebrow">DISCOVER · NEARBY</span><h1 className="page-title">附近的人</h1><p>仅展示距离，不向其他用户公开你的具体经纬度。</p></header>
         <div className="detail-card" style={{ marginBottom: 14 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <div>

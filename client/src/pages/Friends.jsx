@@ -118,10 +118,10 @@ export default function Friends() {
   const waitingForPeer = bond?.status === 'pending' && bond.is_requester;
 
   return (
-    <div className="page">
-      <div className="container">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <h1 className="page-title" style={{ margin: 0 }}>好友 · 亲密关系</h1>
+    <div className="page friends-page">
+      <div className="container friends-container">
+        <div className="friends-page-heading">
+          <div><span className="page-eyebrow">CONNECTIONS · CAMPUS</span><h1 className="page-title" style={{ margin: 0 }}>好友与亲密关系</h1><p>管理好友请求，查看和维护已建立的关系。</p></div>
           <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
         </div>
 
