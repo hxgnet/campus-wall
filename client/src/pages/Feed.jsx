@@ -14,6 +14,7 @@ export default function Feed() {
   const [feedMode, setFeedMode] = useState('all');
   const [pagination, setPagination] = useState({ key: '', posts: [], nextPage: 2 });
   const [loadingMore, setLoadingMore] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState(() => new Set());
   const [activityIndex, setActivityIndex] = useState(0);
   const [announcements, setAnnouncements] = useState([]);
   const [announcementIndex, setAnnouncementIndex] = useState(0);
@@ -30,6 +31,15 @@ export default function Feed() {
   const categoriesQuery = useCachedQuery('categories', () => api.getCategories());
   const activityParams = { category: '活动', page: 1, pageSize: 5, sort: 'new' };
   const activitiesQuery = useCachedQuery(makeQueryKey('posts', activityParams), () => api.getPosts(activityParams));
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.uid) { setFavoriteIds(new Set()); return undefined; }
+    api.getFavorites().then((items) => {
+      if (active) setFavoriteIds(new Set((items || []).map((item) => String(item.id))));
+    }).catch((error) => console.warn('读取收藏状态失败', error));
+    return () => { active = false; };
+  }, [user?.uid]);
 
   const firstPosts = feed.data?.posts || [];
   const extraPosts = pagination.key === feedKey ? pagination.posts : [];
@@ -130,6 +140,15 @@ export default function Feed() {
     setPagination((prev) => ({ ...prev, posts: prev.posts.map((post) => post.id === id ? { ...post, likes } : post) }));
   }, [feed.updateData]);
 
+  const onFavoriteChange = useCallback((id, favorited) => {
+    setFavoriteIds((current) => {
+      const next = new Set(current);
+      if (favorited) next.add(String(id));
+      else next.delete(String(id));
+      return next;
+    });
+  }, []);
+
   return (
     <div className="page">
       <div className="container">
@@ -223,7 +242,7 @@ export default function Feed() {
           {loading && posts.length === 0 ? <div className="loading">加载中...</div> :
             posts.length === 0 ? (
               <div className="empty"><div className="empty-icon">📭</div><div>{feedMode === 'following' ? '你关注的人还没有发布动态' : '还没有帖子，快来发第一条吧！'}</div></div>
-            ) : posts.map((p) => <PostCard key={p.id} post={p} onLikeChange={onLikeChange} />)
+            ) : posts.map((p) => <PostCard key={p.id} post={p} onLikeChange={onLikeChange} favorited={favoriteIds.has(String(p.id))} onFavoriteChange={onFavoriteChange} />)
           }
           {loadingMore && posts.length > 0 && <div className="loading">加载更多...</div>}
           {!loading && !loadingMore && hasMore && posts.length > 0 && (
