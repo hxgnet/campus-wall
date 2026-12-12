@@ -1734,3 +1734,37 @@ body.dark .admin-detail-overlay .admin-detail-item{
   border-color:rgba(255,255,255,.12)!important;
 }
 body.dark .admin-detail-overlay .admin-detail-label{color:#b8c6dc!important}
+
+
+/* Super-admin user detail sections: native, accessible collapsible glass panels */
+.admin-detail-box .admin-collapsible-section {
+  overflow: hidden;
+}
+.admin-detail-box .admin-detail-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 650;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.admin-detail-box .admin-detail-summary::-webkit-details-marker { display: none; }
+.admin-detail-box .admin-detail-summary::after {
+  content: '⌄';
+  flex: 0 0 auto;
+  font-size: 18px;
+  line-height: 1;
+  opacity: .72;
+  transition: transform .2s ease;
+}
+.admin-detail-box .admin-collapsible-section:not([open]) .admin-detail-summary::after { transform: rotate(-90deg); }
+.admin-detail-box .admin-detail-section-content { padding: 0 12px 12px; }
+.admin-detail-box .admin-collapsible-section:not([open]) { padding-bottom: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .admin-detail-box .admin-detail-summary:active { background: rgba(255,255,255,.06); }
+}
