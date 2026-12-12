@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import MediaView from './MediaView.jsx';
 import ForwardModal from './ForwardModal.jsx';
 import { appPrompt } from './AppDialog.jsx';
+import { copyToClipboard } from '../clipboard.js';
 
 function PostCard({ post, onLikeChange, favorited: favoriteProp, onFavoriteChange }) {
   const navigate = useNavigate();
