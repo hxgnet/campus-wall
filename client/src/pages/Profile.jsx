@@ -243,21 +243,8 @@ export default function Profile() {
   };
 
   const copyId = async (text) => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-      alert(`已复制用户 ID：${text}`);
-    } catch {
-      alert(`复制失败，请手动复制：${text}`);
-    }
+    const copied = await copyToClipboard(text);
+    alert(copied ? `已复制用户 ID：${text}` : '复制失败，请重试。');
   };
 
   const saveProfileQr = async () => {
