@@ -888,3 +888,76 @@ html,body,#root,.app-frame,.app-main,.page,.container,.feed-container,.feed-list
     animation:dialog-enter .2s ease both!important;
   }
 }
+
+
+/* 统一恢复上一版强液态玻璃：全站按钮、下载控件、点赞评论等均覆盖浏览器默认外观 */
+button, .btn, .button, [role="button"], input[type="button"], input[type="submit"],
+input[type="reset"], .post-action, .media-save, .media-open-video, .media-btn,
+.upload-btn, .site-search-shortcut, .cat-tab, .bottom-nav-item,
+.image-modal button, .video-modal button, .live-player button {
+  -webkit-appearance:none!important;appearance:none!important;
+  font:inherit;
+  border:1px solid rgba(255,255,255,.48)!important;
+  border-radius:14px!important;
+  background:
+    linear-gradient(125deg,rgba(255,255,255,.52),rgba(255,255,255,.18) 24%,rgba(255,255,255,.055) 58%,rgba(255,255,255,.28)),
+    rgba(150,175,215,.2)!important;
+  color:var(--ink)!important;
+  box-shadow:0 9px 26px rgba(24,42,75,.2),inset 0 1.5px 0 rgba(255,255,255,.82),inset 0 -1px 0 rgba(255,255,255,.22)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(220%)!important;
+  backdrop-filter:blur(24px) saturate(220%)!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.28);
+  position:relative;isolation:isolate;overflow:hidden;
+}
+button::after,.btn::after,.post-action::after,.media-save::after,.media-open-video::after,
+.media-btn::after,.cat-tab::after,.bottom-nav-item::after {
+  content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(112deg,rgba(255,255,255,.4),transparent 34%,transparent 66%,rgba(255,255,255,.16));
+}
+button:active:not(:disabled),.btn:active:not(:disabled),.post-action:active,.media-save:active,
+.media-open-video:active,.media-btn:active,.cat-tab:active,.bottom-nav-item:active {
+  transform:scale(.96);filter:brightness(1.18);
+  box-shadow:0 3px 10px rgba(0,0,0,.2),inset 0 2px 7px rgba(0,0,0,.17)!important;
+}
+button:disabled,.btn:disabled{opacity:.5}
+button.btn-primary,.btn-primary,button.btn-danger,.btn-danger,button.btn-success,.btn-success,button.btn-warning,.btn-warning {
+  color:#fff!important;
+  background:linear-gradient(130deg,rgba(255,255,255,.48),rgba(255,255,255,.08) 42%,rgba(0,0,0,.12)),var(--primary)!important;
+  border-color:rgba(255,255,255,.58)!important;
+}
+.post-action.liked,.post-action[aria-pressed="true"],.cat-tab.active {
+  color:var(--primary)!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.48),rgba(255,255,255,.12)),color-mix(in srgb,var(--primary) 25%,var(--paper))!important;
+  border-color:rgba(255,255,255,.64)!important;
+}
+input[type="file"]{max-width:100%;font:inherit}
+input[type="file"]::file-selector-button{
+  -webkit-appearance:none;appearance:none;border:1px solid rgba(255,255,255,.48);
+  border-radius:12px;padding:8px 12px;margin-right:10px;
+  background:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.12)),rgba(130,160,205,.22);
+  color:var(--ink);box-shadow:0 5px 16px rgba(20,35,65,.16),inset 0 1px 0 rgba(255,255,255,.8);
+  -webkit-backdrop-filter:blur(18px) saturate(200%);backdrop-filter:blur(18px) saturate(200%);
+}
+body.dark button,body.dark .btn,body.dark [role="button"],body.dark input[type="button"],
+body.dark input[type="submit"],body.dark .post-action,body.dark .media-save,body.dark .media-open-video,
+body.dark .media-btn,body.dark .upload-btn,body.dark .cat-tab,body.dark .bottom-nav-item {
+  color:var(--ink)!important;border-color:rgba(255,255,255,.28)!important;
+  background:linear-gradient(130deg,rgba(255,255,255,.3),rgba(255,255,255,.09) 38%,rgba(255,255,255,.025) 68%,rgba(255,255,255,.14)),rgba(34,44,66,.72)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(255,255,255,.08)!important;
+}
+body.dark input[type="file"]::file-selector-button{color:var(--ink);background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.06)),rgba(35,45,66,.8)}
+/* 活动图片始终按原比例完整展示，不裁切 */
+.activities-page .media-grid,.activities-page .media-full-image,
+.activities-page .media-stack,.activities-page .media-image-link{display:block;width:100%;height:auto;max-width:100%;overflow:visible}
+.activities-page .media-image-link img,.activities-page .media-full-image img{
+  display:block;width:100%;height:auto;max-height:none!important;object-fit:contain!important;
+}
+/* 唯一导航：底部胶囊固定为屏幕宽度一半 */
+@media(max-width:700px){
+  .bottom-nav{width:50vw!important;max-width:50vw!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+    bottom:calc(8px + env(safe-area-inset-bottom))!important;border-radius:999px!important;
+    background:linear-gradient(135deg,rgba(255,255,255,.32),rgba(255,255,255,.08)),rgba(35,45,65,.58)!important;
+    -webkit-backdrop-filter:blur(28px) saturate(220%)!important;backdrop-filter:blur(28px) saturate(220%)!important;
+    box-shadow:0 12px 36px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.58)!important;
+  }
+}
