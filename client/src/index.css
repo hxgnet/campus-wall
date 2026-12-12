@@ -4459,3 +4459,19 @@ body.dark .custom-page-card, body.dark .custom-pages-empty, body.dark .custom-pa
 @media (min-width:721px) {
   .custom-page-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+
+/* 自定义页面交互细节与无障碍焦点态 */
+.custom-page-card:focus-visible,
+.custom-page-tools .btn:focus-visible,
+.custom-icon-picker button:focus-visible,
+.custom-pages-heading .btn:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 42%, transparent);
+  outline-offset: 2px;
+}
+.custom-page-content:empty { min-height: 160px; }
+.custom-page-editor .form-input,
+.custom-page-editor .form-textarea { color: var(--text); background: var(--bg); }
+@media (prefers-reduced-motion: reduce) {
+  .custom-page-card { transition: none; }
+}
