@@ -218,10 +218,9 @@ body.dark{
   --line:rgba(235,235,245,.13);
   --paper:#1c1c1e;
   --canvas:#000000;
-  --primary:#0a84ff;
-  --primary-dark:#409cff;
-  --primary-light:#142b42;
-  --accent:#0a84ff;
+  /* 主色与强调色继承 ThemeContext 设置，不能在深色模式写死蓝色 */
+  --primary-light:color-mix(in srgb,var(--primary) 24%,#1c1c1e);
+  --accent-light:color-mix(in srgb,var(--accent) 24%,#1c1c1e);
   --danger:#ff453a;
   --success:#30d158;
   --warning:#ff9f0a;
@@ -1015,4 +1014,22 @@ body.dark input[type="file"]::file-selector-button{color:var(--ink);background:l
   }
   .profile-edit-title{font-size:17px;margin-bottom:8px!important;padding-bottom:9px}
   .profile-edit-actions{padding-top:10px;margin-top:6px}
+}
+
+
+/* 主题色覆盖完整的品牌强调区域，避免横幅、钱包卡片仍固定使用旧蓝色 */
+.settings-hero,.wallet-hero,.hero-card{
+  background:linear-gradient(135deg,var(--primary-dark),var(--primary))!important;
+}
+.chat-bubble.mine{
+  background:color-mix(in srgb,var(--primary) 15%,var(--paper))!important;
+  color:var(--ink)!important;
+}
+body.dark .chat-bubble.mine{
+  background:color-mix(in srgb,var(--primary) 28%,var(--paper))!important;
+  color:var(--ink)!important;
+}
+.site-nav-link.is-active,.bottom-nav-item.active,.feed-mode-tab.active{
+  background:var(--primary-light)!important;
+  color:var(--primary)!important;
 }
