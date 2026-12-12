@@ -53,11 +53,14 @@ export default function BottomNav() {
         if (!el || !el.matches('input,textarea,select,[contenteditable="true"]')) setCollapsed(false);
       }, 120);
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    const scrollRoot = document.querySelector('.app-main') || window;
+    scrollRoot.addEventListener('scroll', onScroll, { passive: true });
+    if (scrollRoot !== window) window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
     return () => {
-      window.removeEventListener('scroll', onScroll);
+      scrollRoot.removeEventListener('scroll', onScroll);
+      if (scrollRoot !== window) window.removeEventListener('scroll', onScroll);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
       if (raf) window.cancelAnimationFrame(raf);
