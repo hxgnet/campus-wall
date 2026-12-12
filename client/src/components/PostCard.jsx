@@ -114,6 +114,7 @@ function PostCard({ post, onLikeChange, favorited: favoriteProp, onFavoriteChang
         media={post.media}
         images={post.images}
         stacked
+        compactGrid={post.media?.[0]?.displayMode === 'thumbnail'}
         onImageClick={() => navigate(`/post/${post.id}`)}
       />
       )}
