@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
 const STORAGE_KEY = 'campus-wall:custom-pages:v1';
 const ICONS = ['📄','📚','🎨','📌','🌱','⭐','📝','🏫','💡','🎯'];
@@ -17,6 +17,7 @@ function savePages(pages) {
 export default function CustomPages() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [pages, setPages] = useState(readPages);
   const current = useMemo(() => pages.find((p) => String(p.id) === String(id)), [pages, id]);
   const [editing, setEditing] = useState(false);
@@ -30,16 +31,15 @@ export default function CustomPages() {
       setTitle(current.title);
       setIcon(current.icon || '📄');
       setContent(current.content || '');
-      setEditing(false);
+      setEditing(Boolean(location.state?.startEditing));
     }
-  }, [id, current?.id]);
+  }, [id, current?.id, location.state?.startEditing]);
 
   const persist = (next) => { setPages(next); savePages(next); };
   const createPage = () => {
     const page = { id: (globalThis.crypto?.randomUUID?.() || `p${Date.now()}-${Math.random().toString(36).slice(2,8)}`), title: '新页面', icon: '📄', content: '', updatedAt: Date.now() };
     persist([page, ...pages]);
-    navigate(`/pages/${page.id}`);
-    setEditing(true);
+    navigate(`/pages/${page.id}`, { state: { startEditing: true } });
   };
   const saveCurrent = () => {
     const cleanTitle = title.trim();
