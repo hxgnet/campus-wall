@@ -17,8 +17,8 @@ export default function Apply() {
 
   if (!user) {
     return (
-      <div className="page">
-        <div className="container" style={{ textAlign: 'center', marginTop: 80 }}>
+      <div className="page apply-page">
+        <div className="container apply-container" style={{ textAlign: 'center', marginTop: 80 }}>
           <div className="empty-icon" style={{ fontSize: 48 }}>🔐</div>
           <p style={{ margin: '12px 0' }}>请先登录后再提交申请</p>
           <button className="btn btn-primary" onClick={() => navigate('/login')}>去登录</button>
@@ -54,9 +54,9 @@ export default function Apply() {
   const statusText = (s) => ({ pending: '待处理', approved: '已通过', rejected: '已驳回' }[s] || s);
 
   return (
-    <div className="page">
-      <div className="container">
-        <h2 style={{ marginBottom: 16 }}>📝 提交申请</h2>
+    <div className="page apply-page">
+      <div className="container apply-container">
+        <header className="section-page-heading"><span className="page-eyebrow">SUPPORT · REQUESTS</span><h1 className="page-title">提交申请</h1><p>向管理员说明问题或提交资料，处理进度会显示在下方。</p></header>
         <div className="detail-card" style={{ marginBottom: 16 }}>
           <textarea
             className="form-textarea"
