@@ -2379,7 +2379,7 @@ app.get('/api/admin/users/:uid/profile-history', superAuth, async (req, res) => 
   const user = await db.prepare(`SELECT id, uid FROM users WHERE uid = ?`).get(req.params.uid);
   if (!user) return res.status(404).json({ error: '用户不存在' });
   const rows = await db.prepare(`SELECT id, user_uid, actor_type, actor_uid, action, reason, old_values, new_values, created_at
-    FROM user_profile_history WHERE user_id = ? ORDER BY id DESC LIMIT 500`).all(user.id);
+    FROM user_profile_history WHERE user_id = ? ORDER BY id DESC`).all(user.id);
   await logAdminAction(req, 'view_user_profile_history', 'user', user.uid, '查看资料历史', `records=${rows.length}`);
   res.json(rows);
 });
