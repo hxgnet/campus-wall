@@ -34,10 +34,10 @@ const MENU = [
   ['/create', 'plus', '发布动态'],
   ['/messages', 'message', '消息'],
   ['/friends', 'users', '好友'],
-  ['/nearby', 'map-pin', '附近的人'],
+  ['/nearby', 'location', '附近的人'],
   ['/wallet', 'wallet', '鹏币钱包'],
-  ['/favorites', 'bookmark', '我的收藏'],
-  ['/notifications', 'bell', '通知'],
+  ['/favorites', 'info', '我的收藏'],
+  ['/notifications', 'info', '通知'],
   ['/about', 'info', '校园介绍'],
   ['/settings', 'settings', '设置'],
 ];
