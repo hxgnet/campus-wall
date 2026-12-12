@@ -6,7 +6,7 @@ import ForwardModal from './ForwardModal.jsx';
 import { appPrompt } from './AppDialog.jsx';
 import { copyToClipboard } from '../clipboard.js';
 
-function PostCard({ post, feedDisplayMode = 'saved', onLikeChange, favorited: favoriteProp, onFavoriteChange }) {
+function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favoriteProp, onFavoriteChange }) {
   const navigate = useNavigate();
   const [likes, setLikes] = useState(post.likes);
   const [liked, setLiked] = useState(false);
@@ -72,7 +72,7 @@ function PostCard({ post, feedDisplayMode = 'saved', onLikeChange, favorited: fa
   };
 
   return (
-    <div className="post-card" onClick={() => navigate(`/post/${post.id}`)}>
+    <div className={`post-card ${layoutMode === 'grid' ? 'post-card-grid' : ''}`} onClick={() => navigate(`/post/${post.id}`)}>
       {post.category === '活动' && (
       <MediaView
         media={post.media}
@@ -82,6 +82,10 @@ function PostCard({ post, feedDisplayMode = 'saved', onLikeChange, favorited: fa
         onImageClick={() => navigate(`/post/${post.id}`)}
         onVideoClick={() => navigate(`/post/${post.id}`)}
       />
+      )}
+
+      {post.category !== '活动' && layoutMode !== 'grid' && (
+        <MediaView media={post.media} images={post.images} stacked onImageClick={() => navigate(`/post/${post.id}`)} onVideoClick={() => navigate(`/post/${post.id}`)} />
       )}
 
       <div className="post-meta">
@@ -109,14 +113,8 @@ function PostCard({ post, feedDisplayMode = 'saved', onLikeChange, favorited: fa
         <div>{post.tags.map((t, i) => <span key={i} className="tag-chip">#{t}</span>)}</div>
       )}
 
-      {post.category !== '活动' && (
-      <MediaView
-        media={post.media}
-        images={post.images}
-        stacked
-        compactGrid={feedDisplayMode === 'thumbnail' || (feedDisplayMode === 'saved' && post.media?.[0]?.displayMode === 'thumbnail')}
-        onImageClick={() => navigate(`/post/${post.id}`)}
-      />
+      {post.category !== '活动' && layoutMode === 'grid' && (
+        <MediaView media={post.media} images={post.images} stacked onImageClick={() => navigate(`/post/${post.id}`)} onVideoClick={() => navigate(`/post/${post.id}`)} />
       )}
 
       {post.activity_signup_required && (
