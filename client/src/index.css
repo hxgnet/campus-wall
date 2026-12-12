@@ -1212,3 +1212,33 @@ body.dark .search-user-row{background:var(--paper)!important;border-color:var(--
 .media-vertical-list .media-stack .media-image-link{position:relative!important;inset:auto!important;display:block!important;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;overflow:hidden!important;border-radius:12px!important;transform:none!important}
 .media-vertical-list .media-stack .media-image-link img{display:block!important;width:100%!important;height:auto!important;max-height:none!important;object-fit:contain!important}
 .media-vertical-list .media-stack-count{display:none!important}
+
+
+/* 搜索页恢复旧版紧凑单列：用户与群聊结果不再横向铺满 */
+.search-page .search-users-section,
+.search-page .search-groups-section{
+  width: min(100%, 370px) !important;
+  max-width: 370px !important;
+  margin-left: 0 !important;
+  margin-right: auto !important;
+}
+.search-page .search-users-section .search-user-list,
+.search-page .search-groups-section .search-user-list{
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+.search-page .search-user-row{
+  width: 100% !important;
+  min-width: 0 !important;
+}
+@media(max-width:700px){
+  .search-page .search-users-section,
+  .search-page .search-groups-section{
+    width: min(100%, 340px) !important;
+    max-width: 340px !important;
+    padding: 11px !important;
+  }
+}
