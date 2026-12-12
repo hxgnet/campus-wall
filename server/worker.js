@@ -137,7 +137,7 @@ export default {
         let supabaseAuthReachable = false;
         if (config.supabaseUrlConfigured && config.serviceKeyConfigured) {
           try {
-            const base = String(env.SUPABASE_URL).replace(/\\/+$/, '');
+            const base = String(env.SUPABASE_URL).replace(/\/+$/, '');
             const probe = await fetch(base + '/auth/v1/settings', {
               headers: { apikey: env.SUPABASE_SERVICE_KEY },
               signal: AbortSignal.timeout(5000),
