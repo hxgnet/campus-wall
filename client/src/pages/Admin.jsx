@@ -408,21 +408,8 @@ export default function Admin() {
   };
 
   const copyText = async (text) => {
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-      alert('已复制到剪贴板');
-    } catch {
-      alert('复制失败，请手动选择复制');
-    }
+    const copied = await copyToClipboard(text);
+    alert(copied ? '已复制到剪贴板' : '复制失败，请检查应用的剪贴板权限后重试。');
   };
 
   // 超管一键复制用户全部信息
