@@ -7,6 +7,7 @@ import BottomNav from './components/BottomNav.jsx';
 import BindEmailGate from './components/BindEmailGate.jsx';
 import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 import { AppDialogHost } from './components/AppDialog.jsx';
+import AppErrorBoundary from './components/AppErrorBoundary.jsx';
 // 发帖页在底部导航中属于高频入口，改为同步加载，避免 WebView / APK
 // 懒加载 chunk 失效时点击「发帖」后 React.lazy 抛错导致整页空白。
 import CreatePost from './pages/CreatePost.jsx';
@@ -101,6 +102,7 @@ export default function App() {
     <ThemeProvider>
       <AuthProvider>
         <Header />
+        <AppErrorBoundary>
         <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Feed />} />
@@ -126,6 +128,7 @@ export default function App() {
           <Route path="/admin" element={<Admin />} />
         </Routes>
         </Suspense>
+        </AppErrorBoundary>
         <BottomNav />
         {/* 旧邮箱用户：登录后强制设置新密码迁移到 Supabase Auth，覆盖全站 */}
         <ResetPasswordGate />
