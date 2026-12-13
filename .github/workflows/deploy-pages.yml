@@ -11,50 +11,41 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify Cloudflare credentials
+      - name: Verify all required deployment and runtime secrets
         run: |
-          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Missing repository Actions secret CLOUDFLARE_API_TOKEN"; exit 1; }
-          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Missing repository Actions secret CLOUDFLARE_ACCOUNT_ID"; exit 1; }
+          set -e
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL SUPABASE_SERVICE_KEY JWT_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
       - name: Install API dependencies
         run: npm ci --prefix server
       - name: Deploy API Worker
-        run: |
-          set -o pipefail
-          npx --yes wrangler@4.156.0 deploy --config wrangler.toml --keep-vars 2>&1 | tee worker-deploy.log
-          WORKER_URL="$(grep -Eo 'https://campus-wall-api\.[A-Za-z0-9-]+\.workers\.dev' worker-deploy.log | head -n 1)"
-          if [ -z "$WORKER_URL" ]; then
-            echo "::error::Could not determine the deployed campus-wall-api Worker URL."
-            exit 1
-          fi
-          echo "VITE_API_BASE=$WORKER_URL/api" >> "$GITHUB_ENV"
-          echo "API Worker deployed: $WORKER_URL"
-      - name: Inject database and Supabase Auth secrets
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: npx --yes wrangler@4.156.0 deploy --config wrangler.toml --keep-vars
+      - name: Inject required runtime secrets
         run: |
           set -e
-          for name in DATABASE_URL SUPABASE_SERVICE_KEY; do
-            value="${!name}"
-            if [ -n "$value" ]; then
-              printf '%s' "$value" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
-              echo "$name injected into campus-wall-api"
-            else
-              echo "::warning::GitHub Actions secret $name is not set; runtime diagnostics will remain degraded."
-            fi
+          for name in DATABASE_URL SUPABASE_SERVICE_KEY JWT_SECRET; do
+            printf '%s' "${!name}" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
+            echo "$name injected into campus-wall-api"
           done
       - name: Build frontend
         run: |
           npm ci --prefix client
           npm run build --prefix client
-      - name: Deploy Pages to psxyq
+      - name: Deploy Pages
         run: npx --yes wrangler@4.156.0 pages deploy client/dist --project-name=psxyq --branch=main
-      - name: Print safe runtime diagnostics
-        if: always()
+      - name: Verify Worker runtime diagnostics
         run: |
-          curl -sS --max-time 60 -w '\\nHTTP_STATUS=%{http_code}\\n' https://campus-wall-api.hxgnet.workers.dev/__diagnostics || true
+          set -e
+          curl -fsS --max-time 60 https://campus-wall-api.hxgnet.workers.dev/__diagnostics
