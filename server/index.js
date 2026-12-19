@@ -110,7 +110,9 @@ const upload = multer({
   storage,
   limits: { fileSize: 12 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    if (/^image\//.test(file.mimetype)) cb(null, true);
+    const ext = path.extname(String(file.originalname || '')).toLowerCase();
+    const imageExt = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif'];
+    if (/^image\\//.test(file.mimetype) || imageExt.includes(ext)) cb(null, true);
     else cb(new Error('只允许上传图片文件'));
   },
 });
@@ -964,8 +966,8 @@ app.get('/api/users/:id', async (req, res) => {
       console.error('[profile] extended user query failed, falling back:', schemaError.message);
       user = await db.prepare(
         `SELECT id, uid, username, nickname, avatar, bio, created_at, role
-         FROM users WHERE uid = ?`
-      ).get(req.params.id);
+         FROM users WHERE uid = ? OR id = ? ORDER BY CASE WHEN uid = ? THEN 0 ELSE 1 END LIMIT 1`
+      ).get(req.params.id, uidAlias?.user_id || -1, req.params.id);
     }
     if (!user) return res.status(404).json({ error: '用户不存在' });
     const safeCount = async (sql, ...args) => {
