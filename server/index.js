@@ -108,7 +108,7 @@ app.use('/uploads', express.static(uploadsDir));
 const storage = multer.memoryStorage();
 const upload = multer({
   storage,
-  limits: { fileSize: 4 * 1024 * 1024 },
+  limits: { fileSize: 12 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     if (/^image\//.test(file.mimetype)) cb(null, true);
     else cb(new Error('只允许上传图片文件'));
@@ -949,6 +949,7 @@ app.get('/api/users/:id', async (req, res) => {
   try {
     // 先取核心资料；旧数据库若缺少新字段，不应让整张个人主页直接 500。
     let user;
+    const uidAlias = await db.prepare(`SELECT user_id FROM user_uid_history WHERE uid = ?`).get(req.params.id);
     try {
       user = await db.prepare(
         `SELECT id, uid, username, nickname, avatar, bio, created_at, profile_public, reputation, role,
@@ -957,8 +958,8 @@ app.get('/api/users/:id', async (req, res) => {
                 show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
                 show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
                 grade, department, tag, show_uid, show_liked_posts, show_commented_posts, custom_tag, tag_color
-         FROM users WHERE uid = ?`
-      ).get(req.params.id);
+         FROM users WHERE uid = ? OR id = ? ORDER BY CASE WHEN uid = ? THEN 0 ELSE 1 END LIMIT 1`
+      ).get(req.params.id, uidAlias?.user_id || -1, req.params.id);
     } catch (schemaError) {
       console.error('[profile] extended user query failed, falling back:', schemaError.message);
       user = await db.prepare(
@@ -2201,8 +2202,8 @@ app.get('/api/admin/users', superAuth, async (req, res) => {
       await db.prepare(`UPDATE users SET tag = ? WHERE id = ? AND (tag IS DISTINCT FROM ?)`).run(tag, u.id, tag);
     }
   } catch (e) { console.error('[tag-refresh] 失败:', e.message); }
-  // 超级管理员可查看用户全部个人信息（含账号、密码哈希等敏感字段）
-  const select = `uid, username, password_hash, nickname, avatar, role, reputation, banned, banned_reason, banned_at, created_at,
+  // 超级管理员用户列表仅返回账号状态，不返回密码哈希或任何可还原凭据。
+  const select = `uid, username, nickname, avatar, role, reputation, banned, banned_reason, banned_at, created_at,
        grade, department, tag, grade_set_by_admin, custom_tag, tag_color, coins, latitude, longitude, location_history, nearby_enabled,
        real_name, class_name, address, email, wechat, qq, phone, bio`;
   try {
@@ -2218,17 +2219,16 @@ app.get('/api/admin/users', superAuth, async (req, res) => {
 app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
   try {
     const u = await db.prepare(
-      `SELECT id, uid, username, password_hash, password_enc, pay_password_enc, bound_email, nickname, avatar, bio, role, reputation,
+      `SELECT id, uid, username, bound_email, nickname, avatar, bio, role, reputation,
               banned, banned_reason, banned_at, created_at, agreed_at, profile_public, show_uid,
               grade, department, tag, grade_set_by_admin, custom_tag, tag_color, coins, latitude, longitude, location_history, nearby_enabled,
               real_name, class_name, address, email, wechat, qq, phone,
-              show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone
+              show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
+              (password_hash IS NOT NULL) AS password_configured,
+              (pay_password_hash IS NOT NULL) AS pay_password_configured
        FROM users WHERE uid = ?`
     ).get(req.params.uid);
     if (!u) return res.status(404).json({ error: '用户不存在' });
-    // 明文密码：仅注册时保存过加密明文的账号可还原（bcrypt 哈希本身不可逆）
-    const password_plain = decryptPassword(u.password_enc);
-    const pay_password_plain = decryptPassword(u.pay_password_enc);
     const posts = await db.prepare(
       `SELECT id, category, content, tags, images, media, status, review_note, is_anonymous, likes, views, created_at
        FROM posts WHERE user_id = ? ORDER BY id DESC LIMIT 200`
@@ -2253,7 +2253,7 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
       `SELECT ${followFields} FROM follows f JOIN users u ON u.id = f.following_id
        WHERE f.follower_id = ? ORDER BY f.id DESC`
     ).all(u.id);
-    const { password_enc, password_hash, pay_password_enc, ...user } = u;
+    const { ...user } = u;
     const location_address = user.latitude != null && user.longitude != null
       ? await reverseGeocodeAddress(user.latitude, user.longitude)
       : '';
@@ -2261,9 +2261,7 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
     user.location_address = location_address;
     user.address = '';
     res.json({
-      user, password_plain, password_recoverable: !!u.password_enc, password_hash,
-      pay_password_plain, pay_password_recoverable: !!u.pay_password_enc,
-      posts, comments, followers, following,
+      user, posts, comments, followers, following,
     });
   } catch (e) {
     console.error('[admin-user-detail] error:', e.message, e.stack);
