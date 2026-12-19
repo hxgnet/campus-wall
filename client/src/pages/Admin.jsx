@@ -420,8 +420,8 @@ export default function Admin() {
       `UID：${u.uid}`,
       `用户名：@${u.username}`,
       `昵称：${u.nickname || '—'}`,
-      `明文密码：${d.password_plain || '（该账号无可还原明文）'}`,
-      `支付密码：${d.pay_password_plain || '（未设置或旧数据不可还原）'}`,
+      `登录密码：${d.user.password_configured ? '已设置（不可查看原文）' : '未设置'}`,
+      `支付密码：${d.user.pay_password_configured ? '已设置（不可查看原文）' : '未设置'}`,
       `提现绑定邮箱：${u.bound_email || '未绑定'}`,
       `角色：${u.role === 'super' ? '超级管理员' : u.role === 'admin' ? '管理员' : '普通用户'}`,
       `信誉分：${u.reputation ?? '—'}`,
@@ -1956,7 +1956,7 @@ export default function Admin() {
               <button className="btn btn-secondary" onClick={closeUserDetail}>关闭</button>
             </div>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">账号信息</summary>
               <div className="admin-detail-section-content">
               
@@ -1974,7 +1974,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">详细地址与定位记录（仅超管可见）</summary>
               <div className="admin-detail-section-content">
               
@@ -2010,7 +2010,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">超管操作 · UID / 用户名 / 自定义标签</summary>
               <div className="admin-detail-section-content">
               
@@ -2045,28 +2045,18 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
-              <summary className="admin-detail-summary">账号密码</summary>
+            <details className="admin-detail-section admin-collapsible-section">
+              <summary className="admin-detail-summary">账号安全状态</summary>
               <div className="admin-detail-section-content">
-              
-              <div className="admin-detail-grid">
-                <div className="admin-detail-item admin-detail-wide">
-                  <span className="admin-detail-label">登录明文密码</span>
-                  <span style={{ color: 'var(--danger)', fontWeight: 600, fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                    {userDetail.password_plain || '该账号未保存可还原明文（bcrypt 不可逆）'}
-                  </span>
+                <div className="admin-detail-grid">
+                  <div className="admin-detail-item"><span className="admin-detail-label">登录密码</span><span>{userDetail.user.password_configured ? '已设置（仅验证，不可查看原文）' : '未设置'}</span></div>
+                  <div className="admin-detail-item"><span className="admin-detail-label">支付密码</span><span>{userDetail.user.pay_password_configured ? '已设置（仅验证，不可查看原文）' : '未设置'}</span></div>
                 </div>
-                <div className="admin-detail-item admin-detail-wide">
-                  <span className="admin-detail-label">支付密码</span>
-                  <span style={{ color: 'var(--danger)', fontWeight: 600, fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                    {userDetail.pay_password_plain || (userDetail.pay_password_recoverable ? '密文无法解密' : '未设置或旧数据（用户修改后可见）')}
-                  </span>
-                </div>
+                <p className="muted" style={{ fontSize: 12 }}>密码采用不可逆哈希验证。超管不能解密或读取用户原密码；如用户忘记密码，应通过安全的重置流程处理。</p>
               </div>
-            </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">个人资料</summary>
               <div className="admin-detail-section-content">
               
@@ -2086,7 +2076,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">资料修改完整历史（修改前 / 修改后）</summary>
               <div className="admin-detail-section-content">
               
@@ -2132,7 +2122,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">学部与毕业生确认</summary>
               <div className="admin-detail-section-content">
               
@@ -2151,7 +2141,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">超管编辑个人资料（保存后通知用户）</summary>
               <div className="admin-detail-section-content">
               
@@ -2195,7 +2185,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">关注 / 粉丝</summary>
               <div className="admin-detail-section-content">
               
@@ -2226,7 +2216,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">鹏币操作（当前余额：{userDetail.user.coins ?? 0}）</summary>
               <div className="admin-detail-section-content">
               
@@ -2239,7 +2229,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">网络信息</summary>
               <div className="admin-detail-section-content">
               
@@ -2268,7 +2258,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">历史帖子（{userDetail.posts.length}）</summary>
               <div className="admin-detail-section-content">
               
@@ -2298,7 +2288,7 @@ export default function Admin() {
             </div>
             </details>
 
-            <details className="admin-detail-section admin-collapsible-section" open>
+            <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">历史评论（{(userDetail.comments || []).length}）</summary>
               <div className="admin-detail-section-content">
               
