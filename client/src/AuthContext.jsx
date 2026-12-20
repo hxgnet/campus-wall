@@ -23,6 +23,7 @@ function readCachedUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => (localStorage.getItem(TOKEN_KEY) ? readCachedUser() : null));
   const [loading, setLoading] = useState(true);
+  const [switching, setSwitching] = useState(false);
   const [accounts, setAccounts] = useState(readSavedAccounts);
 
   // 后台静默校验 / 刷新当前用户。
@@ -128,11 +129,38 @@ export function AuthProvider({ children }) {
   const switchAccount = async (uid) => {
     const target = readSavedAccounts().find(x => String(x.uid) === String(uid));
     if (!target?.token) throw new Error('该账号登录凭据不存在，请重新登录');
+    const previousToken = localStorage.getItem(TOKEN_KEY);
+    const previousUser = readCachedUser();
+    setSwitching(true);
     localStorage.setItem(TOKEN_KEY, target.token);
-    localStorage.setItem(USER_KEY, JSON.stringify({ uid:target.uid, nickname:target.nickname, username:target.username, avatar:target.avatar }));
-    clearQueryCache(); setUser({ uid:target.uid, nickname:target.nickname, username:target.username, avatar:target.avatar });
-    try { const fresh = await api.me(); localStorage.setItem(USER_KEY, JSON.stringify(fresh)); setAccounts(rememberAccount(target.token, fresh)); setUser(fresh); return fresh; }
-    catch (err) { if (err?.status === 401) { const next=readSavedAccounts().filter(x => String(x.uid) !== String(uid)); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next)); setAccounts(next); localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); setUser(null); } throw err; }
+    clearQueryCache();
+    try {
+      // 切换期间不写入不完整的临时用户对象；验证弹窗等待服务器返回完整资料。
+      const fresh = await api.me();
+      localStorage.setItem(USER_KEY, JSON.stringify(fresh));
+      setAccounts(rememberAccount(target.token, fresh));
+      setUser(fresh);
+      return fresh;
+    } catch (err) {
+      if (err?.status === 401) {
+        const next = readSavedAccounts().filter(x => String(x.uid) !== String(uid));
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next));
+        setAccounts(next);
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        setUser(null);
+      } else {
+        // 网络故障时恢复切换前的会话，避免停留在半切换状态。
+        if (previousToken) localStorage.setItem(TOKEN_KEY, previousToken);
+        else localStorage.removeItem(TOKEN_KEY);
+        if (previousUser) localStorage.setItem(USER_KEY, JSON.stringify(previousUser));
+        else localStorage.removeItem(USER_KEY);
+        setUser(previousUser);
+      }
+      throw err;
+    } finally {
+      setSwitching(false);
+    }
   };
   const removeSavedAccount = (uid) => { const next=readSavedAccounts().filter(x => String(x.uid) !== String(uid)); localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(next)); setAccounts(next); };
 
@@ -160,7 +188,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, accounts, login, register, registerIdentity, registerLocation, migratePassword, logout, deleteAccount, updateUser, refreshUser, switchAccount, removeSavedAccount, getSavedAccounts: readSavedAccounts, loading }}>
+    <AuthContext.Provider value={{ user, accounts, login, register, registerIdentity, registerLocation, migratePassword, logout, deleteAccount, updateUser, refreshUser, switchAccount, removeSavedAccount, getSavedAccounts: readSavedAccounts, loading, switching }}>
       {children}
     </AuthContext.Provider>
   );
