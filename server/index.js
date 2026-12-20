@@ -18,8 +18,6 @@ const sbAuth = require('./supabaseAuth');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = config.jwtSecret;
-const ADMIN_PASSWORD = config.adminPassword;
-const SUPER_ADMIN_PASSWORD = config.superAdminPassword;
 // 仅对成功通过 Supabase Auth 邮箱密码验证的账号授予超级管理员角色。
 // 不接受未注册的共享密码登录，也不提升仅通过旧本地密码验证的账号。
 const SUPER_ADMIN_EMAILS = new Set([
@@ -2665,7 +2663,6 @@ if (require.main === module) {
   db.ready.then(() => {
     app.listen(PORT, () => {
       console.log(`校园墙服务已启动: http://localhost:${PORT}`);
-      console.log(`管理员密码: ${ADMIN_PASSWORD}`);
       console.log(`图片存储: ${{ r2: 'Cloudflare R2', supabase: 'Supabase Storage', qiniu: '七牛云', local: '本地 uploads/（未配置云端存储）' }[fileStorage.provider]}`);
     });
   }).catch((err) => {
