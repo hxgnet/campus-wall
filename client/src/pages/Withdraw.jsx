@@ -217,7 +217,7 @@ export default function Withdraw() {
         )}
 
         <p className="legal-notice" style={{ textAlign: 'center', marginTop: 16 }}>
-          提现遇到问题可在校园介绍中联系客服，或私信 UID：hx_Gnet
+          提现遇到问题可在校园介绍中联系客服，或私信 UID：hxGnet
         </p>
       </div>
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
