@@ -2327,7 +2327,7 @@ app.post('/api/admin/users/:uid/reset-credential', superAuth, async (req, res) =
     if (type === 'login' && (value.length < 8 || value.length > 128)) {
       return res.status(400).json({ error: '登录密码长度需为 8–128 位' });
     }
-    if (type === 'payment' && !/^\\d{6}$/.test(value)) {
+    if (type === 'payment' && !/^\d{6}$/.test(value)) {
       return res.status(400).json({ error: '支付密码必须为 6 位数字' });
     }
     const user = await db.prepare('SELECT id FROM users WHERE uid = ?').get(uid);
