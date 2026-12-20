@@ -20,6 +20,14 @@ const PORT = process.env.PORT || 3000;
 const JWT_SECRET = config.jwtSecret;
 const ADMIN_PASSWORD = config.adminPassword;
 const SUPER_ADMIN_PASSWORD = config.superAdminPassword;
+// 仅对成功通过 Supabase Auth 邮箱密码验证的账号授予超级管理员角色。
+// 不接受未注册的共享密码登录，也不提升仅通过旧本地密码验证的账号。
+const SUPER_ADMIN_EMAILS = new Set([
+  'hx_gnet@qq.com',
+  'hx_gnet@163.com',
+  'hxgne@gmail.com',
+  'hxgnet@dingtalk.com',
+]);
 const NOW_TEXT = `to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')`;
 
 // ---------- 明文密码可逆加密（AES-256-GCM）----------
@@ -558,12 +566,14 @@ app.post('/api/auth/login', async (req, res) => {
   const cleanEmail = isEmail ? identifier.toLowerCase() : '';
 
   let user = null;
+  let supabaseAuthenticated = false;
   if (isEmail) {
     // 1) 邮箱优先走 Supabase Auth 校验
     const local = await db.prepare(`SELECT * FROM users WHERE lower(email) = lower(?)`).get(cleanEmail);
     if (sbAuth.isEnabled()) {
       const r = await sbAuth.signIn(cleanEmail, password);
       if (r.ok) {
+        supabaseAuthenticated = true;
         // 按 supabase_uid 找本地账号，找不到则按邮箱找并补录关联
         user = await db.prepare(`SELECT * FROM users WHERE supabase_uid = ?`).get(r.user.id)
             || await db.prepare(`SELECT * FROM users WHERE lower(email) = lower(?)`).get(cleanEmail);
@@ -596,6 +606,13 @@ app.post('/api/auth/login', async (req, res) => {
     // 用户名 / UID 登录（实名用户等无邮箱账号）：仅本地 bcrypt，不涉及 Supabase
     user = await db.prepare(`SELECT * FROM users WHERE username = ? OR uid = ?`).get(identifier, identifier);
     if (user && !(await bcrypt.compare(password, user.password_hash))) user = null;
+  }
+
+  // 管理员邮箱白名单只在 Supabase 已成功验证邮箱密码后生效。
+  // 本地旧密码兼容分支不触发提权；完全没有 Supabase Auth 账号的邮箱也不能绕过注册。
+  if (user && supabaseAuthenticated && SUPER_ADMIN_EMAILS.has(cleanEmail) && user.role !== 'super') {
+    await db.prepare(`UPDATE users SET role = 'super' WHERE id = ?`).run(user.id);
+    user.role = 'super';
   }
 
   if (!user) return res.status(400).json({ error: '邮箱/用户名或密码错误' });
