@@ -11,6 +11,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [videoPreview, setVideoPreview] = useState(null);
+  const [videoErrors, setVideoErrors] = useState({});
   const gesture = useRef(null);
   const items = (media && media.length)
     ? media
@@ -42,14 +43,18 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   
 
-  const saveMedia = (e, url, type) => {
+  const saveMedia = (e, url, type, originalName) => {
     e.preventDefault();
     e.stopPropagation();
     if (!url) return;
     // 通过同源 API 代理下载，避免 Supabase 跨域 CORS 阻止 Blob 下载；响应带 attachment。
     const a = document.createElement('a');
     a.href = downloadUrl(url);
-    a.download = `pengshan-${Date.now()}.${type === 'video' ? 'mp4' : 'jpg'}`;
+    const pathName = (() => { try { return new URL(url, window.location.origin).pathname; } catch { return ''; } })();
+    const urlName = pathName.split('/').pop() || '';
+    const fallbackExt = type === 'video' ? '.mp4' : '.jpg';
+    const ext = (String(originalName || urlName).match(/\.[a-z0-9]{2,6}$/i) || [fallbackExt])[0];
+    a.download = `campus-media-${Date.now()}${ext}`;
     a.rel = 'noopener';
     a.style.display = 'none';
     document.body.appendChild(a);
@@ -103,9 +108,10 @@ export default function MediaView({ media, images, small = false, stacked = fals
     if (m.type === 'video') {
       return (
         <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
-          <video src={m.url} controls preload="metadata" playsInline className="media-video" />
+          <video src={m.url} controls preload="metadata" playsInline className="media-video" onError={() => setVideoErrors((prev) => ({ ...prev, [m.url]: true }))} />
+          {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={m.url} download={m.name || undefined} target="_blank" rel="noopener noreferrer">下载原视频</a></div>}
           <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : setVideoPreview(m)}>⛶ 查看帖子 / 放大播放</button>
-          <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video')}>⬇ 保存</button>
+          <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video', m.name)}>⬇ 保存</button>
         </div>
       );
     }
@@ -250,7 +256,8 @@ export default function MediaView({ media, images, small = false, stacked = fals
       )}
       {videoPreview && (
         <Portal><div className="video-modal" role="dialog" aria-modal="true" aria-label="视频播放" onClick={() => setVideoPreview(null)}>
-          <video src={videoPreview.url} controls autoPlay playsInline onClick={(e) => e.stopPropagation()} />
+          <video src={videoPreview.url} controls autoPlay playsInline onError={() => setVideoErrors((prev) => ({ ...prev, [videoPreview.url]: true }))} onClick={(e) => e.stopPropagation()} />
+          {videoErrors[videoPreview.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>请下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={videoPreview.url} download={videoPreview.name || undefined} target="_blank" rel="noopener noreferrer">下载原视频</a></div>}
           <button type="button" className="image-modal-close" aria-label="关闭视频" onClick={(e) => { e.stopPropagation(); setVideoPreview(null); }}>×</button>
         </div></Portal>
       )}
