@@ -367,7 +367,10 @@ export const api = {
 
   // Admin
   // 管理后台使用当前已验证的用户会话，不在浏览器保存全站管理员口令。
-  adminLogin: () => true,
+  adminLogin: () => {
+    sessionStorage.removeItem('admin_disabled');
+    return true;
+  },
   isAdmin: () => {
     try {
       const user = JSON.parse(localStorage.getItem('user_info') || 'null');
@@ -377,6 +380,7 @@ export const api = {
   adminLogout: () => {
     localStorage.removeItem('admin_token');
     sessionStorage.removeItem('admin_role');
+    sessionStorage.setItem('admin_disabled', '1');
   },
   adminWhoami: () => request('/admin/whoami', { headers: adminHeaders() }),
   getAdminPosts: (status = 'all', page = 1, pageSize = 50) =>
