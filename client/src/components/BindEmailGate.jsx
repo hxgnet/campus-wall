@@ -7,13 +7,13 @@ import { appConfirm } from './AppDialog.jsx';
 // 老用户（用户名注册、既未绑定邮箱也未实名）登录后强制完成验证，二选一：
 //   绑定邮箱 或 身份证实名。完成其一前遮罩整个应用，阻止使用发帖、评论等主功能。
 export default function BindEmailGate() {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, switching } = useAuth();
   const [gateMode, setGateMode] = useState('email'); // email | identity
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
   // 未登录，已绑定邮箱 / 已实名 / 定位登录账号 → 不显示
-  if (!user || user.email || user.id_verified || user.is_location_account) return null;
+  if (switching || !user || user.email || user.id_verified || user.is_location_account) return null;
 
   const bindEmail = async (e) => {
     e.preventDefault();
