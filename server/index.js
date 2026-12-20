@@ -1305,8 +1305,10 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
       });
     }
   } catch (e) {
-    console.error('媒体上传失败:', e.message);
-    return res.status(500).json({ error: '媒体上传失败' });
+    console.error('媒体上传失败:', e && e.stack ? e.stack : e);
+    // 返回可诊断的存储错误码/原因，避免前端只显示无法定位的统一提示。
+    const reason = String(e && e.message || '未知存储错误').slice(0, 240);
+    return res.status(500).json({ error: '媒体上传失败：' + reason });
   }
   // 允许客户端先通过 /api/upload/media 上传后回传 URL
   const preMedia = parseMedia(req.body.mediaUrls || req.body.media);
