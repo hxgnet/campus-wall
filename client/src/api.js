@@ -142,7 +142,20 @@ export const api = {
   getMyPosts: () => request('/my/posts'),
   createPost: async (formData) => {
     // 发帖统一使用当前站点的登录令牌；multipart 边界由浏览器自动生成。
-    const token = localStorage.getItem('token');
+    // 主登录键可能在后台资料校验短暂失败时被旧版本逻辑清除；
+    // 账号保险箱保存的是同一会话令牌，作为兼容回退，不要求用户重复登录。
+    let token = localStorage.getItem('token');
+    if (!token) {
+      try {
+        const saved = JSON.parse(localStorage.getItem('campus-wall:saved-accounts:v1') || '[]');
+        const cachedUid = (() => { try { return JSON.parse(localStorage.getItem('user_info') || 'null')?.uid; } catch { return null; } })();
+        const match = Array.isArray(saved) ? (saved.find(x => cachedUid && String(x.uid) === String(cachedUid) && x.token) || saved.find(x => x.token)) : null;
+        if (match?.token) {
+          token = match.token;
+          localStorage.setItem('token', token);
+        }
+      } catch { /* 忽略损坏的本地账号缓存 */ }
+    }
     if (!token) {
       const err = new Error('当前登录凭据不存在，请重新登录');
       err.status = 401;
