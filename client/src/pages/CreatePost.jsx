@@ -18,7 +18,7 @@ function kindOfFile(file) {
   const known = kindOf(file.type || '');
   if (known) return known;
   const name = (file.name || '').toLowerCase();
-  if (/\.(mp4|mov|m4v|3gp|webm|mkv)$/.test(name)) return 'video';
+  if (/\.(mp4|mov|m4v|3gp|webm|mkv|avi|flv|wmv|mpg|mpeg|ts|mts|m2ts|ogv|vob|asf|f4v)$/.test(name)) return 'video';
   if (/\.(m4a|mp3|aac|wav|ogg|amr)$/.test(name)) return 'audio';
   if (/\.(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(name)) return 'image';
   return 'image';
@@ -32,6 +32,9 @@ function sniffMime(buf) {
   if (ascii(0, 3) === 'GIF') return 'image/gif';
   if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
   if (ascii(0, 4) === '\x1aE\xdf\xa3') return 'video/webm';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 3) === 'AVI') return 'video/x-msvideo';
+  if (ascii(0, 4) === 'FLV\\x01') return 'video/x-flv';
+  if (ascii(0, 4) === 'OggS') return 'video/ogg';
   if (ascii(4, 4) === 'ftyp') {
     const brand = ascii(8, 4);
     if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis'].includes(brand)) return 'image/heic';
@@ -45,7 +48,9 @@ function sniffMime(buf) {
 const EXT_BY_MIME = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp',
   'image/heic': 'heic', 'image/heif': 'heif', 'video/mp4': 'mp4', 'video/quicktime': 'mov',
-  'video/webm': 'webm', 'video/3gpp': '3gp', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3',
+  'video/webm': 'webm', 'video/3gpp': '3gp', 'video/x-msvideo': 'avi', 'video/x-flv': 'flv',
+  'video/x-ms-wmv': 'wmv', 'video/mpeg': 'mpg', 'video/mp2t': 'ts', 'video/ogg': 'ogv',
+  'audio/mp4': 'm4a', 'audio/mpeg': 'mp3',
 };
 
 // 统一补齐 MIME 与扩展名，避免服务端把相机文件识别成普通文件（无法预览）
