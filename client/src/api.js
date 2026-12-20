@@ -148,7 +148,8 @@ export const api = {
       err.status = 401;
       throw err;
     }
-    const res = await fetch(BASE.replace(/\\/$/, '') + '/posts', {
+    const apiBase = BASE.endsWith('/') ? BASE.slice(0, -1) : BASE;
+    const res = await fetch(apiBase + '/posts', {
       method: 'POST',
       body: formData,
       headers: { Authorization: `Bearer ${token}` },
