@@ -1768,3 +1768,116 @@ body.dark .admin-detail-overlay .admin-detail-label{color:#b8c6dc!important}
 @media (prefers-reduced-motion: no-preference) {
   .admin-detail-box .admin-detail-summary:active { background: rgba(255,255,255,.06); }
 }
+
+
+/* 校园介绍页：恢复完整的按钮式交互外观与液态玻璃层次 */
+.about-page .page-title{
+  margin-bottom:22px;
+  padding:20px 22px;
+  border:1px solid color-mix(in srgb,var(--primary) 16%,var(--line));
+  border-radius:22px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 13%,var(--paper)),var(--paper) 72%);
+  box-shadow:0 12px 34px rgba(30,55,95,.07);
+}
+.about-page .about-download{
+  position:relative;display:flex;align-items:center;gap:14px;
+  min-height:78px;padding:15px 17px;margin:12px 0;
+  border:1px solid color-mix(in srgb,var(--primary) 20%,var(--line));
+  border-radius:18px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--paper) 88%,var(--primary-light)),var(--paper));
+  box-shadow:0 8px 24px rgba(25,50,90,.07),inset 0 1px 0 rgba(255,255,255,.65);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.about-page .about-download:hover{
+  transform:translateY(-2px);border-color:var(--primary);
+  box-shadow:0 13px 30px rgba(35,75,145,.13);
+}
+.about-page .about-download:active{transform:scale(.985)}
+.about-page .about-download-icon{
+  display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;
+  border-radius:15px;background:var(--primary-light);font-size:23px;
+}
+.about-page .about-download-text{display:grid;gap:3px;min-width:0;flex:1}
+.about-page .about-download-text strong{font-size:14px;font-weight:850}
+.about-page .about-download-text small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.about-page .about-download-arrow,.about-page .about-contact-arrow{
+  display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;
+  border-radius:50%;background:var(--primary-light);color:var(--primary-dark);
+  font-size:23px;font-weight:800;
+}
+.about-page .about-download-tip{
+  margin:8px 3px 15px;padding:11px 13px;border-radius:13px;
+  background:color-mix(in srgb,var(--warning) 9%,var(--paper));
+  border:1px solid color-mix(in srgb,var(--warning) 22%,var(--line));
+  color:var(--muted);font-size:12px;
+}
+.about-page .about-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:17px 0}
+.about-page .about-fact{
+  display:grid;justify-items:center;gap:4px;min-width:0;padding:14px 7px;
+  border:1px solid var(--line);border-radius:16px;background:var(--paper);
+  box-shadow:0 5px 18px rgba(25,42,74,.045);text-align:center;
+}
+.about-page .about-fact>span{font-size:23px}
+.about-page .about-fact strong{font-size:12px}
+.about-page .about-fact small{font-size:10px;color:var(--muted)}
+.about-page .about-card{
+  border:1px solid var(--line);
+  background:linear-gradient(160deg,var(--paper),color-mix(in srgb,var(--paper) 94%,var(--primary-light)));
+  box-shadow:0 12px 34px rgba(25,42,74,.06);
+}
+.about-page .about-section{
+  margin-top:18px;padding:16px 17px;border:1px solid var(--line);
+  border-radius:17px;background:color-mix(in srgb,var(--paper) 94%,var(--canvas));
+}
+.about-page .about-section h3{display:flex;align-items:center;gap:9px;margin:0 0 10px;font-size:16px}
+.about-page .about-section h3:before{content:'';width:4px;height:18px;border-radius:9px;background:var(--primary)}
+.about-page .about-section p,.about-page .about-list{font-size:13px;line-height:1.85}
+.about-page .about-list{padding-left:20px}
+.about-page .about-list li{padding:3px 0}
+.about-page .about-contact-card{
+  margin:16px 0;padding:17px;border:1px solid var(--line);border-radius:20px;
+  background:var(--paper);box-shadow:0 12px 34px rgba(25,42,74,.06);
+}
+.about-page .about-contact-title{margin:0 0 12px;font-size:16px;font-weight:850}
+.about-page .about-contact-row{
+  display:flex;align-items:center;gap:12px;min-height:64px;padding:11px 12px;
+  margin-top:8px;border:1px solid var(--line);border-radius:15px;
+  background:var(--canvas);color:var(--ink);
+}
+.about-page a.about-contact-row{
+  cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease;
+}
+.about-page a.about-contact-row:hover{transform:translateY(-1px);border-color:var(--primary);background:var(--primary-light)}
+.about-page a.about-contact-row:active{transform:scale(.985)}
+.about-page .about-contact-icon{
+  display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
+  border-radius:13px;background:var(--primary-light);font-size:20px;
+}
+.about-page .about-contact-main{display:grid;gap:2px;min-width:0;flex:1}
+.about-page .about-contact-main strong{font-size:13px}
+.about-page .about-contact-main small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.about-page .about-contact-arrow{font-size:20px}
+.about-page .about-section .btn{
+  min-height:44px;padding:10px 17px;border-radius:13px;
+  border:1px solid color-mix(in srgb,var(--primary) 25%,var(--line));
+  box-shadow:0 5px 15px rgba(35,75,145,.10);
+}
+body.dark .about-page .page-title,
+body.dark .about-page .about-download,
+body.dark .about-page .about-card,
+body.dark .about-page .about-section,
+body.dark .about-page .about-contact-card,
+body.dark .about-page .about-fact{
+  background:linear-gradient(145deg,rgba(34,47,70,.88),rgba(20,30,48,.92));
+  border-color:rgba(255,255,255,.12);
+  box-shadow:0 12px 34px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.06);
+}
+body.dark .about-page .about-contact-row{background:rgba(8,17,31,.42);border-color:rgba(255,255,255,.10)}
+@media(max-width:520px){
+  .about-page .page-title{padding:16px;border-radius:18px}
+  .about-page .about-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .about-page .about-card{padding:14px}
+  .about-page .about-section{padding:13px}
+  .about-page .about-contact-card{padding:13px}
+}
