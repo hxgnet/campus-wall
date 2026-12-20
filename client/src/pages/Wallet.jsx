@@ -439,7 +439,7 @@ export default function Wallet() {
               <div className="recharge-help">
                 <span>忘记填写 UID？</span>
                 <a href="https://work.weixin.qq.com/ca/cawcde6393385f3cec" target="_blank" rel="noopener noreferrer">联系微信客服</a>
-                <button type="button" onClick={() => navigate('/profile/hx_Gnet')}>查看 UID：hx_Gnet 主页</button>
+                <button type="button" onClick={() => navigate('/profile/hxGnet')}>查看 UID：hxGnet 主页</button>
               </div>
             </div>
           </div>
@@ -559,7 +559,7 @@ export default function Wallet() {
               <div className="modal-sub">仅支持微信 · 1 元 = 100 鹏币 · 赞赏留言请填写 UID</div>
               <img src="/reward-qr.png" alt="鹏币充值赞赏码" className="qr-modal-img" />
               <div className="qr-modal-tip">我的 UID：<b>{uid || '未登录'}</b></div>
-              <div className="qr-modal-tip small">忘记填写 UID：到「校园介绍」找客服，或搜索 UID hx_Gnet 发信息；鹏币将在 4 个工作日内发放。</div>
+              <div className="qr-modal-tip small">忘记填写 UID：到「校园介绍」找客服，或搜索 UID hxGnet 发信息；鹏币将在 4 个工作日内发放。</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={copyUid} disabled={!uid}>复制 UID</button>
                 <button type="button" className="btn btn-primary" style={{ flex: 1 }} onClick={() => setShowReward(false)}>关闭</button>
