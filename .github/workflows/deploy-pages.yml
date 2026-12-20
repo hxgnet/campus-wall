@@ -40,10 +40,11 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_BUCKET: ${{ secrets.SUPABASE_BUCKET }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: |
           set -e
-          for name in DATABASE_URL SUPABASE_SERVICE_KEY JWT_SECRET; do
+          for name in DATABASE_URL SUPABASE_SERVICE_KEY SUPABASE_BUCKET JWT_SECRET; do
             value="${!name}"
             if [ -n "$value" ]; then
               printf '%s' "$value" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
