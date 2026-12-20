@@ -442,6 +442,8 @@ export const api = {
   getIdentityList: () => request('/admin/identity', { headers: adminHeaders() }),
   getUserDetail: (uid) => request(`/admin/users/${uid}/detail`, { headers: adminHeaders() }),
   getUserProfileHistory: (uid) => request(`/admin/users/${uid}/profile-history`, { headers: adminHeaders() }),
+  adminResetCredential: (uid, type, newPassword, reason) =>
+    request(`/admin/users/${uid}/reset-credential`, { method: 'POST', body: JSON.stringify({ type, newPassword, reason }), headers: adminHeaders() }),
   restoreReputation: (uid, reputation = 100, reason = '') =>
     request(`/admin/users/${uid}/reputation`, { method: 'POST', body: JSON.stringify({ reputation, reason }), headers: adminHeaders() }),
   updateUserRole: (id, role, reason = '') =>
