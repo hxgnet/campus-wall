@@ -59,12 +59,9 @@ async function request(url, options = {}) {
   clearTimeout(timer);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    // 401 = token 确认失效，集中清除用户登录态（不影响管理员 token）
-    if (res.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user_info');
-      clearQueryCache();
-    }
+    // 不在通用请求层自动删除会话令牌。
+    // Worker 多实例/冷启动期间的短暂鉴权异常不应把刚登录的令牌清空；
+    // 由登录页、发帖等明确的用户操作展示服务端返回的真实错误。
     const err = new Error(data.error || '请求失败');
     err.status = res.status;
     throw err;
