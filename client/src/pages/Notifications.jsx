@@ -174,7 +174,7 @@ export default function Notifications() {
           </>
         )}
 
-        {!loadingData && hasLoaded && list.length === 0 ? (
+        {!loadingData && hasLoaded && !loadError && list.length === 0 ? (
           <div className="empty"><div className="empty-icon">🔔</div><div>暂无通知</div></div>
         ) : list.map((n) => (
           <div key={n.id} className="admin-post notif-card" style={{ cursor: (n.type === 'system' || n.type === 'friend_request' || n.type === 'intimacy_request' || n.post_id || n.type === 'message') ? 'pointer' : 'default' }} onClick={() => openNotification(n)}>
