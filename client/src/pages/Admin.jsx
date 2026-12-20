@@ -64,7 +64,7 @@ const PROFILE_HISTORY_LABELS = {
 
 export default function Admin() {
   const { user, login: loginUser } = useAuth();
-  const [loggedIn, setLoggedIn] = useState(() => user?.role === 'admin' || user?.role === 'super');
+  const [loggedIn, setLoggedIn] = useState(() => sessionStorage.getItem('admin_disabled') !== '1' && (user?.role === 'admin' || user?.role === 'super'));
   const [role, setRole] = useState(sessionStorage.getItem('admin_role') || user?.role || '');
   const isSuper = role === 'super';
   const [email, setEmail] = useState('');
@@ -72,7 +72,11 @@ export default function Admin() {
 
   useEffect(() => {
     if (!user) { setLoggedIn(false); return; }
-    if (user.role === 'admin' || user.role === 'super') setLoggedIn(true);
+    if (user.role === 'admin' || user.role === 'super') {
+      setLoggedIn(sessionStorage.getItem('admin_disabled') !== '1');
+    } else {
+      setLoggedIn(false);
+    }
   }, [user]);
   const [posts, setPosts] = useState([]);
   const [filter, setFilter] = useState('pending');
@@ -250,6 +254,7 @@ export default function Admin() {
     try {
       await loginUser(email.trim(), password);
       const r = await api.adminWhoami();
+      api.adminLogin();
       setRole(r.role);
       sessionStorage.setItem('admin_role', r.role);
       setTab('posts');
