@@ -6,369 +6,324 @@ import CameraCapture from '../components/CameraCapture.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 
-function kindOf(mime) {
-  if (/^image\//.test(mime)) return 'image';
-  if (/^video\//.test(mime)) return 'video';
-  if (/^audio\//.test(mime)) return 'audio';
-  return null;
+const MAX_FILE_SIZE = 40 * 1024 * 1024;
+const MAX_FILES = 100;
+
+function mediaKind(file) {
+  const mime = String(file?.type || '').toLowerCase();
+  const name = String(file?.name || '').toLowerCase();
+  if (mime.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/.test(name)) return 'image';
+  if (mime.startsWith('video/') || /\.(mp4|mov|m4v|3gp|3g2|webm|mkv|avi|flv|wmv|mpg|mpeg|ts|mts|m2ts|ogv|vob|asf|f4v)$/.test(name)) return 'video';
+  if (mime.startsWith('audio/') || /\.(m4a|mp3|aac|wav|ogg|amr|webm)$/.test(name)) return 'audio';
+  return 'file';
 }
 
-// 部分 WebView 用系统相机拍照后拿不到 MIME 类型，这里按扩展名兜底识别
-function kindOfFile(file) {
-  const known = kindOf(file.type || '');
-  if (known) return known;
-  const name = (file.name || '').toLowerCase();
-  if (/\.(mp4|mov|m4v|3gp|webm|mkv|avi|flv|wmv|mpg|mpeg|ts|mts|m2ts|ogv|vob|asf|f4v)$/.test(name)) return 'video';
-  if (/\.(m4a|mp3|aac|wav|ogg|amr)$/.test(name)) return 'audio';
-  if (/\.(jpe?g|png|gif|webp|heic|heif|bmp)$/.test(name)) return 'image';
-  return 'image';
-}
-
-// 系统相机在 WebView 中可能既没有 MIME 也没有扩展名，直接读文件头识别
-function sniffMime(buf) {
-  const ascii = (start, len) => String.fromCharCode(...buf.slice(start, start + len));
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (buf.length >= 8 && buf[0] === 0x89 && ascii(1, 3) === 'PNG') return 'image/png';
-  if (ascii(0, 3) === 'GIF') return 'image/gif';
-  if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
-  if (ascii(0, 4) === '\x1aE\xdf\xa3') return 'video/webm';
-  if (ascii(0, 4) === 'RIFF' && ascii(8, 3) === 'AVI') return 'video/x-msvideo';
-  if (ascii(0, 4) === 'FLV\x01') return 'video/x-flv';
-  if (ascii(0, 4) === 'OggS') return 'video/ogg';
-  if (ascii(4, 4) === 'ftyp') {
-    const brand = ascii(8, 4);
-    if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis'].includes(brand)) return 'image/heic';
-    if (brand === 'qt  ') return 'video/quicktime';
-    if (['3gp4', '3gp5', '3g2a'].includes(brand)) return 'video/3gpp';
-    return 'video/mp4';
-  }
-  return '';
-}
-
-const EXT_BY_MIME = {
-  'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp',
-  'image/heic': 'heic', 'image/heif': 'heif', 'video/mp4': 'mp4', 'video/quicktime': 'mov',
-  'video/webm': 'webm', 'video/3gpp': '3gp', 'video/x-msvideo': 'avi', 'video/x-flv': 'flv',
-  'video/x-ms-wmv': 'wmv', 'video/mpeg': 'mpg', 'video/mp2t': 'ts', 'video/ogg': 'ogv',
-  'audio/mp4': 'm4a', 'audio/mpeg': 'mp3',
-};
-
-// 统一补齐 MIME 与扩展名，避免服务端把相机文件识别成普通文件（无法预览）
-async function normalizeMediaFile(file) {
-  let mime = (file && file.type) || '';
-  if (!kindOf(mime)) {
-    try {
-      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-      mime = sniffMime(head);
-    } catch { mime = ''; }
-  }
-  if (!kindOf(mime)) {
-    const kind = kindOfFile(file);
-    mime = kind === 'video' ? 'video/mp4' : kind === 'audio' ? 'audio/mp4' : 'image/jpeg';
-  }
-  let name = (file && file.name) || `upload-${Date.now()}`;
-  if (!/\.[a-z0-9]{2,5}$/i.test(name)) {
-    const ext = EXT_BY_MIME[mime] || (mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '');
-    name += `.${ext}`;
-  }
-  try {
-    return new File([file], name, { type: mime });
-  } catch {
-    return file;
-  }
+function fileWithFallbackName(file, kind) {
+  if (file.name) return file;
+  const ext = kind === 'image' ? 'jpg' : kind === 'video' ? 'mp4' : kind === 'audio' ? 'webm' : 'bin';
+  try { return new File([file], 'campus-upload-' + Date.now() + '.' + ext, { type: file.type || (kind === 'image' ? 'image/jpeg' : kind === 'video' ? 'video/mp4' : 'application/octet-stream') }); }
+  catch { return file; }
 }
 
 export default function CreatePost() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading, refreshUser, logout } = useAuth();
   const [content, setContent] = useState('');
   const [anonymous, setAnonymous] = useState(false);
   const [tagInput, setTagInput] = useState('');
   const [tags, setTags] = useState([]);
   const [media, setMedia] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
   const [showEmoji, setShowEmoji] = useState(false);
   const [mentionList, setMentionList] = useState([]);
-  const [mentionPos, setMentionPos] = useState(null);
   const [quote, setQuote] = useState(null);
   const textareaRef = useRef(null);
+  const mediaRef = useRef(media);
+  mediaRef.current = media;
 
-  // 从帖子卡片「引用」进入时，加载原帖信息
+  useEffect(() => () => {
+    mediaRef.current.forEach((item) => {
+      if (item.preview && item.preview.startsWith('blob:')) URL.revokeObjectURL(item.preview);
+    });
+  }, []);
+
   useEffect(() => {
     const qid = searchParams.get('quote');
-    if (qid) {
-      api.getPost(qid).then((d) => {
-        const p = d.post || d;
-        setQuote({ id: Number(qid), content: p.content, nickname: p.nickname, category: p.category });
-      }).catch(() => {});
-    }
+    if (!qid) return;
+    let active = true;
+    api.getPost(qid).then((d) => {
+      if (!active) return;
+      const p = d.post || d;
+      setQuote({ id: Number(qid), content: p.content || '', nickname: p.nickname || '', category: p.category || '' });
+    }).catch(() => {});
+    return () => { active = false; };
   }, [searchParams]);
 
+  const addFiles = (incoming) => {
+    const selected = Array.from(incoming || []);
+    if (!selected.length) return;
+    setMedia((current) => {
+      const room = Math.max(0, MAX_FILES - current.length);
+      const accepted = [];
+      for (const raw of selected) {
+        if (accepted.length >= room) break;
+        if (!raw || !raw.size) continue;
+        if (raw.size > MAX_FILE_SIZE) {
+          alert('文件「' + (raw.name || '未命名') + '」超过 40MB，请压缩后再上传。');
+          continue;
+        }
+        const kind = mediaKind(raw);
+        const file = fileWithFallbackName(raw, kind);
+        const preview = kind === 'image' || kind === 'video' || kind === 'audio' ? URL.createObjectURL(file) : '';
+        accepted.push({ id: Date.now() + '-' + Math.random().toString(16).slice(2), file, kind, preview, name: file.name || '媒体文件' });
+      }
+      if (selected.length > room) alert('单条动态最多添加 100 个文件。');
+      return [...current, ...accepted];
+    });
+  };
+
+  const removeMedia = (id) => {
+    setMedia((current) => {
+      const target = current.find((item) => item.id === id);
+      if (target?.preview) URL.revokeObjectURL(target.preview);
+      return current.filter((item) => item.id !== id);
+    });
+  };
+
+  const addTag = () => {
+    const value = tagInput.trim().replace(/^#/, '');
+    if (!value) return;
+    if (tags.includes(value)) { setTagInput(''); return; }
+    if (tags.length >= 5) { alert('最多添加 5 个标签'); return; }
+    setTags((current) => [...current, value]);
+    setTagInput('');
+  };
+
+  const changeContent = (event) => {
+    const value = event.target.value;
+    setContent(value);
+    const cursor = event.target.selectionStart;
+    const match = value.slice(0, cursor).match(/@([a-zA-Z0-9_\u4e00-\u9fa5]{1,20})$/);
+    if (!match) { setMentionList([]); return; }
+    api.searchUsers(match[1]).then((users) => setMentionList(Array.isArray(users) ? users : [])).catch(() => setMentionList([]));
+  };
+
+  const insertMention = (username) => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const cursor = textarea.selectionStart;
+    const before = content.slice(0, cursor).replace(/@([a-zA-Z0-9_\u4e00-\u9fa5]{0,20})$/, '@' + username + ' ');
+    const next = before + content.slice(cursor);
+    setContent(next);
+    setMentionList([]);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(before.length, before.length);
+    });
+  };
+
+  const captureMedia = ({ type, photoBlob, videoBlob, file }) => {
+    if (file) { addFiles([file]); return; }
+    if (type === 'image' && photoBlob) {
+      addFiles([new File([photoBlob], 'camera-' + Date.now() + '.jpg', { type: 'image/jpeg' })]);
+      return;
+    }
+    if (type === 'video' && videoBlob) {
+      const ext = String(videoBlob.type || '').includes('mp4') ? 'mp4' : 'webm';
+      addFiles([new File([videoBlob], 'camera-' + Date.now() + '.' + ext, { type: videoBlob.type || 'video/webm' })]);
+      return;
+    }
+    if (type === 'live' && photoBlob && videoBlob) {
+      const ext = String(videoBlob.type || '').includes('mp4') ? 'mp4' : 'webm';
+      addFiles([
+        new File([photoBlob], 'live-photo-' + Date.now() + '.jpg', { type: 'image/jpeg' }),
+        new File([videoBlob], 'live-motion-' + Date.now() + '.' + ext, { type: videoBlob.type || 'video/webm' }),
+      ]);
+    }
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (loading) return;
+    if (!localStorage.getItem('token')) {
+      alert('当前登录凭据不存在，请重新登录后再发布。');
+      logout();
+      navigate('/login');
+      return;
+    }
+    if (!content.trim() && media.length === 0) {
+      alert('请填写动态内容或添加至少一个媒体文件。');
+      return;
+    }
+    setLoading(true);
+    try {
+      // 一次请求完成身份验证、媒体上传和帖子创建；不再先传媒体再二次提交 URL。
+      const body = new FormData();
+      body.append('content', content.trim());
+      body.append('anonymous', anonymous ? 'true' : 'false');
+      body.append('tags', JSON.stringify(tags));
+      body.append('displayMode', 'standard');
+      if (quote?.id) body.append('quotePostId', String(quote.id));
+      media.forEach((item) => body.append('media', item.file, item.file.name));
+      const result = await api.createPost(body);
+      mediaRef.current.forEach((item) => {
+        if (item.preview && item.preview.startsWith('blob:')) URL.revokeObjectURL(item.preview);
+      });
+      setMedia([]);
+      alert(result.message || '发布成功');
+      navigate('/');
+    } catch (error) {
+      if (error.status === 401) {
+        logout();
+        alert('登录凭据已失效，请重新登录后再发布。');
+        navigate('/login');
+      } else {
+        alert(error.message || '发布失败，请稍后重试。');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (authLoading) {
+    return <div className="page"><div className="container" style={{ padding: 40, textAlign: 'center' }}>正在确认登录状态…</div></div>;
+  }
   if (!user) {
     return (
       <div className="page">
-        <div className="container" style={{ textAlign: 'center', marginTop: 80 }}>
-          <div className="empty-icon" style={{ fontSize: 48 }}>🔐</div>
-          <p style={{ margin: '12px 0' }}>请先登录后再发帖</p>
-          <button className="btn btn-primary" onClick={() => navigate('/login')}>去登录</button>
+        <div className="container" style={{ maxWidth: 520, margin: '70px auto', padding: 24, textAlign: 'center', borderRadius: 22, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
+          <div style={{ fontSize: 42 }}>🔐</div>
+          <h2>登录后发布动态</h2>
+          <p style={{ color: 'var(--text-light)' }}>请先登录账号，登录后即可发布文字、图片、视频和语音。</p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/login')}>前往登录</button>
         </div>
       </div>
     );
   }
 
-  const handleFiles = async (e) => {
-    const files = Array.from(e.target.files);
-    e.target.value = '';
-    for (const raw of files) {
-      const file = await normalizeMediaFile(raw);
-      const type = kindOf(file.type) || 'file';
-      const reader = new FileReader();
-      reader.onload = () => setMedia((prev) => [...prev, { url: reader.result, file, type }]);
-      reader.onerror = () => alert(`读取文件失败：${file.name || '未知文件'}`);
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // 摄像头拍摄结果：立即上传，拿到服务端地址后加入媒体列表
-  const handleCapture = async ({ type, photoBlob, videoBlob, file }) => {
-    setUploading(true);
-    try {
-      const upload = async (blob, name, mime) => {
-        const res = await api.uploadMedia([new File([blob], name, { type: mime })]);
-        return res.files[0];
-      };
-      const stamp = Date.now();
-      if (file) {
-        const normalized = await normalizeMediaFile(file);
-        const res = await api.uploadMedia([normalized]);
-        if (!res.files || !res.files.length) throw new Error('服务器没有收到文件，请重试');
-        setMedia((prev) => [...prev, { ...res.files[0], serverOnly: true }]);
-      } else if (type === 'image') {
-        const saved = await upload(photoBlob, `camera-${stamp}.jpg`, 'image/jpeg');
-        setMedia((prev) => [...prev, { type: 'image', url: saved.url, serverOnly: true }]);
-      } else if (type === 'video') {
-        const ext = (videoBlob.type || '').includes('mp4') ? 'mp4' : 'webm';
-        const saved = await upload(videoBlob, `camera-${stamp}.${ext}`, videoBlob.type || 'video/webm');
-        setMedia((prev) => [...prev, { type: 'video', url: saved.url, serverOnly: true }]);
-      } else {
-        const ext = (videoBlob.type || '').includes('mp4') ? 'mp4' : 'webm';
-        const photo = await upload(photoBlob, `live-${stamp}.jpg`, 'image/jpeg');
-        const clip = await upload(videoBlob, `live-${stamp}.${ext}`, videoBlob.type || 'video/webm');
-        setMedia((prev) => [...prev, { type: 'live', url: photo.url, video: clip.url, serverOnly: true }]);
-      }
-    } catch (err) {
-      alert(`上传失败：${err.message}`);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const addTag = () => {
-    const t = tagInput.trim().replace(/^#/, '');
-    if (t && !tags.includes(t) && tags.length < 5) {
-      setTags([...tags, t]);
-      setTagInput('');
-    }
-  };
-
-  const handleContentChange = (e) => {
-    const val = e.target.value;
-    setContent(val);
-    const cursor = e.target.selectionStart;
-    const before = val.slice(0, cursor);
-    const match = before.match(/@([a-zA-Z0-9_\u4e00-\u9fa5]{0,20})$/);
-    if (match) {
-      const q = match[1];
-      if (q.length > 0) {
-        api.searchUsers(q).then(setMentionList).catch(() => {});
-        const ta = textareaRef.current;
-        if (ta) {
-          const rect = ta.getBoundingClientRect();
-          setMentionPos({ top: rect.top - 120, left: rect.left });
-        }
-      } else {
-        setMentionList([]);
-      }
-    } else {
-      setMentionList([]);
-    }
-  };
-
-  const insertMention = (username) => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const cursor = ta.selectionStart;
-    const before = content.slice(0, cursor);
-    const after = content.slice(cursor);
-    const newBefore = before.replace(/@([a-zA-Z0-9_\u4e00-\u9fa5]{0,20})$/, `@${username} `);
-    setContent(newBefore + after);
-    setMentionList([]);
-    setTimeout(() => {
-      ta.focus();
-      const pos = newBefore.length;
-      ta.setSelectionRange(pos, pos);
-    }, 0);
-  };
-
-  useEffect(() => {
-    const close = () => setMentionList([]);
-    if (mentionList.length > 0) {
-      document.addEventListener('click', close);
-      return () => document.removeEventListener('click', close);
-    }
-  }, [mentionList]);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (loading) return;
-    if (!content.trim() && media.length === 0) { alert('请输入内容或添加图片/视频'); return; }
-    setLoading(true);
-    try {
-      const fd = new FormData();
-      fd.append('content', content);
-      fd.append('anonymous', anonymous ? 'true' : 'false');
-      fd.append('tags', JSON.stringify(tags));
-      media.filter((m) => m.file).forEach((m) => fd.append('media', m.file));
-      const preUploaded = media.filter((m) => m.serverOnly).map((m) => (
-        m.type === 'live' ? { type: 'live', url: m.url, video: m.video } : { type: m.type, url: m.url }
-      ));
-      if (preUploaded.length) fd.append('mediaUrls', JSON.stringify(preUploaded));
-      if (quote) fd.append('quotePostId', String(quote.id));
-      const res = await api.createPost(fd);
-      alert(res.message || '发布成功');
-      navigate('/');
-    } catch (err) { alert(err.message); }
-    finally { setLoading(false); }
-  };
-
   return (
-    <div className="page compose-page">
-      <div className="container compose-container">
-        <header className="compose-heading"><div><span className="compose-eyebrow">CREATE · CAMPUS WALL</span><h1 className="page-title">发布动态</h1><p>记录校园生活，和同学分享值得记住的瞬间。</p></div><span className="compose-count">{content.length}<small>/3000</small></span></header>
-        <form className="compose-form" onSubmit={submit}>
-          <div className="compose-panel">
-          {quote && (
-            <div className="quote-card">
-              <div className="quote-head">
-                📎 引用 @{quote.nickname || '同学'} · {quote.category || '帖子'}
-                <button type="button" className="btn-text" onClick={() => setQuote(null)}>取消引用</button>
-              </div>
-              <div className="quote-body">{quote.content?.slice(0, 100) || '（无文字内容）'}</div>
-            </div>
-          )}
+    <div className="page" style={{ paddingBottom: 36 }}>
+      <div className="container" style={{ maxWidth: 760, margin: '0 auto', padding: '18px 14px 30px' }}>
+        <header style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
+          <div>
+            <div style={{ color: 'var(--primary)', fontSize: 11, fontWeight: 800, letterSpacing: 2 }}>CAMPUS WALL · CREATE</div>
+            <h1 className="page-title" style={{ margin: '5px 0' }}>发布动态</h1>
+            <p style={{ color: 'var(--text-light)', fontSize: 13, margin: 0 }}>分享校园里的新鲜事与值得记录的瞬间。</p>
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-light)', whiteSpace: 'nowrap' }}>{content.length}/3000</div>
+        </header>
 
-          <div className="form-group compose-section" style={{ position: 'relative' }}>
-            <label className="form-label">内容</label>
-            <textarea
-              ref={textareaRef}
-              className="form-textarea"
-              placeholder="说点什么吧... 输入 @ 可提及其他用户"
-              value={content}
-              onChange={handleContentChange}
-              maxLength={3000}
-            />
-            {mentionList.length > 0 && mentionPos && (
-              <div className="mention-dropdown" style={{ top: mentionPos.top, left: mentionPos.left }} onClick={(e) => e.stopPropagation()}>
-                {mentionList.map((u) => (
-                  <div key={u.uid} className="mention-item" onClick={() => insertMention(u.username)}>
-                    <span className="post-avatar" style={{ width: 24, height: 24, fontSize: 11 }}>
-                      {u.avatar ? <img src={u.avatar} alt="" /> : (u.nickname || '?')[0]}
-                    </span>
-                    <span>@{u.username}</span>
-                    <span style={{ color: 'var(--text-light)', fontSize: 12 }}>{u.nickname}</span>
+        <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
+          <section style={{ padding: 16, borderRadius: 22, background: 'var(--card-bg)', border: '1px solid var(--border-color)', boxShadow: '0 8px 28px rgba(0,0,0,.06)' }}>
+            {quote && (
+              <div style={{ padding: 12, borderRadius: 14, marginBottom: 14, background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, color: 'var(--text-light)' }}>
+                  <span>引用 @{quote.nickname || '同学'} · {quote.category || '帖子'}</span>
+                  <button type="button" className="btn-text" onClick={() => setQuote(null)}>取消引用</button>
+                </div>
+                <div style={{ marginTop: 7, fontSize: 13 }}>{quote.content.slice(0, 160) || '（原帖没有文字内容）'}</div>
+              </div>
+            )}
+
+            <label htmlFor="new-post-content" style={{ display: 'block', fontWeight: 750, marginBottom: 10 }}>这一刻想说什么？</label>
+            <div style={{ position: 'relative' }}>
+              <textarea
+                id="new-post-content"
+                ref={textareaRef}
+                value={content}
+                onChange={changeContent}
+                maxLength={3000}
+                rows={7}
+                placeholder="写下你的校园日常… 输入 @ 可以提及同学"
+                style={{ width: '100%', resize: 'vertical', minHeight: 150, padding: 14, borderRadius: 16, border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', outline: 'none', font: 'inherit', lineHeight: 1.7, boxSizing: 'border-box' }}
+              />
+              {mentionList.length > 0 && (
+                <div style={{ position: 'absolute', zIndex: 20, left: 8, right: 8, top: '100%', maxHeight: 190, overflowY: 'auto', padding: 6, borderRadius: 14, background: 'var(--card-bg)', border: '1px solid var(--border-color)', boxShadow: '0 12px 32px rgba(0,0,0,.16)' }}>
+                  {mentionList.map((person) => (
+                    <button key={person.uid} type="button" onClick={() => insertMention(person.username)} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 9, padding: 9, border: 0, borderRadius: 10, background: 'transparent', color: 'var(--text-primary)', textAlign: 'left' }}>
+                      <span style={{ width: 28, height: 28, borderRadius: '50%', overflow: 'hidden', display: 'grid', placeItems: 'center', background: 'var(--bg-secondary)' }}>
+                        {person.avatar ? <img src={person.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (person.nickname || '?').slice(0, 1)}
+                      </span>
+                      <span>@{person.username}</span><small style={{ color: 'var(--text-light)' }}>{person.nickname}</small>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 9 }}>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowEmoji((v) => !v)}>😊 添加表情</button>
+              <span style={{ fontSize: 12, color: 'var(--text-light)' }}>{content.length} / 3000</span>
+            </div>
+            {showEmoji && (
+              <div className="emoji-picker" style={{ marginTop: 10 }}>
+                {EMOJIS.map((emoji, index) => <button key={index} type="button" onClick={() => setContent((value) => value + emoji)}>{emoji}</button>)}
+              </div>
+            )}
+          </section>
+
+          <section style={{ padding: 16, borderRadius: 22, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
+            <div style={{ fontWeight: 750, marginBottom: 10 }}>添加图片、视频或语音</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginBottom: 12 }}>
+              <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+                ＋ 选择媒体
+                <input type="file" accept="image/*,video/*,audio/*" multiple hidden onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
+              </label>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowCamera(true)}>📷 拍照 / 录像</button>
+              <RecordButton disabled={loading} onRecorded={(file) => addFiles([file])} />
+            </div>
+
+            {media.length > 0 ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(112px,1fr))', gap: 10 }}>
+                {media.map((item) => (
+                  <div key={item.id} style={{ position: 'relative', minWidth: 0, overflow: 'hidden', borderRadius: 14, border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
+                    {item.kind === 'image' && item.preview ? <img src={item.preview} alt={item.name} style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }} /> : null}
+                    {item.kind === 'video' && item.preview ? <video src={item.preview} muted playsInline preload="metadata" style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }} /> : null}
+                    {item.kind === 'audio' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', fontSize: 30 }}>🎙️</div> : null}
+                    {item.kind === 'file' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', padding: 8, textAlign: 'center', fontSize: 12 }}>📎<span>{item.name}</span></div> : null}
+                    <div style={{ padding: '6px 7px', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
+                    <button type="button" onClick={() => removeMedia(item.id)} aria-label="移除媒体" style={{ position: 'absolute', top: 5, right: 5, width: 26, height: 26, border: 0, borderRadius: 20, color: '#fff', background: 'rgba(0,0,0,.68)', fontSize: 18 }}>×</button>
                   </div>
                 ))}
               </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-              <button type="button" className="reply-link" onClick={() => setShowEmoji(!showEmoji)}>😊 表情</button>
-              <span style={{ fontSize: 12, color: 'var(--text-light)' }}>{content.length}/3000</span>
-            </div>
-            {showEmoji && (
-              <div className="emoji-picker">
-                {EMOJIS.map((e, i) => (<button key={i} type="button" onClick={() => { setContent((c) => c + e); }}>{e}</button>))}
+            ) : (
+              <div style={{ padding: '22px 12px', textAlign: 'center', borderRadius: 15, border: '1px dashed var(--border-color)', color: 'var(--text-light)', fontSize: 13 }}>
+                还没有添加媒体。可一次选择多张图片、视频或语音。
               </div>
             )}
-          </div>
+            <p style={{ color: 'var(--text-light)', fontSize: 12, lineHeight: 1.6, margin: '11px 0 0' }}>单个文件最大 40MB，最多 100 个。选择完成后会在点击发布时一次性上传，不会提前单独上传媒体。</p>
+          </section>
 
-          <div className="form-group compose-section">
-            <label className="form-label">标签（最多5个，可选）</label>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <input className="form-input" placeholder="输入标签后回车" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} />
+          <section style={{ padding: 16, borderRadius: 22, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
+            <div style={{ fontWeight: 750, marginBottom: 10 }}>话题标签</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input value={tagInput} onChange={(event) => setTagInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } }} placeholder="例如：校园生活" style={{ flex: 1, minWidth: 0, padding: 11, borderRadius: 12, border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }} />
               <button type="button" className="btn btn-secondary" onClick={addTag}>添加</button>
             </div>
-            {tags.length > 0 && (
-              <div style={{ marginTop: 8 }}>
-                {tags.map((t, i) => (
-                  <span key={i} className="tag-chip" style={{ cursor: 'pointer' }} onClick={() => setTags(tags.filter((_, j) => j !== i))}>#{t} ×</span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="form-group compose-section">
-            <label className="form-label">图片 / 视频（可选，数量不限）</label>
-            <div className="image-preview">
-              {media.map((m, i) => (
-                <div className="image-preview-item" key={i}>
-                  {(m.type === 'image' || m.type === 'live') && <img src={m.url} alt="" />}
-                  {m.type === 'video' && <video src={m.url} muted />}
-                  {m.type === 'audio' && <span>🎙️ 语音</span>}
-                  {m.type === 'file' && <span>📎 {m.name || '文件'}</span>}
-                  {m.type === 'live' && <span className="media-live-badge">实况</span>}
-                  <button type="button" className="image-preview-remove" onClick={() => setMedia(media.filter((_, j) => j !== i))}>×</button>
-                </div>
-              ))}
-              <label className="upload-btn">
-                <span style={{ fontSize: 24 }}>+</span><span>上传媒体</span>
-                <input type="file" accept="image/*,video/*,audio/*" multiple onChange={handleFiles} style={{ display: 'none' }} />
+            {tags.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 10 }}>{tags.map((tag) => <button type="button" key={tag} onClick={() => setTags((current) => current.filter((value) => value !== tag))} style={{ border: '1px solid var(--border-color)', borderRadius: 99, padding: '6px 10px', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>#{tag} ×</button>)}</div>}
+            <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-color)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontWeight: 650 }}>
+                <input type="checkbox" checked={anonymous} onChange={(event) => setAnonymous(event.target.checked)} />
+                匿名发布
               </label>
-              <button type="button" className="upload-btn" onClick={() => setShowCamera(true)} disabled={uploading}>
-                <span style={{ fontSize: 24 }}>📷</span><span>{uploading ? '上传中...' : '拍照 / 录像'}</span>
-              </button>
-              <RecordButton
-                disabled={uploading}
-                onRecorded={async (file) => {
-                  setUploading(true);
-                  try {
-                    const res = await api.uploadMedia([file]);
-                    setMedia((prev) => [...prev, { ...res.files[0], serverOnly: true }]);
-                  } catch (err) { alert(`语音上传失败：${err.message}`); }
-                  finally { setUploading(false); }
-                }}
-              />
+              <p style={{ color: 'var(--text-light)', fontSize: 12, margin: '7px 0 0' }}>开启后，其他同学看到的是「匿名同学」，不会显示你的昵称、头像和主页入口。</p>
+              <p style={{ color: 'var(--text-light)', fontSize: 12, margin: '9px 0 0' }}>当前发帖昵称：{user.nickname || user.username || '校园墙用户'}</p>
             </div>
-            <p className="anon-hint">支持图片、视频与语音（单个文件最大 40MB）；「实况」为 1 张照片 + 约 3 秒短视频的伪实况。</p>
-          </div>
+          </section>
 
-          <div className="form-group compose-section">
-            <p style={{ fontSize: 13, color: 'var(--text-light)', margin: '4px 0' }}>发帖昵称将使用你当前的昵称「{user.nickname}」</p>
-            <label className="anon-toggle">
-              <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
-              <span>匿名发布</span>
-            </label>
-            <p className="anon-hint">开启后其他同学只会看到「匿名同学」，看不到你的昵称、头像与主页入口。</p>
-          </div>
-
-          </div>
-          <div className="compose-submit-panel">
-            <button type="submit" className="btn btn-primary btn-block" disabled={loading || uploading}>{loading ? '发布中...' : uploading ? '媒体上传中...' : '发布动态'}</button>
-            <p className="compose-review-hint">发布内容将按社区规则进入审核流程，通过后公开展示。</p>
-            <p className="legal-notice">
-              发布即表示你已阅读并同意
-              <button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>《用户协议与免责声明》</button>
-              ，请勿发布违法、侵权、骚扰或泄露他人隐私的内容。
-            </p>
-          </div>
+          <section style={{ padding: 15, borderRadius: 20, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
+            <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+              {loading ? '正在上传媒体并发布…' : '发布动态'}
+            </button>
+            <p style={{ color: 'var(--text-light)', fontSize: 12, textAlign: 'center', lineHeight: 1.6, margin: '10px 0 4px' }}>发布即表示你同意社区规则。请勿发布违法、侵权、骚扰或泄露他人隐私的内容。</p>
+            <div style={{ textAlign: 'center' }}><button type="button" className="link-btn" onClick={() => setShowAgreement(true)}>查看《用户协议与免责声明》</button></div>
+          </section>
         </form>
       </div>
-      {showCamera && (
-        <CameraCapture onClose={() => setShowCamera(false)} onCapture={handleCapture} />
-      )}
+
+      {showCamera && <CameraCapture onClose={() => setShowCamera(false)} onCapture={captureMedia} />}
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
   );
