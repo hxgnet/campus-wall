@@ -40,9 +40,11 @@ export function AuthProvider({ children }) {
         return;
       } catch (err) {
         if (err && err.status === 401) {
-          localStorage.removeItem(TOKEN_KEY);
-          localStorage.removeItem(USER_KEY);
-          setUser(null);
+          // /auth/me 的单次 401 不足以证明本地会话凭据已损坏：
+          // Worker 多实例切换/部署切换期间可能短暂命中不同运行实例。
+          // 保留 token 与缓存用户，让后续受保护请求给出真实鉴权结果；
+          // 只有用户主动退出或明确重新登录时才替换凭据。
+          setUser(readCachedUser());
           return;
         }
         // 非 401：首次失败等 1.5s 重试一次（兼容 Worker 冷启动 / 弱网），仍失败则保留缓存
