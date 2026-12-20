@@ -29,6 +29,7 @@ export default function GroupChat() {
   const [showAgreement, setShowAgreement] = useState(false);
   const [coins, setCoins] = useState(null);
   const [error, setError] = useState('');
+  const [pollError, setPollError] = useState('');
   const [showMembers, setShowMembers] = useState(false);
   const [inviteInput, setInviteInput] = useState('');
   const [memberBusy, setMemberBusy] = useState(false);
@@ -80,11 +81,14 @@ export default function GroupChat() {
         const last = list[list.length - 1];
         const prevLast = prev[prev.length - 1];
         const changed = list.length !== prev.length || (last && prevLast && last.id !== prevLast.id);
+        setPollError('');
         if (changed) {
           messagesQuery.updateData(list);
           api.markGroupRead(id).catch(() => {});
         }
-      } catch { /* 弱网下保留本地缓存 */ }
+      } catch (pollErr) {
+        setPollError(pollErr?.message || '群聊消息刷新失败，请检查网络后重试');
+      }
     }, 8000);
     return () => clearInterval(timer);
   }, [id, user, messages.length, messagesQuery.data, messagesQuery.updateData]);
@@ -357,7 +361,12 @@ export default function GroupChat() {
           )}
         </div>
 
-        {(error || groupQuery.error?.message) && <div className="form-error">{error || groupQuery.error.message}</div>}
+        {(error || groupQuery.error?.message || messagesQuery.error?.message || pollError) && (
+          <div className="form-error" role="alert">
+            {error || groupQuery.error?.message || messagesQuery.error?.message || pollError}
+            <button type="button" className="link-btn" onClick={() => { setPollError(''); groupQuery.reload(); messagesQuery.reload(); }}>重新加载</button>
+          </div>
+        )}
         {!messages.some((m) => m.share_type) && members.length > 0 && (
           <div className="group-members-hint">成员：{members.slice(0, 8).map((m) => m.nickname || m.uid).join('、')}{members.length > 8 ? ' 等' : ''}</div>
         )}

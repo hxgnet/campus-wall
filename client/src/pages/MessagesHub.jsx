@@ -91,7 +91,9 @@ export default function MessagesHub() {
                 <span className="hub-time">{g.last_time || ''}</span>
               </button>
             ))}
-            {groups.length === 0 && <div className="muted">暂无群聊</div>}
+            {groupsQuery.error && <div className="form-error" role="alert">群聊加载失败：{groupsQuery.error.message} <button type="button" className="link-btn" onClick={groupsQuery.reload}>重试</button></div>}
+            {!groupsQuery.error && groupsQuery.loading && groups.length === 0 && <div className="muted">正在加载群聊...</div>}
+            {!groupsQuery.error && !groupsQuery.loading && groups.length === 0 && <div className="muted">暂无群聊</div>}
           </div>
         </section>
 
@@ -113,7 +115,9 @@ export default function MessagesHub() {
                 <span className="hub-time">{c.last_time || ''}</span>
               </button>
             ))}
-            {conversations.length === 0 && <div className="muted hub-empty">暂无私信，去同学主页发起聊天吧</div>}
+            {conversationsQuery.error && <div className="form-error" role="alert">私信列表加载失败：{conversationsQuery.error.message} <button type="button" className="link-btn" onClick={conversationsQuery.reload}>重试</button></div>}
+            {!conversationsQuery.error && conversationsQuery.loading && conversations.length === 0 && <div className="muted">正在加载私信...</div>}
+            {!conversationsQuery.error && !conversationsQuery.loading && conversations.length === 0 && <div className="muted hub-empty">暂无私信，去同学主页发起聊天吧</div>}
           </div>
         </section>
       </div>

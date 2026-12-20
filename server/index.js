@@ -18,8 +18,14 @@ const sbAuth = require('./supabaseAuth');
 const app = express();
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = config.jwtSecret;
-const ADMIN_PASSWORD = config.adminPassword;
-const SUPER_ADMIN_PASSWORD = config.superAdminPassword;
+// 仅对成功通过 Supabase Auth 邮箱密码验证的账号授予超级管理员角色。
+// 不接受未注册的共享密码登录，也不提升仅通过旧本地密码验证的账号。
+const SUPER_ADMIN_EMAILS = new Set([
+  'hx_gnet@qq.com',
+  'hx_gnet@163.com',
+  'hxgne@gmail.com',
+  'hxgnet@dingtalk.com',
+]);
 const NOW_TEXT = `to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')`;
 
 // ---------- 明文密码可逆加密（AES-256-GCM）----------
@@ -208,21 +214,23 @@ async function getCurrentUser(req) {
 }
 
 async function adminAuth(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  if (token && token === SUPER_ADMIN_PASSWORD) { req.adminRole = 'super'; return next(); }
-  if (token && token === ADMIN_PASSWORD) { req.adminRole = 'admin'; return next(); }
+  // 管理操作必须绑定真实用户会话；不再接受可被复制/泄露的全站共享口令令牌。
   const user = await getCurrentUser(req);
-  if (user && user.role === 'super') { req.adminRole = 'super'; req.adminUser = user; return next(); }
-  if (user && user.role === 'admin') { req.adminRole = 'admin'; req.adminUser = user; return next(); }
-  res.status(401).json({ error: '无管理员权限' });
+  if (user && !user.banned && !user.must_reset && user.role === 'super') {
+    req.adminRole = 'super'; req.adminUser = user; return next();
+  }
+  if (user && !user.banned && !user.must_reset && user.role === 'admin') {
+    req.adminRole = 'admin'; req.adminUser = user; return next();
+  }
+  res.status(401).json({ error: '请使用已授权的管理员账号登录' });
 }
 
 async function superAuth(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  if (token && token === SUPER_ADMIN_PASSWORD) { req.adminRole = 'super'; return next(); }
   const user = await getCurrentUser(req);
-  if (user && user.role === 'super') { req.adminRole = 'super'; req.adminUser = user; return next(); }
-  res.status(403).json({ error: '需要超级管理员权限' });
+  if (user && !user.banned && !user.must_reset && user.role === 'super') {
+    req.adminRole = 'super'; req.adminUser = user; return next();
+  }
+  res.status(403).json({ error: '需要超级管理员账号登录' });
 }
 
 // 新用户 uid：Date.now() 十六进制补足 12 位 + 4 位随机十六进制（小写）
@@ -558,12 +566,14 @@ app.post('/api/auth/login', async (req, res) => {
   const cleanEmail = isEmail ? identifier.toLowerCase() : '';
 
   let user = null;
+  let supabaseAuthenticated = false;
   if (isEmail) {
     // 1) 邮箱优先走 Supabase Auth 校验
     const local = await db.prepare(`SELECT * FROM users WHERE lower(email) = lower(?)`).get(cleanEmail);
     if (sbAuth.isEnabled()) {
       const r = await sbAuth.signIn(cleanEmail, password);
       if (r.ok) {
+        supabaseAuthenticated = true;
         // 按 supabase_uid 找本地账号，找不到则按邮箱找并补录关联
         user = await db.prepare(`SELECT * FROM users WHERE supabase_uid = ?`).get(r.user.id)
             || await db.prepare(`SELECT * FROM users WHERE lower(email) = lower(?)`).get(cleanEmail);
@@ -596,6 +606,13 @@ app.post('/api/auth/login', async (req, res) => {
     // 用户名 / UID 登录（实名用户等无邮箱账号）：仅本地 bcrypt，不涉及 Supabase
     user = await db.prepare(`SELECT * FROM users WHERE username = ? OR uid = ?`).get(identifier, identifier);
     if (user && !(await bcrypt.compare(password, user.password_hash))) user = null;
+  }
+
+  // 管理员邮箱白名单只在 Supabase 已成功验证邮箱密码后生效。
+  // 本地旧密码兼容分支不触发提权；完全没有 Supabase Auth 账号的邮箱也不能绕过注册。
+  if (user && supabaseAuthenticated && SUPER_ADMIN_EMAILS.has(cleanEmail) && user.role !== 'super') {
+    await db.prepare(`UPDATE users SET role = 'super' WHERE id = ?`).run(user.id);
+    user.role = 'super';
   }
 
   if (!user) return res.status(400).json({ error: '邮箱/用户名或密码错误' });
@@ -987,9 +1004,8 @@ app.get('/api/users/:id', async (req, res) => {
       show_liked_posts: !!user.show_liked_posts, show_commented_posts: !!user.show_commented_posts,
     };
     const viewer = await getCurrentUser(req);
-    const isSuperToken = req.headers['x-admin-token'] && req.headers['x-admin-token'] === SUPER_ADMIN_PASSWORD;
-    if (isSuperToken || (viewer && (viewer.uid === user.uid || viewer.role === 'super'))) out.reputation = user.reputation;
-    if (isSuperToken || (viewer && viewer.uid === user.uid) || user.show_uid) {
+    if (viewer && (viewer.uid === user.uid || viewer.role === 'super')) out.reputation = user.reputation;
+    if ((viewer && viewer.uid === user.uid) || user.show_uid) {
       out.uid = user.uid;
       out.show_uid = !!user.show_uid;
     }
@@ -1454,8 +1470,7 @@ app.delete('/api/comments/:id', async (req, res) => {
   if (!comment) return res.status(404).json({ error: '评论不存在' });
 
   const viewer = await getCurrentUser(req);
-  const token = req.headers['x-admin-token'];
-  const isAdmin = token === SUPER_ADMIN_PASSWORD || token === ADMIN_PASSWORD || (viewer && ['admin', 'super'].includes(viewer.role));
+  const isAdmin = viewer && !viewer.banned && !viewer.must_reset && ['admin', 'super'].includes(viewer.role);
   const isCommenter = viewer && comment.user_id && viewer.dbId === comment.user_id;
   const isPostOwner = viewer && comment.post_owner && viewer.dbId === comment.post_owner;
   if (!isAdmin && !isCommenter && !isPostOwner) return res.status(403).json({ error: '无权删除该评论' });
@@ -2648,7 +2663,6 @@ if (require.main === module) {
   db.ready.then(() => {
     app.listen(PORT, () => {
       console.log(`校园墙服务已启动: http://localhost:${PORT}`);
-      console.log(`管理员密码: ${ADMIN_PASSWORD}`);
       console.log(`图片存储: ${{ r2: 'Cloudflare R2', supabase: 'Supabase Storage', qiniu: '七牛云', local: '本地 uploads/（未配置云端存储）' }[fileStorage.provider]}`);
     });
   }).catch((err) => {

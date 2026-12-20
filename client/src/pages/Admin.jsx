@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
 import MediaView from '../components/MediaView.jsx';
 import Portal from '../components/Portal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
@@ -62,10 +63,21 @@ const PROFILE_HISTORY_LABELS = {
 };
 
 export default function Admin() {
-  const [loggedIn, setLoggedIn] = useState(api.isAdmin());
-  const [role, setRole] = useState(sessionStorage.getItem('admin_role') || '');
+  const { user, login: loginUser } = useAuth();
+  const [loggedIn, setLoggedIn] = useState(() => sessionStorage.getItem('admin_disabled') !== '1' && (user?.role === 'admin' || user?.role === 'super'));
+  const [role, setRole] = useState(sessionStorage.getItem('admin_role') || user?.role || '');
   const isSuper = role === 'super';
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    if (!user) { setLoggedIn(false); return; }
+    if (user.role === 'admin' || user.role === 'super') {
+      setLoggedIn(sessionStorage.getItem('admin_disabled') !== '1');
+    } else {
+      setLoggedIn(false);
+    }
+  }, [user]);
   const [posts, setPosts] = useState([]);
   const [filter, setFilter] = useState('pending');
   const [loading, setLoading] = useState(false);
@@ -239,21 +251,23 @@ export default function Admin() {
 
   const login = async (e) => {
     e.preventDefault();
-    api.adminLogin(password);
     try {
+      await loginUser(email.trim(), password);
       const r = await api.adminWhoami();
+      api.adminLogin();
       setRole(r.role);
       sessionStorage.setItem('admin_role', r.role);
       setTab('posts');
       setLoggedIn(true);
+      setPassword('');
     } catch (err) {
       api.adminLogout();
       setLoggedIn(false);
-      alert('密码错误或无管理员权限');
+      alert(err?.message || '邮箱/密码错误，或该账号没有管理员权限');
     }
   };
 
-  const logout = () => { api.adminLogout(); clearAdminCache(); setLoggedIn(false); setPassword(''); setRole(''); setTab('posts'); };
+  const logout = () => { api.adminLogout(); clearAdminCache(); setLoggedIn(false); setEmail(''); setPassword(''); setRole(''); setTab('posts'); };
 
   useEffect(() => {
     if (loggedIn) api.getAdminCategories().then(setCategories).catch(() => {});
@@ -950,11 +964,14 @@ export default function Admin() {
             <h2 style={{ textAlign: 'center', marginBottom: 20 }}>🔐 管理员登录</h2>
             <form onSubmit={login}>
               <div className="form-group">
-                <input type="password" className="form-input" placeholder="请输入管理员密码" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+                <input type="email" className="form-input" placeholder="管理员邮箱" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus />
               </div>
-              <button type="submit" className="btn btn-primary btn-block">登录</button>
+              <div className="form-group">
+                <input type="password" className="form-input" placeholder="该邮箱的登录密码" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+              </div>
+              <button type="submit" className="btn btn-primary btn-block">验证并登录</button>
             </form>
-            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>管理员 / 超级管理员口令登录</p>
+            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>管理员邮箱需通过 Supabase 验证；授权成功后自动进入管理后台。</p>
           </div>
         </div>
       </div>

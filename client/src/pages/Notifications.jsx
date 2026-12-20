@@ -25,22 +25,47 @@ export default function Notifications() {
   const [requests, setRequests] = useState([]);
   const [intimacyRequests, setIntimacyRequests] = useState([]);
   const [conversations, setConversations] = useState([]);
+  const [loadingData, setLoadingData] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
 
-  const loadAll = () => {
-    api.getNotifications().then(setList).catch(() => {});
-    api.getFriendRequests().then(setRequests).catch(() => {});
-    api.getIntimacyRequests().then(setIntimacyRequests).catch(() => {});
-    api.getConversations().then(setConversations).catch(() => {});
+  const loadAll = async () => {
+    setLoadingData(true);
+    setLoadError('');
+    const labels = ['通知', '好友申请', '亲密关系申请', '私信列表'];
+    const results = await Promise.allSettled([
+      api.getNotifications(),
+      api.getFriendRequests(),
+      api.getIntimacyRequests(),
+      api.getConversations(),
+    ]);
+    const setters = [setList, setRequests, setIntimacyRequests, setConversations];
+    const errors = [];
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        setters[index](Array.isArray(result.value) ? result.value : []);
+      } else {
+        errors.push(`${labels[index]}加载失败：${result.reason?.message || '网络异常'}`);
+      }
+    });
+    // 只有通知本身成功加载后才标记已读，避免失败时清除未读提示。
+    if (results[0].status === 'fulfilled') {
+      try {
+        await api.markAllRead();
+        window.dispatchEvent(new Event('notifications-read'));
+      } catch (error) {
+        errors.push(`标记已读失败：${error.message || '网络异常'}`);
+      }
+    }
+    setLoadError(errors.join('；'));
+    setHasLoaded(true);
+    setLoadingData(false);
   };
 
   useEffect(() => {
     if (loading) return;
     if (!user) { navigate('/login'); return; }
-    loadAll();
-    // 进入通知页即标记全部已读，并通知 Header 清零徽标
-    api.markAllRead()
-      .then(() => window.dispatchEvent(new Event('notifications-read')))
-      .catch(() => {});
+    void loadAll();
   }, [user, loading, navigate]);
 
   const accept = async (uid) => {
@@ -80,8 +105,14 @@ export default function Notifications() {
       <div className="container notifications-container">
         <div className="notifications-page-heading">
           <div><span className="page-eyebrow">UPDATES · CAMPUS WALL</span><h1 className="page-title" style={{ margin: 0 }}>通知</h1><p>好友请求、私信和社区动态都在这里提醒你。</p></div>
-          <button className="btn btn-secondary" onClick={() => navigate('/messages')}>💬 私信中心</button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn btn-secondary" disabled={loadingData} onClick={() => void loadAll()}>{loadingData ? '刷新中...' : '↻ 刷新'}</button>
+            <button className="btn btn-secondary" onClick={() => navigate('/messages')}>💬 私信中心</button>
+          </div>
         </div>
+
+        {loadingData && !hasLoaded && <div className="muted" role="status">正在加载通知和消息...</div>}
+        {loadError && <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{loadError} <button type="button" className="link-btn" disabled={loadingData} onClick={() => void loadAll()}>重试</button></div>}
 
         {requests.length > 0 && (
           <>
@@ -143,7 +174,7 @@ export default function Notifications() {
           </>
         )}
 
-        {list.length === 0 ? (
+        {!loadingData && hasLoaded && !loadError && list.length === 0 ? (
           <div className="empty"><div className="empty-icon">🔔</div><div>暂无通知</div></div>
         ) : list.map((n) => (
           <div key={n.id} className="admin-post notif-card" style={{ cursor: (n.type === 'system' || n.type === 'friend_request' || n.type === 'intimacy_request' || n.post_id || n.type === 'message') ? 'pointer' : 'default' }} onClick={() => openNotification(n)}>
