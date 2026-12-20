@@ -216,21 +216,23 @@ async function getCurrentUser(req) {
 }
 
 async function adminAuth(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  if (token && token === SUPER_ADMIN_PASSWORD) { req.adminRole = 'super'; return next(); }
-  if (token && token === ADMIN_PASSWORD) { req.adminRole = 'admin'; return next(); }
+  // 管理操作必须绑定真实用户会话；不再接受可被复制/泄露的全站共享口令令牌。
   const user = await getCurrentUser(req);
-  if (user && user.role === 'super') { req.adminRole = 'super'; req.adminUser = user; return next(); }
-  if (user && user.role === 'admin') { req.adminRole = 'admin'; req.adminUser = user; return next(); }
-  res.status(401).json({ error: '无管理员权限' });
+  if (user && !user.banned && !user.must_reset && user.role === 'super') {
+    req.adminRole = 'super'; req.adminUser = user; return next();
+  }
+  if (user && !user.banned && !user.must_reset && user.role === 'admin') {
+    req.adminRole = 'admin'; req.adminUser = user; return next();
+  }
+  res.status(401).json({ error: '请使用已授权的管理员账号登录' });
 }
 
 async function superAuth(req, res, next) {
-  const token = req.headers['x-admin-token'];
-  if (token && token === SUPER_ADMIN_PASSWORD) { req.adminRole = 'super'; return next(); }
   const user = await getCurrentUser(req);
-  if (user && user.role === 'super') { req.adminRole = 'super'; req.adminUser = user; return next(); }
-  res.status(403).json({ error: '需要超级管理员权限' });
+  if (user && !user.banned && !user.must_reset && user.role === 'super') {
+    req.adminRole = 'super'; req.adminUser = user; return next();
+  }
+  res.status(403).json({ error: '需要超级管理员账号登录' });
 }
 
 // 新用户 uid：Date.now() 十六进制补足 12 位 + 4 位随机十六进制（小写）
