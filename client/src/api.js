@@ -393,7 +393,7 @@ export const api = {
   adminDeletePost: (id, reason = '', penaltyPoints = 0) =>
     fetch(BASE + `/admin/posts/${id}`, {
       method: 'DELETE',
-      headers: { ...adminHeaders(), 'Content-Type': 'application/json' },
+      headers: { ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}), 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason, penalty_points: penaltyPoints }),
     }).then(async (r) => {
       const d = await r.json().catch(() => ({}));
