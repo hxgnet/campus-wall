@@ -164,7 +164,7 @@ export const api = {
   likeComment: (id) => request(`/comments/${id}/like`, { method: 'POST' }),
   deleteComment: (id) => request(`/comments/${id}`, { method: 'DELETE' }),
   adminDeleteComment: (id) =>
-    request(`/comments/${id}`, { method: 'DELETE', headers: { 'x-admin-token': localStorage.getItem('admin_token') } }),
+    request(`/comments/${id}`, { method: 'DELETE', headers: adminHeaders() }),
 
   // Reports
   report: (postId, commentId, reason) =>
@@ -366,11 +366,14 @@ export const api = {
     request(`/admin/users/${uid}/profile`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
 
   // Admin
-  adminLogin: (password) => {
-    localStorage.setItem('admin_token', password);
-    return true;
+  // 管理后台使用当前已验证的用户会话，不在浏览器保存全站管理员口令。
+  adminLogin: () => true,
+  isAdmin: () => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user_info') || 'null');
+      return user?.role === 'admin' || user?.role === 'super';
+    } catch { return false; }
   },
-  isAdmin: () => !!localStorage.getItem('admin_token'),
   adminLogout: () => {
     localStorage.removeItem('admin_token');
     sessionStorage.removeItem('admin_role');
@@ -443,7 +446,7 @@ export const api = {
   uploadAdminImage: (file) => {
     const fd = new FormData();
     fd.append('file', file);
-    return fetch(BASE + '/admin/upload', { method: 'POST', body: fd, headers: adminHeaders() })
+    return fetch(BASE + '/admin/upload', { method: 'POST', body: fd, headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
       .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '上传失败'); return d; });
   },
 
@@ -472,7 +475,8 @@ export const api = {
 };
 
 function adminHeaders() {
-  return { 'x-admin-token': localStorage.getItem('admin_token') };
+  // request() 会自动附带当前用户的 Authorization Bearer token。
+  return {};
 }
 
 export const CATEGORIES = [
