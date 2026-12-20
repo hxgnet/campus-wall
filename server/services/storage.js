@@ -13,7 +13,10 @@ const MIME = {
   '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp',
   '.svg': 'image/svg+xml', '.heic': 'image/heic', '.heif': 'image/heif',
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime',
-  '.webm': 'video/webm', '.3gp': 'video/3gpp',
+  '.webm': 'video/webm', '.3gp': 'video/3gpp', '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo', '.flv': 'video/x-flv', '.wmv': 'video/x-ms-wmv',
+  '.mpg': 'video/mpeg', '.mpeg': 'video/mpeg', '.ts': 'video/mp2t', '.mts': 'video/mp2t',
+  '.m2ts': 'video/mp2t', '.ogv': 'video/ogg', '.vob': 'video/mpeg', '.asf': 'video/x-ms-asf', '.f4v': 'video/mp4',
   '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.aac': 'audio/aac',
   '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.amr': 'audio/amr',
 };
@@ -21,6 +24,8 @@ const EXT_BY_MIME = {
   'image/jpeg': '.jpg', 'image/png': '.png', 'image/gif': '.gif', 'image/webp': '.webp',
   'image/heic': '.heic', 'image/heif': '.heif', 'image/bmp': '.bmp',
   'video/mp4': '.mp4', 'video/quicktime': '.mov', 'video/webm': '.webm', 'video/3gpp': '.3gp',
+  'video/x-matroska': '.mkv', 'video/x-msvideo': '.avi', 'video/x-flv': '.flv',
+  'video/x-ms-wmv': '.wmv', 'video/mpeg': '.mpg', 'video/mp2t': '.ts', 'video/ogg': '.ogv', 'video/x-ms-asf': '.asf',
   'audio/mp4': '.m4a', 'audio/mpeg': '.mp3', 'audio/aac': '.aac', 'audio/wav': '.wav',
   'audio/ogg': '.ogg', 'audio/amr': '.amr',
 };
