@@ -1006,9 +1006,8 @@ app.get('/api/users/:id', async (req, res) => {
       show_liked_posts: !!user.show_liked_posts, show_commented_posts: !!user.show_commented_posts,
     };
     const viewer = await getCurrentUser(req);
-    const isSuperToken = req.headers['x-admin-token'] && req.headers['x-admin-token'] === SUPER_ADMIN_PASSWORD;
-    if (isSuperToken || (viewer && (viewer.uid === user.uid || viewer.role === 'super'))) out.reputation = user.reputation;
-    if (isSuperToken || (viewer && viewer.uid === user.uid) || user.show_uid) {
+    if (viewer && (viewer.uid === user.uid || viewer.role === 'super')) out.reputation = user.reputation;
+    if ((viewer && viewer.uid === user.uid) || user.show_uid) {
       out.uid = user.uid;
       out.show_uid = !!user.show_uid;
     }
@@ -1473,8 +1472,7 @@ app.delete('/api/comments/:id', async (req, res) => {
   if (!comment) return res.status(404).json({ error: '评论不存在' });
 
   const viewer = await getCurrentUser(req);
-  const token = req.headers['x-admin-token'];
-  const isAdmin = token === SUPER_ADMIN_PASSWORD || token === ADMIN_PASSWORD || (viewer && ['admin', 'super'].includes(viewer.role));
+  const isAdmin = viewer && !viewer.banned && !viewer.must_reset && ['admin', 'super'].includes(viewer.role);
   const isCommenter = viewer && comment.user_id && viewer.dbId === comment.user_id;
   const isPostOwner = viewer && comment.post_owner && viewer.dbId === comment.post_owner;
   if (!isAdmin && !isCommenter && !isPostOwner) return res.status(403).json({ error: '无权删除该评论' });
