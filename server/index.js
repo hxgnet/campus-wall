@@ -1545,6 +1545,30 @@ app.post('/api/notifications/read', auth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- Upload post media (image / video / audio) ----------
+// The client uploads media first, then publishes the post with the returned URLs.
+app.post('/api/upload/media', auth, mediaUpload.array('files', 100), async (req, res) => {
+  const files = req.files || [];
+  if (!files.length) return res.status(400).json({ error: '请选择要上传的媒体文件' });
+  const uploaded = [];
+  try {
+    for (const file of files) {
+      const originalName = String(file.originalname || 'media').replace(/[\\/\\?%*:|"<>]/g, '_').slice(0, 120) || 'media';
+      const key = `posts/${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${originalName}`;
+      const url = await fileStorage.saveFile(file, key);
+      uploaded.push({
+        type: mediaKind(file.mimetype, file.originalname),
+        url,
+        name: file.originalname || originalName,
+      });
+    }
+    return res.json({ files: uploaded });
+  } catch (e) {
+    console.error('[upload/media] 媒体上传失败:', e.message);
+    return res.status(500).json({ error: '媒体上传失败，请检查存储服务配置后重试' });
+  }
+});
+
 // ---------- Upload avatar ----------
 app.post('/api/upload/avatar', auth, upload.single('avatar'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请上传图片' });
