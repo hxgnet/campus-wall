@@ -4,8 +4,8 @@ import AgreementModal from '../components/AgreementModal.jsx';
 export default function About() {
   const [showAgreement, setShowAgreement] = useState(false);
   return (
-    <div className="page">
-      <div className="container">
+    <div className="page about-page">
+      <div className="container about-container">
         <h1 className="page-title">🏫 校园介绍</h1>
 
         <a
@@ -134,7 +134,7 @@ export default function About() {
             <span className="about-contact-icon">🛠️</span>
             <span className="about-contact-main">
               <strong>服务号「虎孝服务」</strong>
-              <small>hx_Gnet</small>
+              <small>UID：hxGnet</small>
             </span>
           </div>
           <a
