@@ -544,7 +544,7 @@ export default function Admin() {
     const label = isLogin ? '登录密码' : '支付密码';
     const value = await appPrompt(isLogin ? '请输入新的登录密码（8–128 位）' : '请输入新的支付密码（6 位数字）');
     if (value === null) return;
-    if (isLogin ? (value.length < 8 || value.length > 128) : !/^\\d{6}$/.test(value)) {
+    if (isLogin ? (value.length < 8 || value.length > 128) : !/^\d{6}$/.test(value)) {
       alert(isLogin ? '登录密码长度需为 8–128 位' : '支付密码必须为 6 位数字');
       return;
     }
@@ -2093,7 +2093,7 @@ export default function Admin() {
                   <button className="btn btn-primary" onClick={() => resetUserCredential('login')}>重置登录密码</button>
                   <button className="btn btn-secondary" onClick={() => resetUserCredential('payment')}>重置支付密码</button>
                 </div>
-                <p className="muted" style={{ fontSize: 12 }}>重置后旧密码立即失效。系统只保存新的不可逆哈希，不向管理员返回任何密码明文；操作原因与类型写入服务端审计日志。</p>
+                <p className="muted" style={{ fontSize: 12 }}>重置后旧密码立即失效。系统只保存新的不可逆哈希，不向管理员返回任何密码明文；操作类型、UID、原因和时间写入服务端运行日志，不记录密码内容。</p>
               </div>
             </details>
 
