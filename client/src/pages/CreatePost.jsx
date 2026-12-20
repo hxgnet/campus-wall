@@ -33,7 +33,7 @@ function sniffMime(buf) {
   if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'image/webp';
   if (ascii(0, 4) === '\x1aE\xdf\xa3') return 'video/webm';
   if (ascii(0, 4) === 'RIFF' && ascii(8, 3) === 'AVI') return 'video/x-msvideo';
-  if (ascii(0, 4) === 'FLV\\x01') return 'video/x-flv';
+  if (ascii(0, 4) === 'FLV\x01') return 'video/x-flv';
   if (ascii(0, 4) === 'OggS') return 'video/ogg';
   if (ascii(4, 4) === 'ftyp') {
     const brand = ascii(8, 4);
