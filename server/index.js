@@ -2315,6 +2315,39 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
   }
 });
 
+// 超级管理员重置凭据：只接收新密码，不提供读取/解密旧密码的接口。
+app.post('/api/admin/users/:uid/reset-credential', superAuth, async (req, res) => {
+  try {
+    const uid = String(req.params.uid || '').trim();
+    const type = String(req.body?.type || '');
+    const value = String(req.body?.newPassword || '');
+    const reason = String(req.body?.reason || '').trim();
+    if (!uid || !reason) return res.status(400).json({ error: '请填写用户 UID 和操作原因' });
+    if (!['login', 'payment'].includes(type)) return res.status(400).json({ error: '不支持的凭据类型' });
+    if (type === 'login' && (value.length < 8 || value.length > 128)) {
+      return res.status(400).json({ error: '登录密码长度需为 8–128 位' });
+    }
+    if (type === 'payment' && !/^\\d{6}$/.test(value)) {
+      return res.status(400).json({ error: '支付密码必须为 6 位数字' });
+    }
+    const user = await db.prepare('SELECT id FROM users WHERE uid = ?').get(uid);
+    if (!user) return res.status(404).json({ error: '用户不存在' });
+    const hash = await bcrypt.hash(value, 12);
+    if (type === 'login') {
+      await db.prepare('UPDATE users SET password_hash = ?, password_enc = NULL WHERE id = ?').run(hash, user.id);
+    } else {
+      await db.prepare('UPDATE users SET pay_password_hash = ?, pay_password_enc = NULL WHERE id = ?').run(hash, user.id);
+    }
+    console.info('[admin-credential-reset]', JSON.stringify({
+      uid, type, reason, at: new Date().toISOString(), adminUid: req.user?.uid || 'super-admin'
+    }));
+    res.json({ ok: true, uid, type, message: type === 'login' ? '登录密码已重置' : '支付密码已重置' });
+  } catch (e) {
+    console.error('[admin-credential-reset] error:', e.message);
+    res.status(500).json({ error: '重置失败，请稍后重试' });
+  }
+});
+
 // 超级管理员恢复/设置用户信誉分（默认恢复为 100 分）
 app.post('/api/admin/users/:uid/reputation', superAuth, async (req, res) => {
   try {
