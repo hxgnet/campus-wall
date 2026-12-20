@@ -140,17 +140,34 @@ export const api = {
   getPinnedPosts: () => request('/posts/pinned'),
   getPost: (id) => request(`/posts/${id}`),
   getMyPosts: () => request('/my/posts'),
-  createPost: (formData) =>
-    fetch(BASE + '/posts', {
+  createPost: async (formData) => {
+    // 发帖统一使用当前站点的登录令牌；multipart 边界由浏览器自动生成。
+    const token = localStorage.getItem('token');
+    if (!token) {
+      const err = new Error('当前登录凭据不存在，请重新登录');
+      err.status = 401;
+      throw err;
+    }
+    const res = await fetch(BASE.replace(/\\/$/, '') + '/posts', {
       method: 'POST',
       body: formData,
-      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
-    }).then(async (r) => {
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || '发布失败');
-      invalidateForMutation('/posts');
-      return d;
-    }),
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user_info');
+        clearQueryCache();
+      }
+      const err = new Error(data.error || (res.status === 401 ? '登录已过期，请重新登录' : '发布失败'));
+      err.status = res.status;
+      throw err;
+    }
+    invalidateForMutation('/posts');
+    return data;
+  },
   deletePost: (id) => request(`/posts/${id}`, { method: 'DELETE' }),
   likePost: (id) => request(`/posts/${id}/like`, { method: 'POST' }),
   favoritePost: (id) => request(`/posts/${id}/favorite`, { method: 'POST' }),
