@@ -69,6 +69,11 @@ export default function Admin() {
   const isSuper = role === 'super';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    if (!user) { setLoggedIn(false); return; }
+    if (user.role === 'admin' || user.role === 'super') setLoggedIn(true);
+  }, [user]);
   const [posts, setPosts] = useState([]);
   const [filter, setFilter] = useState('pending');
   const [loading, setLoading] = useState(false);
