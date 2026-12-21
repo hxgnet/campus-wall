@@ -8,7 +8,7 @@ export default function AgreementModal({ open, onClose, onAgree, agreeLabel = '�
     <Portal>
       <div className="modal-overlay" onClick={onClose}>
         <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
-          <h3>📜 用户协议与免责声明</h3>
+          <h3>📜 用户协议 · 隐私政策 · 免责声明</h3>
           <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.7, maxHeight: '60vh', overflowY: 'auto', textAlign: 'left' }}>
             {AGREEMENT_TEXT}
           </div>
