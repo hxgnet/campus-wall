@@ -127,7 +127,7 @@ export async function getLocalCacheInfo() {
   let mediaItems = 0, mediaBytes = 0;
   if (typeof caches !== 'undefined') {
     try {
-      const cache = await caches.open('campus-wall-media-v3');
+      const cache = await caches.open('campus-wall-media-v4');
       const keys = await cache.keys();
       mediaItems = keys.length;
       for (const request of keys) {
@@ -170,7 +170,7 @@ export async function clearLocalCache(category = 'all') {
     keys.forEach((key) => localStorage.removeItem(key));
   } catch {}
   if (category === 'all' || category === 'media') {
-    if (typeof caches !== 'undefined') await caches.delete('campus-wall-media-v3').catch(() => {});
+    if (typeof caches !== 'undefined') await caches.delete('campus-wall-media-v4').catch(() => {});
   }
   try { window.dispatchEvent(new CustomEvent(SESSION_EVENT)); } catch {}
 }
