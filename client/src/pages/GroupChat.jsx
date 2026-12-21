@@ -382,7 +382,7 @@ export default function GroupChat() {
                   </span>
                 )}
                 <div className="chat-bubble-wrap">
-                  {!mine && <div className="chat-sender">{m.custom_tag && <span className="user-custom-tag" style={{ color: m.tag_color || 'var(--primary)' }}>{m.custom_tag}</span>} {m.nickname || m.from_uid}</div>}
+                  <div className="chat-sender">{m.custom_tag && <span className="user-custom-tag" style={{ color: m.tag_color || 'var(--primary)' }}>{m.custom_tag}</span>} {m.nickname || (mine ? (user.nickname || '我') : m.from_uid)}</div>
                   <div
                     className="chat-bubble"
                     onDoubleClick={() => { if (!m.recalled) setActionMsg(m); }}
