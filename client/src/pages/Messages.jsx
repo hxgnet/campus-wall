@@ -195,7 +195,9 @@ export default function Messages() {
             messages.length === 0 ? <div className="search-hint">还没有消息，说点什么吧～</div> :
             messages.map((m) => (
               <div key={m.id} className={`chat-row ${m.from_uid === user.uid ? 'mine' : ''}`}>
-                <div
+                <div className="chat-bubble-wrap">
+                  <div className="chat-sender">{m.from_uid === user.uid ? (user.nickname || '我') : (peer?.nickname || uid)}</div>
+                  <div
                   className="chat-bubble"
                   onDoubleClick={() => { if (!m.recalled) setActionMsg(m); }}
                   onContextMenu={(e) => { e.preventDefault(); if (!m.recalled) setActionMsg(m); }}
@@ -215,6 +217,7 @@ export default function Messages() {
                       {renderShare(m)}
                     </>
                   )}
+                  </div>
                 </div>
                 <div className="chat-time">
                   {m.created_at}
