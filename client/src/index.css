@@ -1950,3 +1950,13 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 .direct-chat-page .chat-legal,.group-chat-page .chat-legal{flex:0 0 auto!important;margin-bottom:0!important}
 .direct-chat-page .chat-box *, .group-chat-page .chat-box *{scroll-behavior:auto}
 @media(max-width:700px){.direct-chat-page,.group-chat-page{height:calc(100dvh - 170px)!important;min-height:300px!important}.direct-chat-page .chat-box,.group-chat-page .chat-box{min-height:0!important;padding:12px 0!important}}
+
+/* 聊天固定框架：顶部信息与底部操作始终可见，仅消息列表滚动 */
+.direct-chat-page,.group-chat-page{box-sizing:border-box!important;flex:1 1 0!important;min-height:0!important;height:calc(100dvh - 170px)!important;max-height:calc(100dvh - 170px)!important;overflow:hidden!important}
+.direct-chat-page>.direct-chat-container,.group-chat-page>.group-chat-container{box-sizing:border-box!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;max-height:100%!important;overflow:hidden!important}
+.direct-chat-page .chat-top-links,.group-chat-page .chat-top-links,.direct-chat-page .chat-header,.group-chat-page .chat-header{flex:0 0 auto!important;position:relative!important;top:auto!important}
+.direct-chat-page .group-members-hint,.group-chat-page .group-members-hint,.direct-chat-page>.direct-chat-container>.form-error,.group-chat-page>.group-chat-container>.form-error{flex:0 0 auto!important}
+.direct-chat-page .chat-box,.group-chat-page .chat-box{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;touch-action:pan-y!important}
+.direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{flex:0 0 auto!important;position:relative!important;bottom:auto!important;max-height:none!important}
+.direct-chat-page .chat-legal,.group-chat-page .chat-legal{flex:0 0 auto!important;margin:5px 0 0!important;font-size:10px!important}
+@media(max-width:700px){.direct-chat-page,.group-chat-page{height:calc(100dvh - 170px)!important;max-height:calc(100dvh - 170px)!important;min-height:240px!important}.direct-chat-page .chat-box,.group-chat-page .chat-box{height:0!important;min-height:0!important}}
