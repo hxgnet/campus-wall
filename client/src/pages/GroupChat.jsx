@@ -38,7 +38,7 @@ export default function GroupChat() {
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinMsg, setJoinMsg] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
-  const bottomRef = useRef(null);
+  const chatBoxRef = useRef(null);
 
   // 群资料与历史消息走本地缓存：进入时先秒开上次内容，再后台静默刷新
   const groupQuery = useCachedQuery(
@@ -93,7 +93,7 @@ export default function GroupChat() {
     return () => clearInterval(timer);
   }, [id, user, messages.length, messagesQuery.data, messagesQuery.updateData]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  useEffect(() => { const box = chatBoxRef.current; if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'auto' }); }, [messages]);
 
   const uploadFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -371,7 +371,7 @@ export default function GroupChat() {
           <div className="group-members-hint">成员：{members.slice(0, 8).map((m) => m.nickname || m.uid).join('、')}{members.length > 8 ? ' 等' : ''}</div>
         )}
 
-        <div className="chat-box" role="log" aria-live="polite" aria-label="群聊消息记录">
+        <div ref={chatBoxRef} className="chat-box" role="log" aria-live="polite" aria-label="群聊消息记录">
           {messages.length === 0 ? <div className="search-hint">还没有消息，快来聊第一句吧～</div> : messages.map((m) => {
             const mine = m.from_uid === user.uid;
             return (
@@ -440,7 +440,6 @@ export default function GroupChat() {
               </div>
             );
           })}
-          <div ref={bottomRef} />
         </div>
 
         <div className="chat-composer-area">
