@@ -1,6 +1,6 @@
-const VERSION = 'campus-wall-shell-v6';
+const VERSION = 'campus-wall-shell-v7';
 const SHELL = [ '/', '/index.html' ];
-const MEDIA_CACHE = 'campus-wall-media-v3';
+const MEDIA_CACHE = 'campus-wall-media-v4';
 const MAX_MEDIA_ITEMS = 300;
 let mediaCacheEnabled = true;
 
@@ -12,7 +12,7 @@ self.addEventListener('activate', (event) => {
   // 不触碰 localStorage / IndexedDB / Cookie，保留登录态、设置和本地布局偏好。
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== VERSION).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter((key) => key !== VERSION && key !== MEDIA_CACHE).map((key) => caches.delete(key)));
     const shell = await caches.open(VERSION);
     await shell.addAll(SHELL).catch(() => {});
     await self.clients.claim();
