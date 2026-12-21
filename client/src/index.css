@@ -1960,3 +1960,36 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 .direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{flex:0 0 auto!important;position:relative!important;bottom:auto!important;max-height:none!important}
 .direct-chat-page .chat-legal,.group-chat-page .chat-legal{flex:0 0 auto!important;margin:5px 0 0!important;font-size:10px!important}
 @media(max-width:700px){.direct-chat-page,.group-chat-page{height:calc(100dvh - 170px)!important;max-height:calc(100dvh - 170px)!important;min-height:240px!important}.direct-chat-page .chat-box,.group-chat-page .chat-box{height:0!important;min-height:0!important}}
+
+
+/* 图片全屏查看器恢复原版简洁控件，避免全站液态玻璃按钮样式侵入 */
+.image-modal .image-modal-close,
+.image-modal .image-modal-nav{
+  -webkit-appearance:none!important;appearance:none!important;
+  display:grid!important;place-items:center!important;
+  width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;
+  padding:0!important;margin:0!important;
+  border:0!important;border-radius:50%!important;
+  background:rgba(255,255,255,.15)!important;
+  color:#fff!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  text-shadow:none!important;overflow:visible!important;
+  font-size:25px!important;line-height:1!important;
+}
+.image-modal .image-modal-close{top:max(16px,env(safe-area-inset-top))!important;right:16px!important;}
+.image-modal .image-modal-prev{left:12px!important;top:50%!important;transform:translateY(-50%)!important;}
+.image-modal .image-modal-next{right:12px!important;top:50%!important;transform:translateY(-50%)!important;}
+.image-modal .image-modal-prev:hover{transform:translateY(-50%) scale(1.06)!important;background:rgba(255,255,255,.23)!important;}
+.image-modal .image-modal-next:hover{transform:translateY(-50%) scale(1.06)!important;background:rgba(255,255,255,.23)!important;}
+.image-modal .image-modal-close:hover{transform:scale(1.06)!important;background:rgba(255,255,255,.23)!important;}
+.image-modal .image-modal-save{
+  position:absolute!important;right:16px!important;bottom:max(18px,env(safe-area-inset-bottom))!important;z-index:3!important;
+  width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;
+  padding:9px 14px!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:12px!important;
+  background:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+.image-modal .image-modal-close::before,.image-modal .image-modal-close::after,
+.image-modal .image-modal-nav::before,.image-modal .image-modal-nav::after,
+.image-modal .image-modal-save::before,.image-modal .image-modal-save::after{display:none!important;content:none!important;}
