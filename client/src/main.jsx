@@ -3,33 +3,9 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './index.css';
-import { getCachePreferences } from './queryCache.js';
 
-// APK/WebView 中禁用 Service Worker 对 JS/CSS 的旧缓存，并主动检查 SW 更新。
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', async () => {
-    try {
-      const hadController = Boolean(navigator.serviceWorker.controller);
-      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-      await registration.update().catch(() => {});
-      if (hadController) {
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          try {
-            if (sessionStorage.getItem('__sw_updated_reload__') === '1') return;
-            sessionStorage.setItem('__sw_updated_reload__', '1');
-          } catch {}
-          window.location.reload();
-        }, { once: true });
-      }
-      await navigator.serviceWorker.ready;
-      navigator.serviceWorker.controller?.postMessage({
-        type: 'SET_CACHE_PREFS',
-        media: getCachePreferences().media,
-      });
-    } catch { /* 不支持或网络异常时继续正常加载应用 */ }
-  });
-}
-
+// APK/WebView 中不主动注册或刷新 Service Worker，避免旧缓存与新入口脚本互相触发刷新。
+// 页面仍可正常联网加载；不影响登录态及 Supabase 数据。
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
