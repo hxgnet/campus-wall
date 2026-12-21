@@ -2044,3 +2044,7 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
  .image-modal .image-modal-thumb{flex-basis:42px!important;width:42px!important;height:42px!important}
  .image-modal .image-modal-stage{padding:62px 46px 124px!important}
 }
+
+/* 多图叠放层次与底部工具区避让 */
+.media-grid.media-stacked .media-stack .media-image-link{transform:translate(var(--media-offset,0),var(--media-offset,0))!important}
+.image-modal .image-modal-save{bottom:max(72px,calc(env(safe-area-inset-bottom) + 68px))!important}
