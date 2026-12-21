@@ -24,7 +24,7 @@ export default function Messages() {
   const [actionMsg, setActionMsg] = useState(null);
   const [quoteMsg, setQuoteMsg] = useState(null);
   const [showAgreement, setShowAgreement] = useState(false);
-  const bottomRef = useRef(null);
+  const chatBoxRef = useRef(null);
 
   // 私信内容本地缓存：再次进入直接显示上次消息，后台静默补拉
   const peerQuery = useCachedQuery(
@@ -70,7 +70,7 @@ export default function Messages() {
     return () => clearInterval(timer);
   }, [uid, user, conversationQuery.data, conversationQuery.updateData]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
+  useEffect(() => { const box = chatBoxRef.current; if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'auto' }); }, [messages]);
 
   const uploadFiles = async (files) => {
     if (!files || files.length === 0) return;
@@ -190,7 +190,7 @@ export default function Messages() {
             {blocked ? '取消拉黑' : '拉黑'}
           </button>
         </div>
-        <div className="chat-box" role="log" aria-live="polite" aria-label="私信消息记录">
+        <div ref={chatBoxRef} className="chat-box" role="log" aria-live="polite" aria-label="私信消息记录">
           {loading ? <div className="loading">加载中...</div> :
             messages.length === 0 ? <div className="search-hint">还没有消息，说点什么吧～</div> :
             messages.map((m) => (
@@ -226,7 +226,6 @@ export default function Messages() {
               </div>
             ))
           }
-          <div ref={bottomRef} />
         </div>
 
         <div className="chat-composer-area">
