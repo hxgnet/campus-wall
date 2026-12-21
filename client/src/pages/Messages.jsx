@@ -196,7 +196,7 @@ export default function Messages() {
             messages.map((m) => (
               <div key={m.id} className={`chat-row ${m.from_uid === user.uid ? 'mine' : ''}`}>
                 <div className="chat-bubble-wrap">
-                  <div className="chat-sender">{m.from_uid === user.uid ? (user.nickname || '我') : (peer?.nickname || uid)}</div>
+                  <div className="chat-sender" style={{ fontSize: 12, lineHeight: 1.35, color: "var(--muted)", marginBottom: 4, padding: "0 4px" }}>{m.from_uid === user.uid ? (user.nickname || '我') : (peer?.nickname || uid)}</div>
                   <div
                   className="chat-bubble"
                   onDoubleClick={() => { if (!m.recalled) setActionMsg(m); }}
