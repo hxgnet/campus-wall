@@ -20,7 +20,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
   const stickerItems = items.filter((m) => m.type === 'sticker');
   const stackedImages = stacked && !small && !fullImage;
-  const canBrowse = stacked && !small && imageItems.length > 1;
+  const canBrowse = !small && imageItems.length > 1;
 
   useEffect(() => {
     if (previewIndex !== null && previewIndex >= imageItems.length) setPreviewIndex(null);
@@ -249,6 +249,22 @@ export default function MediaView({ media, images, small = false, stacked = fals
               <button type="button" className="image-modal-nav image-modal-next" aria-label="下一张图片" onClick={(e) => stepImage(e, 1)}>›</button>
               <span className="image-modal-counter">{previewIndex + 1} / {imageItems.length}</span>
             </>
+          )}
+          {canBrowse && (
+            <div className="image-modal-thumbnails" role="group" aria-label="图片快速跳转">
+              {imageItems.map((item, index) => (
+                <button
+                  type="button"
+                  key={`${item.url}-thumb-${index}`}
+                  className={`image-modal-thumb ${index === previewIndex ? 'active' : ''}`}
+                  aria-label={`跳转到第 ${index + 1} 张图片`}
+                  aria-current={index === previewIndex ? 'true' : undefined}
+                  onClick={(e) => { e.stopPropagation(); setPreviewIndex(index); }}
+                >
+                  <img src={item.url} alt="" loading="lazy" />
+                </button>
+              ))}
+            </div>
           )}
           <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
           <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
