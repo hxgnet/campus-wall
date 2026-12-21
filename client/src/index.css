@@ -1993,3 +1993,18 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 .image-modal .image-modal-close::before,.image-modal .image-modal-close::after,
 .image-modal .image-modal-nav::before,.image-modal .image-modal-nav::after,
 .image-modal .image-modal-save::before,.image-modal .image-modal-save::after{display:none!important;content:none!important;}
+
+
+/* 图片查看器布局修正：关闭按钮固定在视口右上角，图片整体缩小并完整显示 */
+.image-modal{position:fixed!important;inset:0!important;overflow:hidden!important}
+.image-modal .image-modal-stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;padding:58px 56px 66px!important;box-sizing:border-box!important}
+.image-modal .image-modal-stage img.image-swap{width:auto!important;height:auto!important;max-width:min(86vw,1100px)!important;max-height:80dvh!important;object-fit:contain!important}
+.image-modal .image-modal-close{position:fixed!important;top:max(14px,env(safe-area-inset-top))!important;right:max(14px,env(safe-area-inset-right))!important;left:auto!important;z-index:2100!important}
+.image-modal .image-modal-prev{position:fixed!important;left:12px!important;top:50%!important}
+.image-modal .image-modal-next{position:fixed!important;right:12px!important;top:50%!important}
+.image-modal .image-modal-counter{position:fixed!important;left:50%!important;bottom:max(16px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important}
+.image-modal .image-modal-save{position:fixed!important;right:16px!important;bottom:max(16px,env(safe-area-inset-bottom))!important;z-index:2100!important}
+@media(max-width:600px){
+ .image-modal .image-modal-stage{padding:62px 48px 68px!important}
+ .image-modal .image-modal-stage img.image-swap{max-width:82vw!important;max-height:74dvh!important}
+}
