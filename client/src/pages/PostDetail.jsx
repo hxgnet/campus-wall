@@ -253,7 +253,7 @@ export default function PostDetail() {
             <div>{post.tags.map((t, i) => <span key={i} className="tag-chip">#{t}</span>)}</div>
           )}
 
-          {!['活动'].includes(post.category) && <MediaView media={post.media} images={post.images} stacked verticalList />}
+          {!['活动'].includes(post.category) && <MediaView media={post.media} images={post.images} stacked />}
 
           {post.activity_signup_required && (
             <div className="activity-signup-box">
