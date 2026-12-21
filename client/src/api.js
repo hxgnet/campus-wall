@@ -48,15 +48,35 @@ async function request(url, options = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
   let res;
-  try {
-    res = await fetch(BASE + url, { ...fetchOptions, headers, cache: 'no-store', signal: controller.signal });
-  } catch (e) {
-    clearTimeout(timer);
-    const err = new Error(e.name === 'AbortError' ? '请求超时，请检查网络后重试' : '网络异常，请稍后重试');
+  const maxAttempts = method === 'GET' ? 2 : 1;
+  let lastNetworkError;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      res = await fetch(BASE + url, { ...fetchOptions, headers, cache: 'no-store', signal: controller.signal });
+      clearTimeout(timer);
+      if (res.status >= 502 && res.status <= 504 && attempt + 1 < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+        continue;
+      }
+      break;
+    } catch (e) {
+      clearTimeout(timer);
+      lastNetworkError = e;
+      if (attempt + 1 >= maxAttempts) {
+        const err = new Error(e.name === 'AbortError' ? '请求超时，请检查网络后重试' : '网络异常，请稍后重试');
+        err.status = 0;
+        throw err;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    }
+  }
+  if (!res) {
+    const err = new Error(lastNetworkError?.name === 'AbortError' ? '请求超时，请检查网络后重试' : '网络异常，请稍后重试');
     err.status = 0;
     throw err;
   }
-  clearTimeout(timer);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     // 不在通用请求层自动删除会话令牌。
