@@ -192,12 +192,12 @@ export default function Profile() {
 
   useEffect(() => {
     if (!user) return;
-    api.getIntimacy().then((b) => setMyBond(b || null)).catch(() => {});
+    api.getIntimacy().then((list) => setMyBond((Array.isArray(list) ? list : list ? [list] : []).find((b) => b.peer_uid === id) || null)).catch(() => {});
   }, [user?.uid, id]);
 
   const refreshBond = async () => {
-    const b = await api.getIntimacy().catch(() => null);
-    setMyBond(b || null);
+    const list = await api.getIntimacy().catch(() => []);
+    setMyBond((Array.isArray(list) ? list : list ? [list] : []).find((b) => b.peer_uid === id) || null);
     profileQuery.reload();
   };
 
@@ -217,7 +217,7 @@ export default function Profile() {
     );
     if (!ok) return;
     try {
-      await api.removeIntimacy();
+      await api.removeIntimacy(myBond?.id);
       await refreshBond();
       await appAlert(isPending ? '已撤回申请' : '已解除亲密关系');
     } catch (e) { appAlert(e.message); }
@@ -426,13 +426,13 @@ export default function Profile() {
                   {profile.tag && profile.tag !== 'graduate' && profile.tag !== 'student' && (
                     <span className="profile-tag tag-student">🏷️ {profile.tag}</span>
                   )}
-                  {profile.intimacy && (
-                    <span className="profile-tag"
+                  {(profile.intimacies || (profile.intimacy ? [profile.intimacy] : [])).map((bond) => (
+                    <span key={bond.id || bond.peer_uid} className="profile-tag"
                       style={{ background: 'var(--primary)', color: '#fff', border: 'none', cursor: 'pointer' }}
-                      onClick={() => navigate(`/profile/${profile.intimacy.peer_uid}`)}>
-                      💞 {profile.intimacy.relation_type} · {profile.intimacy.peer_nickname}
+                      onClick={() => navigate(`/profile/${bond.peer_uid}`)}>
+                      💞 {bond.relation_type} · {bond.peer_nickname}
                     </span>
-                  )}
+                  ))}
                 </div>
               )}
               {profile.uid && (
@@ -471,8 +471,6 @@ export default function Profile() {
                       ) : (
                         <button className="btn btn-primary" onClick={acceptIntimacy}>同意「{myBond.relation_type}」绑定</button>
                       )
-                    ) : myBond ? (
-                      <button className="btn btn-secondary" onClick={() => navigate('/friends')}>已有亲密关系</button>
                     ) : (
                       <button className="btn btn-primary" onClick={() => navigate('/friends', { state: { bindTarget: id } })}>💞 绑亲密关系</button>
                     )
