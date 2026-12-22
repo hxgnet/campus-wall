@@ -42,16 +42,16 @@ export default function Store() {
   };
 
   return <div className="page store-page"><div className="container search-container">
-    <header className="search-page-heading"><span className="page-eyebrow">CAMPUS STORE</span><h1 className="page-title">校园商店</h1><p>发现同学投稿的表情包与数字商品。</p></header>
-    <div className="store-toolbar"><strong>精选商品</strong><button type="button" className="btn btn-secondary" onClick={load}>↻ 刷新</button></div>
+    <header className="search-page-heading"><span className="page-eyebrow">CAMPUS STORE</span><h1 className="page-title">表情包商店</h1><p>浏览同学上架的表情包，购买或免费保存到你的表情包库。</p></header>
+    <div className="store-toolbar"><strong>精选表情包</strong><button type="button" className="btn btn-secondary" onClick={load}>↻ 刷新</button></div>
     {loading ? <div className="loading">正在加载商店…</div> : error ? <div className="empty"><div>{error}</div><button className="btn btn-primary" onClick={load}>重试</button></div> : products.length ? (
       <div className="search-product-grid">{products.map(p => <button type="button" key={p.id} className="search-product-card" onClick={() => open(p)}>
         <img src={p.cover_url || '/icon-192.png'} alt="" loading="lazy" />
         <span className="search-product-name">{p.name}</span>
         <span className="search-product-meta">{p.item_count || 0} 个表情 · {p.downloads || 0} 次保存</span>
-        <strong>{p.owned ? '我的商品' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 鹏币' : '免费'}</strong>
+        <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 鹏币' : '免费'}</strong>
       </button>)}</div>
-    ) : <div className="empty"><div className="empty-icon">🛍️</div><div>商店暂时还没有上架商品</div></div>}
+    ) : <div className="empty"><div className="empty-icon">🛍️</div><div>暂时还没有上架表情包</div></div>}
     {detail && <div className="modal-overlay" onClick={() => setDetail(null)}><div className="modal-card search-product-modal" onClick={e => e.stopPropagation()}>
       <div className="modal-title">{detail.pack.name}</div><p className="muted">@{detail.pack.nickname || detail.pack.uid} · {detail.pack.item_count} 个表情 · 保存 {detail.pack.downloads || 0}</p>
       {detail.unlocked ? <div className="sticker-grid search-product-stickers">{detail.items.map(item => <img key={item.id} src={item.url} alt="" />)}</div> : <p>售价 <strong>{Number(detail.pack.price) > 0 ? detail.pack.price + ' 鹏币' : '免费'}</strong>，保存后可在聊天和发帖时使用。</p>}
