@@ -2152,3 +2152,89 @@ body.dark .intimacy-shop .btn-secondary{background:linear-gradient(145deg,rgba(8
 
 /* Official shop subcategories */
 .official-shop-categories{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.official-shop-categories::-webkit-scrollbar{display:none}.official-shop-categories button{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700}.official-shop-categories button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+
+/* Liquid Glass corrective pass — overrides legacy flat/boxy rules */
+:root{
+  --glass-blur:26px;
+  --glass-surface:rgba(255,255,255,.42);
+  --glass-border:rgba(255,255,255,.48);
+  --glass-edge:rgba(255,255,255,.72);
+}
+body.dark,html[data-theme="dark"],[data-theme="dark"]{
+  --glass-surface:rgba(25,34,51,.62);
+  --glass-border:rgba(220,232,255,.19);
+  --glass-edge:rgba(230,240,255,.28);
+}
+.post-card,.detail-card,.admin-post,.stat-card,.settings-section,.hub-item,
+.wallet-row,.follow-item,.skeleton-card,.weekly-checkin-card,.login-card,
+.intimacy-shop .detail-card,.intimacy-shop .intimacy-item-card,
+.profile-page .detail-card,.friends-page .detail-card,.nearby-page .detail-card,
+.apply-page .detail-card,.about-page .about-card,.official-shop .detail-card{
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.055) 42%,rgba(255,255,255,.13)),
+    var(--glass-surface)!important;
+  border:1px solid var(--glass-border)!important;
+  border-top-color:var(--glass-edge)!important;
+  border-radius:20px!important;
+  box-shadow:0 14px 36px rgba(20,35,65,.10),inset 0 1px 0 rgba(255,255,255,.62),inset 0 -1px 0 rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(175%)!important;
+  backdrop-filter:blur(22px) saturate(175%)!important;
+}
+body.dark .post-card,body.dark .detail-card,body.dark .admin-post,
+body.dark .stat-card,body.dark .settings-section,body.dark .hub-item,
+body.dark .wallet-row,body.dark .follow-item,body.dark .weekly-checkin-card,
+body.dark .login-card,body.dark .intimacy-shop .detail-card,
+body.dark .intimacy-shop .intimacy-item-card{
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 48%,rgba(255,255,255,.075)),rgba(22,31,47,.78)!important;
+  border-color:rgba(225,238,255,.16)!important;
+  box-shadow:0 16px 40px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16)!important;
+}
+.btn,.button,.btn-primary,.btn-secondary,.btn-danger,.btn-success,.btn-warning,
+button.btn-secondary,.intimacy-shop .btn,.intimacy-shop button,
+.official-shop-categories button,.cat-tab,.filter-chip,.tab-button{
+  min-height:36px!important;
+  padding:8px 14px!important;
+  border-radius:999px!important;
+  font-size:12px!important;
+  font-weight:700!important;
+  line-height:1.2!important;
+  box-shadow:0 6px 16px rgba(18,35,65,.10),inset 0 1px 0 rgba(255,255,255,.42)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(180%)!important;
+  backdrop-filter:blur(16px) saturate(180%)!important;
+}
+.btn-primary,.btn-primary:hover,.intimacy-shop .btn-primary{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 82%,white),var(--primary) 58%,color-mix(in srgb,var(--primary) 78%,black))!important;
+  color:#fff!important;border:1px solid rgba(255,255,255,.4)!important;
+  box-shadow:0 7px 18px color-mix(in srgb,var(--primary) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.42)!important;
+}
+.btn-secondary,button.btn-secondary,.intimacy-shop .btn-secondary{
+  background:linear-gradient(145deg,rgba(255,255,255,.34),rgba(255,255,255,.09)),var(--glass-surface)!important;
+  color:var(--ink)!important;border:1px solid var(--glass-border)!important;
+  box-shadow:0 6px 16px rgba(18,35,65,.09),inset 0 1px 0 rgba(255,255,255,.5)!important;
+}
+body.dark .btn-secondary,body.dark button.btn-secondary,body.dark .intimacy-shop .btn-secondary{
+  background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.035)),rgba(35,48,69,.78)!important;
+  color:var(--ink)!important;border-color:rgba(225,238,255,.2)!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.17)!important;
+}
+button:not(.image-modal-close):not(.image-modal-nav):not(.image-modal-stage button):not(.bottom-nav-primary .bottom-nav-icon){
+  border-radius:999px;
+}
+.post-action{min-height:30px!important;padding:5px 9px!important;border-radius:999px!important;box-shadow:none!important}
+.site-search-shortcut,.nav-drawer-close,.icon-button,.image-modal-close,.image-modal-nav{
+  border-radius:50%!important;
+}
+.btn:active:not(:disabled),button:active:not(:disabled){transform:scale(.97)}
+@media(max-width:700px){
+  .btn,.button,.btn-primary,.btn-secondary,.btn-danger,.btn-success,.btn-warning,
+  .intimacy-shop .btn,.intimacy-shop button{min-height:34px!important;padding:7px 12px!important;font-size:11.5px!important}
+  .post-card,.detail-card,.admin-post,.settings-section,.intimacy-shop .detail-card,
+  .intimacy-shop .intimacy-item-card{border-radius:18px!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  .post-card,.detail-card,.admin-post,.stat-card,.settings-section,.hub-item,
+  .wallet-row,.follow-item,.intimacy-shop .detail-card,.intimacy-shop .intimacy-item-card{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+}
