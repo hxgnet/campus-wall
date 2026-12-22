@@ -9,8 +9,8 @@ const LAST_KEY = 'campus-wall:full-cache-at';
 const CACHE_MAX_AGE = 5 * 365 * 24 * 60 * 60 * 1000;
 const REFRESH_GAP = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 20;
-const MAX_PAGES = 2;
-const SOCIAL_LIMIT = 10;
+const MAX_PAGES = 5;
+const SOCIAL_LIMIT = 20;
 const homeParams = (page) => ({ category: 'all', page, pageSize: PAGE_SIZE, sort: 'new', excludePinned: 1 });
 
 function loadLast() { try { return Number(localStorage.getItem(LAST_KEY) || 0); } catch { return 0; } }
@@ -57,7 +57,10 @@ export function prefetchAppData() {
       const category = decoded.includes('活动') ? 'activities' : /^(posts|post:|categories|posts:)/.test(raw) ? 'posts'
         : /^(hub:conversations|messages|conversation)/.test(raw) ? 'messages'
         : /^(hub:groups|group:|group-messages)/.test(raw) ? 'groups'
-        : /^(activities|activity)/.test(raw) ? 'activities' : null;
+        : /^(activities|activity)/.test(raw) ? 'activities'
+        : /^(sticker-market|store|sticker:|my-stickers)/.test(raw) ? 'store'
+        : /^(notifications|notification)/.test(raw) ? 'notifications'
+        : /^(friends|friend:|intimacy|friend-requests)/.test(raw) ? 'friends' : null;
       return prefetchQuery(key, fetcher, { maxAge: CACHE_MAX_AGE, persist: !category || isCacheEnabled(category) });
     };
     let completed = false;
@@ -95,9 +98,17 @@ export function prefetchAppData() {
       }
       // 详情页提前缓存：覆盖分页预取到的帖子，而不是只缓存首页前 20 条
       const uniquePosts = [...new Map(allPosts.map((post) => [String(post.id), post])).values()];
-      await inBatches(uniquePosts.slice(0, 10), 2, async (post) => {
+      await inBatches(uniquePosts.slice(0, 30), 2, async (post) => {
         await cache(`post:${post.id}`, () => api.getPost(post.id));
       });
+      // 官方商品、好友、通知等常用入口预热；用户私有数据按 UID 分区缓存。
+      if (isCacheEnabled('store')) await cache('sticker-market:recommended-search', () => api.getStickerMarket());
+      if (localStorage.getItem('token')) {
+        const privateTasks = [];
+        if (isCacheEnabled('notifications')) privateTasks.push(cache('notifications:list', () => api.getNotifications()));
+        if (isCacheEnabled('friends')) privateTasks.push(cache('friends:list', () => api.getFriends()), cache('friend-requests:list', () => api.getFriendRequests()), cache('intimacy:list', () => api.getIntimacy()));
+        await Promise.all(privateTasks);
+      }
       // 已登录用户的常用入口和最近会话预热；私密数据按当前账号隔离存储
       if (localStorage.getItem('token') && (isCacheEnabled('groups') || isCacheEnabled('messages'))) {
         const [groups, conversations] = await Promise.all([

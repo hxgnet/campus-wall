@@ -16,6 +16,9 @@ const CACHE_ITEMS = [
   { key: 'groups', icon: '👥', title: '群聊数据', desc: '群列表、群资料和群消息' },
   { key: 'media', icon: '🖼️', title: '图片与媒体', desc: '帖子图片、头像和表情图片；视频不自动整段下载' },
   { key: 'activities', icon: '🎉', title: '活动内容', desc: '活动列表、活动详情及相关信息' },
+  { key: 'store', icon: '🛍️', title: '商品与表情包', desc: '官方商品、表情包市场和商品详情' },
+  { key: 'notifications', icon: '🔔', title: '通知数据', desc: '通知列表和好友申请；余额等敏感数据不缓存' },
+  { key: 'friends', icon: '💞', title: '好友与亲密关系', desc: '好友列表、申请和亲密关系资料' },
 ];
 const THEME_PRESETS = [
   { name: '经典青绿', color: '#0e5a6b' },

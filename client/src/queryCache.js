@@ -10,7 +10,7 @@ const memory = new Map();
 const DB_NAME = 'campus-wall-local';
 const DB_STORE = 'queries';
 const CACHE_PREFS_KEY = 'campus-wall:cache-preferences';
-const DEFAULT_CACHE_PREFS = { posts: true, profiles: true, messages: true, groups: true, media: true, activities: true };
+const DEFAULT_CACHE_PREFS = { posts: true, profiles: true, messages: true, groups: true, media: true, activities: true, store: true, notifications: true, friends: true };
 let dbPromise;
 function openCacheDB() {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
@@ -102,6 +102,9 @@ function cacheCategory(key) {
   if (/^(hub:conversations|messages|conversation)/.test(value)) return 'messages';
   if (/^(hub:groups|group:|group-messages)/.test(value)) return 'groups';
   if (/^(activities|activity)/.test(value)) return 'activities';
+  if (/^(sticker-market|store|sticker:|my-stickers)/.test(value)) return 'store';
+  if (/^(notifications|notification)/.test(value)) return 'notifications';
+  if (/^(friends|friend:|intimacy|friend-requests)/.test(value)) return 'friends';
   return null;
 }
 export function isCacheEnabled(name) {
