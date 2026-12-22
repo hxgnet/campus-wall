@@ -10,12 +10,13 @@ const TYPE_TEXT = {
   follow: '关注了',
   system: '',
   friend_request: '请求添加你为好友',
+  mutual_follow_prompt: '与你互相关注了',
   intimacy_request: '想和你绑定亲密关系',
   message: '给你发来一条私信',
 };
 const TYPE_ICON = {
   like: '❤️', comment: '💬', comment_reply: '↩️', follow: '➕',
-  system: '📢', friend_request: '👥', intimacy_request: '💞', message: '✉️',
+  system: '📢', friend_request: '👥', mutual_follow_prompt: '🤝', intimacy_request: '💞', message: '✉️',
 };
 
 export default function Notifications() {
@@ -74,6 +75,14 @@ export default function Notifications() {
       setRequests((prev) => prev.filter((r) => r.uid !== uid));
       loadAll();
     } catch (e) { alert(e.message); }
+  };
+
+  const becomeFriend = async (uid) => {
+    try {
+      const result = await api.requestFriend(uid);
+      alert(result?.status === 'accepted' ? '已成为好友！' : '好友申请已发送，等待对方同意。');
+      await loadAll();
+    } catch (e) { alert(e.message || '好友申请发送失败'); }
   };
 
   const acceptIntimacy = async (r) => {
@@ -177,7 +186,7 @@ export default function Notifications() {
         {!loadingData && hasLoaded && !loadError && list.length === 0 ? (
           <div className="empty"><div className="empty-icon">🔔</div><div>暂无通知</div></div>
         ) : list.map((n) => (
-          <div key={n.id} className="admin-post notif-card" style={{ cursor: (n.type === 'system' || n.type === 'friend_request' || n.type === 'intimacy_request' || n.post_id || n.type === 'message') ? 'pointer' : 'default' }} onClick={() => openNotification(n)}>
+          <div key={n.id} className="admin-post notif-card" style={{ cursor: (n.type === 'system' || n.type === 'friend_request' || n.type === 'mutual_follow_prompt' || n.type === 'intimacy_request' || n.post_id || n.type === 'message') ? 'pointer' : 'default' }} onClick={() => openNotification(n)}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <span style={{ fontSize: 22 }}>{TYPE_ICON[n.type] || '🔔'}</span>
               {n.image && (
@@ -196,6 +205,9 @@ export default function Notifications() {
               </div>
               {n.type === 'friend_request' && n.from_user && (
                 <button className="btn btn-primary" style={{ padding: '6px 14px' }} onClick={(e) => { e.stopPropagation(); accept(n.from_user); }}>同意</button>
+              )}
+              {n.type === 'mutual_follow_prompt' && n.from_user && (
+                <button className="btn btn-primary" style={{ padding: '6px 14px' }} onClick={(e) => { e.stopPropagation(); becomeFriend(n.from_user); }}>成为好友</button>
               )}
               {n.type === 'intimacy_request' && (
                 <button className="btn btn-primary" style={{ padding: '6px 14px' }} onClick={(e) => { e.stopPropagation(); navigate('/friends'); }}>去处理</button>
