@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Portal from './Portal.jsx';
 import AgreementModal from './AgreementModal.jsx';
-import { appConfirm } from './AppDialog.jsx';
+import { appConfirm } from './AppDialog.jsx';\nimport StickerCanvas from './StickerCanvas.jsx';
 
 const priceText = (p) => (Number(p) > 0 ? `${p} 鹏币` : '免费');
 const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
@@ -22,7 +22,7 @@ export default function StickerPicker({ onPick, onClose }) {
   const [buying, setBuying] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [payPwd, setPayPwd] = useState('');
-  const [showUpload, setShowUpload] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);\n  const [showCanvas, setShowCanvas] = useState(false);
   const [packName, setPackName] = useState('');
   const [packPrice, setPackPrice] = useState('0');
   const [selectedIds, setSelectedIds] = useState([]);
@@ -208,10 +208,9 @@ export default function StickerPicker({ onPick, onClose }) {
             ))}
             {stickers.length === 0 && <div className="sticker-empty">还没有表情包，先添加 GIF，或去表情包库按编号保存</div>}
           </div>
-          <label className="btn btn-secondary btn-block sticker-add">
-            {uploading ? '上传中...' : '＋ 添加 GIF 表情包'}
-            <input type="file" accept="image/gif,image/*" hidden onChange={addGif} disabled={uploading} />
-          </label>
+          <button type="button" className="btn btn-secondary btn-block sticker-add" onClick={() => setShowCanvas(true)}>
+            ＋ 创作表情包（画板绘制）
+          </button>
 
           <div className="sticker-sub-title">我的投稿</div>
           {minePacks.length === 0 ? (
@@ -271,7 +270,7 @@ export default function StickerPicker({ onPick, onClose }) {
               <p className="anon-hint" style={{ margin: '6px 0 10px' }}>
                 @{packDetail.pack.nickname || packDetail.pack.uid} · {packDetail.pack.item_count} 个 · 保存 {packDetail.pack.downloads}
               </p>
-              {packDetail.unlocked ? (
+              {packDetail.owners?.length > 0 && <div className="sticker-owner-list"><strong>已拥有该表情包的用户（{packDetail.owners.length}）</strong><div>{packDetail.owners.map((u) => <span key={u.uid} style={{display:'inline-flex',alignItems:'center',gap:5,margin:'6px 8px 0 0'}}>{u.avatar && <img src={u.avatar} alt="" style={{width:22,height:22,borderRadius:'50%'}}/>}@{u.nickname || u.uid}</span>)}</div></div>}\n                            {packDetail.unlocked ? (
                 <div className="sticker-grid" style={{ maxHeight: 260, overflowY: 'auto' }}>
                   {packDetail.items.map((it) => (
                     <div key={it.id} className="sticker-item">
@@ -316,7 +315,7 @@ export default function StickerPicker({ onPick, onClose }) {
         </Portal>
       )}
 
-      {showUpload && (
+      {showCanvas && <StickerCanvas onClose={() => setShowCanvas(false)} onSaved={loadMine} />}\n\n      {showUpload && (
         <Portal>
           <div className="modal-overlay" onClick={closeUpload}>
             <div className="modal-card" onClick={(e) => e.stopPropagation()}>
