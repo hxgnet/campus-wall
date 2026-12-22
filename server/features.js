@@ -149,7 +149,7 @@ module.exports.register = function register(ctx) {
   router.post('/stickers/create', auth, async (req, res) => {
     const name = String(req.body.name || '').trim().slice(0, 30);
     const dataUrl = String(req.body.dataUrl || '');
-    const match = /^data:image\\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    const match = /^data:image\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
     if (!name) return res.status(400).json({ error: '请给这张表情包命名' });
     if (!match) return res.status(400).json({ error: '仅接受画板生成的 PNG/WebP 图片' });
     const bytes = Buffer.from(match[2], 'base64');
