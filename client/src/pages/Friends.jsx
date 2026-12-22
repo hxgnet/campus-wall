@@ -80,7 +80,6 @@ export default function Friends() {
   };
 
   const openPicker = (friend) => {
-    if (!types.length) { appAlert('关系类型加载失败，请下拉刷新后重试'); return; }
     setChosen(types[0] || '');
     setPicker(friend);
   };
@@ -114,9 +113,6 @@ export default function Friends() {
 
   if (!user) return null;
 
-  const bonded = bond?.status === 'accepted';
-  const waitingForPeer = bond?.status === 'pending' && bond.is_requester;
-
   return (
     <div className="page friends-page">
       <div className="container friends-container">
@@ -131,7 +127,7 @@ export default function Friends() {
           <p style={{ fontSize: 13, color: 'var(--text-light)', lineHeight: 1.7, margin: '0 0 12px' }}>
             可以和多位好友建立不同的关系称呼，例如朋友、同桌、球友或学习搭子。每段关系都需要双方同意。
           </p>
-          {bonds.map((bond) => (
+          {bonds.filter((bond) => bond.status === 'accepted' || bond.is_requester).map((bond) => (
             <div key={bond.id} style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '10px 0', borderTop: '1px solid var(--line)' }}>
               <Avatar user={{ nickname: bond.peer_nickname, avatar: bond.peer_avatar }}
                 onClick={() => navigate(`/profile/${bond.peer_uid}`)} />
