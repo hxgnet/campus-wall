@@ -2111,3 +2111,18 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 .official-store-placeholder{padding:28px 18px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:var(--paper);color:var(--muted)}
 .official-store-placeholder strong{display:block;color:var(--text);margin:8px 0}
 .official-store-placeholder p{font-size:12px;line-height:1.7;margin:0 auto;max-width:420px}
+
+/* 全局搜索：与校园墙玻璃质感统一 */
+.search-commandbar{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 9px 8px 18px;border:1px solid color-mix(in srgb,var(--line) 72%,transparent);border-radius:20px;background:linear-gradient(145deg,color-mix(in srgb,var(--paper) 88%,white 12%),color-mix(in srgb,var(--canvas) 88%,var(--paper)));box-shadow:inset 0 1px 0 rgba(255,255,255,.52),0 10px 28px rgba(25,42,70,.08);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);transition:border-color .2s,box-shadow .2s}
+.search-commandbar:focus-within{border-color:color-mix(in srgb,var(--primary) 48%,var(--line));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 3px color-mix(in srgb,var(--primary) 10%,transparent),0 12px 30px rgba(25,42,70,.1)}
+.search-command-icon{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--primary) 10%,var(--paper));color:var(--primary);font-size:27px;line-height:1}
+.search-commandbar input{flex:1;min-width:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:var(--text);font:inherit;font-size:15px;padding:10px 0}
+.search-commandbar input::placeholder{color:var(--muted);opacity:.85}
+.search-command-submit{flex:0 0 auto;min-width:66px;height:44px;padding:0 17px;border:1px solid color-mix(in srgb,var(--primary) 25%,transparent);border-radius:14px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary) 88%,white 12%),var(--primary));color:#fff;font-size:13px;font-weight:800;letter-spacing:.04em;box-shadow:0 5px 14px color-mix(in srgb,var(--primary) 22%,transparent)}
+.search-page .cat-tabs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}
+.search-page .cat-tabs::-webkit-scrollbar{display:none}
+.search-page .cat-tab{flex:0 0 auto;border-radius:12px;padding:8px 14px}
+.search-page .search-users-section,.search-page .search-groups-section{border:1px solid var(--line);border-radius:17px;padding:12px;background:var(--paper);box-shadow:0 6px 18px rgba(25,42,70,.045)}
+.search-page .search-user-row{border-radius:13px;transition:background .18s}
+.search-page .search-user-row:active{background:color-mix(in srgb,var(--primary) 8%,var(--paper))}
+.site-search-shortcut{display:grid;place-items:center;width:46px;height:46px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:16px;background:linear-gradient(145deg,rgba(255,255,255,.25),rgba(255,255,255,.08));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 5px 16px rgba(20,35,60,.08)}
