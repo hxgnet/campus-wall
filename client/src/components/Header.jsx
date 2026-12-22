@@ -15,7 +15,7 @@ function pageTitle(pathname) {
   if (pathname === '/search') return '搜索';
   if (pathname === '/create') return '发布动态';
   if (pathname === '/activities') return '校园活动';
-  if (pathname === '/store') return '校园商店';
+  if (pathname === '/store') return '表情包商店';
   if (pathname === '/friends') return '好友';
   if (pathname === '/nearby') return '附近的人';
   if (pathname === '/wallet' || pathname === '/pay') return '鹏币钱包';
