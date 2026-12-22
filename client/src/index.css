@@ -2083,3 +2083,11 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
   line-height:1;
   font-weight:850;
 }
+
+
+/* 首页搜索与板块导航吸顶：滚动浏览帖子时仍可随时搜索和切换板块 */
+.feed-page .top-search-wrap{position:sticky;top:76px;z-index:110;margin:0 -2px 14px;padding:8px 2px;background:var(--canvas);}
+.feed-page .feed-mode-tabs{position:sticky;top:132px;z-index:105;margin:0;padding:7px 0 5px;background:var(--canvas);}
+.feed-page .feed-toolbar{position:sticky;top:177px;z-index:104;margin:0;padding:4px 0 8px;background:var(--canvas);}
+.store-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);}
+@media(max-width:600px){.feed-page .top-search-wrap{top:76px}.feed-page .feed-mode-tabs{top:132px}.feed-page .feed-toolbar{top:177px}}
