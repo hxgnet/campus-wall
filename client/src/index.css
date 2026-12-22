@@ -2048,3 +2048,38 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 /* 多图叠放层次与底部工具区避让 */
 .media-grid.media-stacked .media-stack .media-image-link{transform:translate(var(--media-offset,0),var(--media-offset,0))!important}
 .image-modal .image-modal-save{bottom:max(72px,calc(env(safe-area-inset-bottom) + 68px))!important}
+
+/* 未读消息数量统一使用醒目的红色圆形角标 */
+.unread-dot{
+  display:inline-grid!important;
+  place-items:center;
+  min-width:19px;
+  height:19px;
+  padding:0 5px!important;
+  margin-left:7px;
+  border-radius:999px!important;
+  background:#ed354b!important;
+  color:#fff!important;
+  font-size:10px!important;
+  line-height:1;
+  font-weight:850;
+  vertical-align:middle;
+}
+.hub-notification-link{position:relative;padding-right:34px!important}
+.hub-notification-badge{
+  position:absolute;
+  top:50%;
+  right:8px;
+  transform:translateY(-50%);
+  min-width:19px;
+  height:19px;
+  padding:0 5px;
+  display:inline-grid;
+  place-items:center;
+  border-radius:999px;
+  background:#ed354b;
+  color:#fff;
+  font-size:10px;
+  line-height:1;
+  font-weight:850;
+}
