@@ -211,8 +211,8 @@ export default function Friends() {
                   {f.bio || '这个人很神秘'}
                 </div>
               </div>
-              {!bond && (
-                <button className="btn btn-primary" style={{ padding: '6px 12px' }} disabled={busy} onClick={() => openPicker(f)}>绑关系</button>
+              {!bonds.some((bond) => bond.peer_uid === f.uid && bond.status !== 'rejected') && (
+                <button className="btn btn-primary" style={{ padding: '6px 12px' }} disabled={busy} onClick={() => openPicker(f)}>＋ 建立亲密关系</button>
               )}
               <button className="btn btn-secondary" style={{ padding: '6px 12px' }}
                 onClick={() => navigate(`/messages/${f.uid}`)}>私信</button>
