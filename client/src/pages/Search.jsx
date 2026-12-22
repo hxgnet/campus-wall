@@ -9,7 +9,7 @@ const TABS = [
   { key: 'posts', label: '帖子' },
   { key: 'users', label: '用户' },
   { key: 'groups', label: '群聊' },
-  { key: 'products', label: '商品/表情包' },
+  { key: 'products', label: '表情包' },
 ];
 
 export default function Search() {
