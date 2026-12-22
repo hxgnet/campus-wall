@@ -10,6 +10,25 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='23' fill='%23e2a33e'/%3E%3Cpath d='M7 34c4-2.6 8.4-2.6 12.4 0 4 2.6 8.4 2.6 12.4 0 3.4-2.2 7.2-2.5 11 0' fill='none' stroke='%23ffffff' stroke-opacity='.75' stroke-width='1.8' stroke-linecap='round'/%3E%3Ctext x='24' y='29' text-anchor='middle' font-size='22' font-weight='700' fill='%23ffffff' font-family='serif'%3E%E9%B9%8F%3C/text%3E%3C/svg%3E"
     />
     <title>鹏山校园墙 · 石狮市鹏山实验学校</title>
+    <script>
+      // APK/WebView 启动前检查线上 HTML 版本，避免旧入口引用已失效的 JS chunk。
+      window.__APP_VERSION__ = %%APP_VERSION%%;
+      (async () => {
+        try {
+          const response = await fetch("/?__version_check=" + Date.now(), { cache: "no-store" });
+          if (!response.ok) return;
+          const html = await response.text();
+          const match = html.match(/window\\.__APP_VERSION__\\s*=\\s*"([^"]+)"/);
+          const remote = match && match[1];
+          if (!remote || remote === window.__APP_VERSION__) return;
+          const url = new URL(window.location.href);
+          if (url.searchParams.get("__app_refresh") === remote) return;
+          url.searchParams.set("__app_refresh", remote);
+          window.location.replace(url.toString());
+        } catch (_) { /* 离线时继续尝试打开页面 */ }
+      })();
+    </script>
+
   </head>
   <body>
     <div id="root"></div>
