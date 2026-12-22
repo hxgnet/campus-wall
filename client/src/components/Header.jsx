@@ -62,7 +62,7 @@ export default function Header() {
             <small>石狮市鹏山实验学校</small>
           </div>
         </div>
-        <Link to="/search" className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
+        <Link to={location.pathname === '/' ? '/search?scope=posts' : location.pathname === '/store' ? '/search?scope=products' : '/search'} className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
       </header>
       {drawerOpen && createPortal(
         <div className="nav-drawer-layer" role="presentation" onKeyDown={(event) => { if (event.key === 'Escape') setDrawerOpen(false); }}>

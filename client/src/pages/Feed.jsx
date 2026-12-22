@@ -242,13 +242,7 @@ export default function Feed() {
           )}
         </section>
 
-        <div className="feed-sticky-tools">
-          <div className="top-search-wrap">
-            <div className="search-bar search-trigger" onClick={() => navigate('/search?scope=posts')}>
-              <input placeholder="搜索帖子、标签或同学…" readOnly />
-              <button type="button" className="btn btn-primary" aria-label="搜索">⌕</button>
-            </div>
-          </div>
+        <div className="feed-tools">
           <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
             <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => { setFeedMode('all'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>🌐 推荐</button>
             <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } setFeedMode('following'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>❤️ 关注</button>
