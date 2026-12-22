@@ -5,18 +5,18 @@ import PostCard from '../components/PostCard.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 
 const TABS = [
-  { key: 'all', label: '全部' },
-  { key: 'posts', label: '帖子' },
   { key: 'users', label: '用户' },
   { key: 'groups', label: '群聊' },
+  { key: 'posts', label: '帖子' },
   { key: 'products', label: '表情包' },
+  { key: 'all', label: '全部' },
 ];
 
 export default function Search() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [input, setInput] = useState(params.get('q') || '');
-  const [tab, setTab] = useState(() => params.get('scope') === 'posts' ? 'posts' : params.get('scope') === 'products' ? 'products' : 'all');
+  const [tab, setTab] = useState(() => params.get('scope') === 'posts' ? 'posts' : params.get('scope') === 'products' ? 'products' : params.get('scope') === 'users' ? 'users' : params.get('scope') === 'groups' ? 'groups' : 'all');
   const query = params.get('q') || '';
   const [users, setUsers] = useState([]);
   const [productDetail, setProductDetail] = useState(null);
@@ -101,15 +101,16 @@ export default function Search() {
   return (
     <div className="page search-page">
       <div className="container search-container">
-        <header className="search-page-heading"><span className="page-eyebrow">EXPLORE · CAMPUS WALL</span><h1 className="page-title">搜索校园内容</h1><p>查找同学、群聊、帖子与热门动态。</p></header>
-        <form className="search-bar" onSubmit={submit}>
+        <header className="search-page-heading"><span className="page-eyebrow">EXPLORE · CAMPUS WALL</span><h1 className="page-title">搜索校园内容</h1><p>优先查找同学和群聊，也可以搜索帖子与表情包。</p></header>
+        <form className="search-commandbar" onSubmit={submit}>
+          <span className="search-command-icon" aria-hidden="true">⌕</span>
           <input
             autoFocus
             placeholder="搜索帖子内容、用户、群聊..."
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
-          <button type="submit" className="btn btn-primary">🔍</button>
+          <button type="submit" className="search-command-submit">搜索</button>
         </form>
 
         {query ? (
