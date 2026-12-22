@@ -18,7 +18,7 @@
           const response = await fetch("/?__version_check=" + Date.now(), { cache: "no-store" });
           if (!response.ok) return;
           const html = await response.text();
-          const match = html.match(/window\\.__APP_VERSION__\\s*=\\s*"([^"]+)"/);
+          const match = html.match(/APP_VERSION__\\s*=\\s*"([^"]+)"/);
           const remote = match && match[1];
           if (!remote || remote === window.__APP_VERSION__) return;
           const url = new URL(window.location.href);
