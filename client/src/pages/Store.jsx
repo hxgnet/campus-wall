@@ -31,7 +31,7 @@ export default function Store() {
     if (!detail) return;
     const pack = detail.pack;
     const paid = !pack.owned && !pack.purchased && Number(pack.price) > 0;
-    if (paid && !/^\\d{6}$/.test(password)) { alert('请输入6位数字支付密码'); return; }
+    if (paid && !/^\d{6}$/.test(password)) { alert('请输入6位数字支付密码'); return; }
     if (!localStorage.getItem('token')) { navigate('/login'); return; }
     setBusy(true);
     try {
@@ -59,7 +59,7 @@ export default function Store() {
     {detail && <div className="modal-overlay" onClick={() => setDetail(null)}><div className="modal-card search-product-modal" onClick={e => e.stopPropagation()}>
       <div className="modal-title">{detail.pack.name}</div><p className="muted">@{detail.pack.nickname || detail.pack.uid} · {detail.pack.item_count} 个表情 · 保存 {detail.pack.downloads || 0}</p>
       {detail.unlocked ? <div className="sticker-grid search-product-stickers">{detail.items.map(item => <img key={item.id} src={item.url} alt="" />)}</div> : <p>售价 <strong>{Number(detail.pack.price) > 0 ? detail.pack.price + ' 鹏币' : '免费'}</strong>，保存后可在聊天和发帖时使用。</p>}
-      {!detail.pack.owned && !detail.pack.purchased && Number(detail.pack.price) > 0 && <input className="form-input" type="password" inputMode="numeric" maxLength={6} placeholder="6位数字支付密码" value={password} onChange={e => setPassword(e.target.value.replace(/\\D/g,''))} />}
+      {!detail.pack.owned && !detail.pack.purchased && Number(detail.pack.price) > 0 && <input className="form-input" type="password" inputMode="numeric" maxLength={6} placeholder="6位数字支付密码" value={password} onChange={e => setPassword(e.target.value.replace(/\D/g,''))} />}
       <div className="search-product-actions"><button className="btn btn-secondary" onClick={() => setDetail(null)}>关闭</button>{!detail.pack.owned && !detail.pack.purchased && <button className="btn btn-primary" disabled={busy} onClick={buy}>{busy ? '处理中…' : Number(detail.pack.price) > 0 ? '购买并保存' : '免费保存'}</button>}</div>
     </div></div>}
   </div></div>;
