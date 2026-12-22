@@ -322,8 +322,8 @@ module.exports.register = function register(ctx) {
             `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
           ).run(price, req.user.dbId, price);
           if (!upd.changes) throw new Error('INSUFFICIENT_COINS');
-          const platformFee = Math.max(1, Math.ceil(price * 0.10));
-          const sellerIncome = price - platformFee;
+          const sellerIncome = Math.ceil(price * 0.90);
+          const platformFee = price - sellerIncome;
           await tx.prepare(`UPDATE users SET coins = coins + ? WHERE id = ?`).run(sellerIncome, pack.user_id);
           await tx.prepare(`INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?) ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`).run(String(platformFee));
           await tx.prepare(
