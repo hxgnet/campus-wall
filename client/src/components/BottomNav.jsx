@@ -6,7 +6,7 @@ import NavGlyph from './NavGlyph.jsx';
 
 const ITEMS = [
   { to: '/', label: '首页', icon: 'home', end: true },
-  { to: '/activities', label: '活动', icon: 'calendar' },
+  { to: '/store', label: '商店', icon: 'shopping-bag' },
   { to: '/create', label: '发帖', icon: 'plus', primary: true },
   { to: '/messages', label: '消息', icon: 'message' },
   { to: '/mine', label: '我的', icon: 'user' },
