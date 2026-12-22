@@ -19,6 +19,7 @@ export default function MessagesHub() {
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notificationUnread, setNotificationUnread] = useState(0);
 
   const load = () => {
     groupsQuery.reload();
@@ -29,6 +30,25 @@ export default function MessagesHub() {
     if (authLoading) return;
     if (!user) { navigate('/login'); return; }
   }, [user, authLoading, navigate]);
+
+  useEffect(() => {
+    if (!user) { setNotificationUnread(0); return; }
+    let active = true;
+    const refresh = () => api.getUnreadCount()
+      .then((result) => { if (active) setNotificationUnread(Number(result?.count) || 0); })
+      .catch(() => {});
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    const onRead = () => refresh();
+    window.addEventListener('notifications-read', onRead);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('notifications-read', onRead);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [user]);
 
   const createGroup = async (e) => {
     e.preventDefault();
@@ -64,7 +84,7 @@ export default function MessagesHub() {
   return (
     <div className="page messages-hub-page">
       <div className="container messages-hub-container">
-        <button className="back-btn" onClick={() => navigate('/notifications')}>← 通知</button>
+        <button className="back-btn hub-notification-link" onClick={() => navigate('/notifications')}>← 通知{notificationUnread > 0 && <span className="hub-notification-badge">{notificationUnread > 99 ? '99+' : notificationUnread}</span>}</button>
         <div className="hub-head">
           <div className="hub-heading-copy"><span className="hub-eyebrow">MESSAGES · CAMPUS WALL</span><h1 className="page-title" style={{ margin: 0 }}>消息</h1><p>私信和群聊都在这里继续。</p></div>
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>＋ 创建群聊</button>
