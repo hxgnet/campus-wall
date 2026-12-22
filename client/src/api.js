@@ -302,8 +302,8 @@ export const api = {
 
   // Stickers（自定义 GIF 表情包）
   getStickers: () => request('/stickers'),
-  addSticker: (url, name = '') =>
-    request('/stickers', { method: 'POST', body: JSON.stringify({ url, name }) }),
+  createStickerFromCanvas: (name, dataUrl) =>
+    request('/stickers/create', { method: 'POST', body: JSON.stringify({ name, dataUrl }) }),
   deleteSticker: (id) => request(`/stickers/${id}`, { method: 'DELETE' }),
 
   // 表情包库（投稿 / 定价 / 保存 / 审核）
