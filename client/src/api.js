@@ -244,7 +244,7 @@ export const api = {
     request(`/intimacy/request/${uid}`, { method: 'POST', body: JSON.stringify({ relationType }) }),
   acceptIntimacy: (uid) => request(`/intimacy/accept/${uid}`, { method: 'POST' }),
   rejectIntimacy: (uid) => request(`/intimacy/reject/${uid}`, { method: 'POST' }),
-  removeIntimacy: () => request('/intimacy', { method: 'DELETE' }),
+  removeIntimacy: (id) => request(id ? `/intimacy/${id}` : '/intimacy', { method: 'DELETE' }),
 
   // Messages
   getConversations: () => request('/messages/conversations'),
