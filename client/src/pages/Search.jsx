@@ -16,7 +16,7 @@ export default function Search() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [input, setInput] = useState(params.get('q') || '');
-  const [tab, setTab] = useState('all');
+  const [tab, setTab] = useState(() => params.get('scope') === 'posts' ? 'posts' : params.get('scope') === 'products' ? 'products' : 'all');
   const query = params.get('q') || '';
   const [users, setUsers] = useState([]);
   const [productDetail, setProductDetail] = useState(null);
@@ -53,7 +53,7 @@ export default function Search() {
   const submit = (e) => {
     e.preventDefault();
     const q = input.trim();
-    if (q) setParams({ q }); else setParams({});
+    if (q) setParams({ q, ...(params.get('scope') ? { scope: params.get('scope') } : {}) }); else setParams(params.get('scope') ? { scope: params.get('scope') } : {});
   };
 
   const enterGroup = async (group) => {
@@ -192,7 +192,7 @@ export default function Search() {
 
             {showProducts && (
               <section className="search-products-section" style={{ marginBottom: 16 }}>
-                <div className="search-header"><span>相关商品 / 表情包 · {products.length} 件</span></div>
+                <div className="search-header"><span>相关表情包 · {products.length} 件</span></div>
                 {productQuery.loading ? <div className="loading">搜索商品中...</div> : products.length ? (
                   <div className="search-product-grid">
                     {products.map((p) => (
