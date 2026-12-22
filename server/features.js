@@ -343,7 +343,7 @@ module.exports.register = function register(ctx) {
         });
         existing = true;
         await notify(pack.user_id, 'system', req.user.uid, null,
-          `你的表情包《${pack.name}》被下载，获得 ${price} 鹏币`);
+          `你的表情包《${pack.name}》被下载，实际收入 ${sellerIncome} 鹏币`);
       } catch (e) {
         if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '鹏币不足，无法购买' });
         console.error('[sticker] 购买失败:', e.message);
