@@ -233,8 +233,8 @@ module.exports.register = function register(ctx) {
       if (items.length !== stickerIds.length) {
         return res.status(400).json({ error: '只能选择自己已添加的表情包' });
       }
-    } else if (Array.isArray(req.body.items)) {
-      items = req.body.items.map((u) => String(u || ''));
+    } else if (Array.isArray(req.body.items) && req.body.items.length) {
+      return res.status(400).json({ error: '只能选择画板创作并保存到个人库的表情' });
     }
     let finalName = name;
     if (stickerIds.length === 1) {
@@ -250,7 +250,7 @@ module.exports.register = function register(ctx) {
     if (items.length > PACK_MAX_ITEMS) return res.status(400).json({ error: `一个表情包最多 ${PACK_MAX_ITEMS} 张` });
     for (const item of items) {
       const u = typeof item === 'string' ? item : String(item.url || '');
-      if (!u.startsWith('/uploads/') && !/^https?:\/\//.test(u)) {
+      if (!/^data:image\/(png|webp);base64,/.test(u)) {
         return res.status(400).json({ error: '表情包图片地址无效' });
       }
     }
