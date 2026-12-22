@@ -360,7 +360,7 @@ export default function Wallet() {
           <div className="wallet-amount">🪙 {data.coins ?? 0}</div>
           <div className="wallet-sub">鹏币可用于群聊红包、同学转账与购买表情包，可通过下方赞赏码充值</div>
           <button type="button" className="btn btn-secondary wallet-withdraw-entry" onClick={() => navigate('/withdraw')}>
-            提现鹏币（200 鹏币 = 1 元）→
+            提现鹏币（100 鹏币 = 1 元）→
           </button>
         </div>
 
