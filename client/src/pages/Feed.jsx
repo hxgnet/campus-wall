@@ -178,14 +178,6 @@ export default function Feed() {
           <div><span className="feed-eyebrow">PENGSHAN CAMPUS · COMMUNITY</span><h1>校园广场</h1><p>发现校园新鲜事，分享今天的精彩。</p></div>
           <button type="button" className="btn btn-primary feed-create-button" onClick={() => navigate("/create")}>＋ 发布动态</button>
         </div>
-        {/* 搜索栏优先展示在页面最顶部 */}
-        <div className="top-search-wrap">
-          <div className="search-bar search-trigger" onClick={() => navigate('/search')}>
-            <input placeholder="搜索帖子内容、标签或同学..." readOnly />
-            <button type="button" className="btn btn-primary">🔍</button>
-          </div>
-        </div>
-
         {announcements.length > 0 && <div className="announcement-marquee announcement-visual" onClick={() => setAnnouncementPopup(announcements[announcementIndex])} role="button" tabIndex={0}>
           {announcements[announcementIndex]?.image && <img className="announcement-visual-image" src={announcements[announcementIndex].image} alt="" />}
           <div className="announcement-visual-shade" />
@@ -250,25 +242,34 @@ export default function Feed() {
           )}
         </section>
 
-        <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
-          <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => { setFeedMode('all'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>🌐 推荐</button>
-          <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } setFeedMode('following'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>❤️ 关注</button>
-        </div>
-        <div className={`feed-toolbar feed-transition ${feedMode === 'following' ? 'following-mode' : ''}`}>
-          <div className="toolbar-scroll">
-            <button className={`sort-tab ${sort === 'new' ? 'active' : ''}`} onClick={() => setSort('new')}>🆕 最新</button>
-            <button className={`sort-tab ${sort === 'hot' ? 'active' : ''}`} onClick={() => setSort('hot')}>🔥 最热</button>
-            <span className="toolbar-divider" />
-            <div className="cat-tab-track" ref={categoryTrackRef}>
-              <span className={`cat-tab-indicator ${categoryIndicator.visible ? 'ready' : ''}`} style={{ width: categoryIndicator.width, transform: `translateX(${categoryIndicator.x}px)` }} aria-hidden="true" />
-              <button className={`cat-tab ${category === 'all' ? 'active' : ''}`} onClick={() => setCategory('all')}>🌟 全部</button>
-              {categories.map((c) => (
-                <button key={c.name} className={`cat-tab ${category === c.name ? 'active' : ''}`} onClick={() => setCategory(c.name)}>{c.icon} {c.name}</button>
-              ))}
+        <div className="feed-sticky-tools">
+          <div className="top-search-wrap">
+            <div className="search-bar search-trigger" onClick={() => navigate('/search?scope=posts')}>
+              <input placeholder="搜索帖子、标签或同学…" readOnly />
+              <button type="button" className="btn btn-primary" aria-label="搜索">⌕</button>
             </div>
           </div>
-        </div>
+          <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
+            <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => { setFeedMode('all'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>🌐 推荐</button>
+            <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } setFeedMode('following'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>❤️ 关注</button>
+          </div>
+          <div className={`feed-toolbar feed-transition ${feedMode === 'following' ? 'following-mode' : ''}`}>
+            <div className="toolbar-scroll">
+              <button className={`sort-tab ${sort === 'new' ? 'active' : ''}`} onClick={() => setSort('new')}>🆕 最新</button>
+              <button className={`sort-tab ${sort === 'hot' ? 'active' : ''}`} onClick={() => setSort('hot')}>🔥 最热</button>
+              <span className="toolbar-divider" />
+              <div className="cat-tab-track" ref={categoryTrackRef}>
+                <span className={`cat-tab-indicator ${categoryIndicator.visible ? 'ready' : ''}`} style={{ width: categoryIndicator.width, transform: `translateX(${categoryIndicator.x}px)` }} aria-hidden="true" />
+                <button className={`cat-tab ${category === 'all' ? 'active' : ''}`} onClick={() => setCategory('all')}>🌟 全部</button>
+                {categories.map((c) => (
+                  <button key={c.name} className={`cat-tab ${category === c.name ? 'active' : ''}`} onClick={() => setCategory(c.name)}>{c.icon} {c.name}</button>
+                ))}
+              </div>
+            </div>
+          </div>
 
+
+        </div>
         <div className="feed-layout-switch" role="group" aria-label="帖子排列方式">
           <span>帖子排列</span>
           <button type="button" className={feedLayoutMode === 'grid' ? 'active' : ''} aria-pressed={feedLayoutMode === 'grid'} onClick={() => changeFeedLayout('grid')}>▦ 双列列表</button>
