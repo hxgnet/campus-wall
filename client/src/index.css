@@ -2085,9 +2085,17 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 }
 
 
-/* 首页搜索与板块导航吸顶：滚动浏览帖子时仍可随时搜索和切换板块 */
-.feed-page .top-search-wrap{position:sticky;top:76px;z-index:110;margin:0 -2px 14px;padding:8px 2px;background:var(--canvas);}
-.feed-page .feed-mode-tabs{position:sticky;top:132px;z-index:105;margin:0;padding:7px 0 5px;background:var(--canvas);}
-.feed-page .feed-toolbar{position:sticky;top:177px;z-index:104;margin:0;padding:4px 0 8px;background:var(--canvas);}
-.store-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--paper);}
-@media(max-width:600px){.feed-page .top-search-wrap{top:76px}.feed-page .feed-mode-tabs{top:132px}.feed-page .feed-toolbar{top:177px}}
+/* 首页搜索与筛选合并为单一吸顶工具条 */
+.feed-sticky-tools{position:sticky;top:72px;z-index:120;margin:0 0 14px;padding:8px 10px 4px;border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 8px 24px rgba(20,35,60,.08)}
+.feed-sticky-tools .top-search-wrap{margin:0 0 5px;padding:0}
+.feed-sticky-tools .search-bar{padding:7px 10px;min-height:42px;border-radius:12px;box-shadow:none}
+.feed-sticky-tools .search-bar input{font-size:13px;min-width:0}
+.feed-sticky-tools .search-bar .btn{width:38px;height:34px;min-height:34px;padding:0;border-radius:10px}
+.feed-sticky-tools .feed-mode-tabs{display:flex;gap:6px;overflow-x:auto;margin:0;padding:4px 0;border:0}
+.feed-sticky-tools .feed-mode-tab{flex:0 0 auto;padding:6px 11px;font-size:12px;border-radius:10px}
+.feed-sticky-tools .feed-toolbar{margin:0;padding:2px 0 3px}
+.feed-sticky-tools .toolbar-scroll{display:flex;align-items:center;gap:6px;padding:3px 0 5px;overflow-x:auto}
+.feed-sticky-tools .sort-tab,.feed-sticky-tools .cat-tab{flex:0 0 auto;padding:6px 10px;font-size:11px;border-radius:10px;white-space:nowrap}
+.feed-sticky-tools .toolbar-divider{height:18px}
+.feed-sticky-tools .cat-tab-track{gap:6px;padding:0;overflow-x:auto}
+@media(max-width:600px){.feed-sticky-tools{top:72px;margin-left:-2px;margin-right:-2px;border-radius:14px}.feed-sticky-tools .toolbar-scroll{gap:5px}}
