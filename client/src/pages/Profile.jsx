@@ -71,6 +71,7 @@ export default function Profile() {
   const [followed, setFollowed] = useState(false);
   const [followModal, setFollowModal] = useState(null);
   const [myBond, setMyBond] = useState(null);
+  const [quickCounts, setQuickCounts] = useState({ notifications: 0, friends: 0 });
   const [interactionTab, setInteractionTab] = useState('liked');
   const [interactions, setInteractions] = useState({ liked: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
@@ -81,6 +82,35 @@ export default function Profile() {
   const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
 
   const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
+
+  useEffect(() => {
+    if (!isMe || !user) { setQuickCounts({ notifications: 0, friends: 0 }); return; }
+    let active = true;
+    const refresh = async () => {
+      const [notifications, friendRequests, intimacyRequests] = await Promise.allSettled([
+        api.getUnreadCount(), api.getFriendRequests(), api.getIntimacyRequests(),
+      ]);
+      if (!active) return;
+      const notificationCount = notifications.status === 'fulfilled'
+        ? Number(notifications.value?.count) || 0 : 0;
+      const friendCount = (friendRequests.status === 'fulfilled' && Array.isArray(friendRequests.value)
+        ? friendRequests.value.length : 0) +
+        (intimacyRequests.status === 'fulfilled' && Array.isArray(intimacyRequests.value)
+          ? intimacyRequests.value.length : 0);
+      setQuickCounts({ notifications: notificationCount, friends: friendCount });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    window.addEventListener('notifications-read', refresh);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('notifications-read', refresh);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [isMe, user]);
 
   const profileQuery = useCachedQuery(
     `profile:${id}`,
@@ -516,8 +546,8 @@ export default function Profile() {
           <div className="detail-card" style={{ marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, marginBottom: 10 }}>我的功能</h3>
             <div className="profile-quick-links">
-              <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知{quickCounts.notifications > 0 && <span className="unread-dot">{quickCounts.notifications > 99 ? '99+' : quickCounts.notifications}</span>}</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系{quickCounts.friends > 0 && <span className="unread-dot">{quickCounts.friends > 99 ? '99+' : quickCounts.friends}</span>}</button>
               <button className="btn btn-secondary" onClick={() => navigate('/nearby')}>📍 附近的人</button>
               <button className="btn btn-secondary" onClick={() => navigate('/favorites')}>⭐ 收藏</button>
               <button className="btn btn-secondary" onClick={() => navigate('/apply')}>📨 申请</button>
