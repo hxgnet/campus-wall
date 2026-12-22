@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
+import IntimacyShop from '../components/IntimacyShop.jsx';
 
 export default function Store() {
   const navigate = useNavigate();
@@ -11,7 +12,7 @@ export default function Store() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [keyword, setKeyword] = useState('');
-  const [storeTab, setStoreTab] = useState('community');
+  const [storeTab, setStoreTab] = useState(new URLSearchParams(window.location.search).get('tab') === 'official' ? 'official' : 'community');
   const visibleProducts = products.filter((p) => !keyword.trim() || String(p.name || '').toLowerCase().includes(keyword.trim().toLowerCase()) || String(p.nickname || p.uid || '').toLowerCase().includes(keyword.trim().toLowerCase()));
 
   const load = async () => {
@@ -48,7 +49,7 @@ export default function Store() {
     <header className="search-page-heading"><span className="page-eyebrow">CAMPUS STORE</span><h1 className="page-title">表情包商店</h1><p>浏览同学上架的表情包，购买或免费保存到你的表情包库。</p></header>
     <div className="store-search"><span aria-hidden="true">⌕</span><input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="搜索商品名称或投稿同学…" /><button type="button" onClick={() => setKeyword('')} aria-label="清空搜索">×</button></div>
     <div className="store-tabs"><button type="button" className={storeTab === 'community' ? 'active' : ''} onClick={() => setStoreTab('community')}>同学上传</button><button type="button" className={storeTab === 'official' ? 'active' : ''} onClick={() => setStoreTab('official')}>官方道具</button><button type="button" className="store-refresh" onClick={load}>↻</button></div>
-    {storeTab === 'official' ? <div className="official-store-placeholder"><div className="empty-icon">🎁</div><strong>官方道具</strong><p>火花重燃卡（100币）和火花冻结卡（50币）需要先接通道具库存及火花状态系统，当前版本尚未实现购买和使用，暂不显示虚假的购买按钮。</p></div> : loading ? <div className="loading">正在加载商店…</div> : error ? <div className="empty"><div>{error}</div><button className="btn btn-primary" onClick={load}>重试</button></div> : visibleProducts.length ? (
+    {storeTab === 'official' ? <IntimacyShop /> : loading ? <div className="loading">正在加载商店…</div> : error ? <div className="empty"><div>{error}</div><button className="btn btn-primary" onClick={load}>重试</button></div> : visibleProducts.length ? (
       <div className="search-product-grid">{visibleProducts.map(p => <button type="button" key={p.id} className="search-product-card" onClick={() => open(p)}>
         <img src={p.cover_url || '/icon-192.png'} alt="" loading="lazy" />
         <span className="search-product-name">{p.name}</span>

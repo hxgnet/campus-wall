@@ -246,11 +246,21 @@ export const api = {
   rejectIntimacy: (uid) => request(`/intimacy/reject/${uid}`, { method: 'POST' }),
   removeIntimacy: (id) => request(id ? `/intimacy/${id}` : '/intimacy', { method: 'DELETE' }),
 
+
+  // Intimacy shop
+  getIntimacyShop: () => request('/intimacy/shop'),
+  buyIntimacyItem: (itemKey, payPassword) => request('/intimacy/items/buy', { method: 'POST', body: JSON.stringify({ itemKey, payPassword }) }),
+  useIntimacyItem: (itemKey, bondId) => request('/intimacy/items/use', { method: 'POST', body: JSON.stringify({ itemKey, bondId }) }),
+  renameIntimacyBond: (bondId, relationName, payPassword) => request(`/intimacy/${bondId}/rename`, { method: 'POST', body: JSON.stringify({ relationName, payPassword }) }),
+  sendIntimacyGift: (bondId, giftKey, payPassword) => request('/intimacy/gift', { method: 'POST', body: JSON.stringify({ bondId, giftKey, payPassword }) }),
+  getIntimacyGifts: (bondId) => request(`/intimacy/${bondId}/gifts`),
+  recordIntimacyInteraction: (peerUid) => request(`/intimacy/interaction/${encodeURIComponent(peerUid)}`, { method: 'POST' }),
+
   // Messages
   getConversations: () => request('/messages/conversations'),
   getConversation: (uid) => request(`/messages/${uid}`),
-  sendMessage: (to, content, media = [], share = null, quoteId = null) =>
-    request('/messages', {
+  sendMessage: async (to, content, media = [], share = null, quoteId = null) => {
+    const result = await request('/messages', {
       method: 'POST',
       body: JSON.stringify({
         to, content, media,
@@ -258,7 +268,10 @@ export const api = {
         shareId: share ? share.id : null,
         quoteId,
       }),
-    }),
+    });
+    request(`/intimacy/interaction/${encodeURIComponent(to)}`, { method: 'POST' }).catch(() => {});
+    return result;
+  },
   recallMessage: (id) => request(`/messages/${id}`, { method: 'DELETE' }),
   markMessageRead: (uid) => request(`/messages/read/${uid}`, { method: 'POST' }),
 

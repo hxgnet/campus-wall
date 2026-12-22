@@ -1979,6 +1979,289 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true, moved_to: fallback.name });
   });
 
+
+  // ---------- 亲密关系商店：火花道具、关系改名、礼物 ----------
+  const INTIMACY_SHOP_ITEMS = {
+    spark_revive: { name: '火花重燃卡', price: 100 },
+    spark_freeze: { name: '火花冻结卡', price: 50 },
+  };
+  const INTIMACY_GIFTS = {
+    rose: { name: '玫瑰花', emoji: '🌹', price: 5, points: 5 },
+    bouquet: { name: '花束', emoji: '💐', price: 20, points: 22 },
+    cake: { name: '小蛋糕', emoji: '🍰', price: 10, points: 10 },
+    teddy: { name: '泰迪熊', emoji: '🧸', price: 30, points: 35 },
+    gem: { name: '星光宝石', emoji: '💎', price: 50, points: 60 },
+    crown: { name: '永恒皇冠', emoji: '👑', price: 100, points: 130 },
+    heart: { name: '专属爱心', emoji: '❤️', price: 200, points: 280 },
+  };
+  const intimacyBondForUser = async (uid, bondId, tx = db) => tx.prepare(
+    `SELECT b.*, CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END AS peer_uid,
+            u.id AS peer_db_id, u.nickname AS peer_nickname
+     FROM intimacy_bonds b
+     JOIN users u ON u.uid = CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END
+     WHERE b.id = ? AND (b.requester_uid = ? OR b.addressee_uid = ?) AND b.status = 'accepted'`
+  ).get(uid, uid, Number(bondId), uid, uid);
+
+  router.get('/intimacy/shop', auth, async (req, res) => {
+    const uid = req.user.uid;
+    await db.prepare(
+      `INSERT INTO intimacy_bond_state (bond_id)
+       SELECT id FROM intimacy_bonds
+       WHERE status = 'accepted' AND (requester_uid = ? OR addressee_uid = ?)
+       ON CONFLICT (bond_id) DO NOTHING`
+    ).run(uid, uid);
+    await db.prepare(
+      `UPDATE intimacy_bond_state
+       SET streak_lost_at = COALESCE(streak_lost_at, NOW())
+       WHERE bond_id IN (
+         SELECT id FROM intimacy_bonds WHERE status = 'accepted' AND (requester_uid = ? OR addressee_uid = ?)
+       )
+       AND streak_days > 0 AND last_interaction_date < CURRENT_DATE - 1
+       AND (freeze_until IS NULL OR freeze_until <= NOW()) AND streak_lost_at IS NULL`
+    ).run(uid, uid);
+    const [bonds, inventory, history] = await Promise.all([
+      db.prepare(
+        `SELECT b.id AS bond_id, b.relation_type, b.requester_uid, b.addressee_uid,
+                CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END AS peer_uid,
+                u.nickname AS peer_nickname, s.intimacy_points, s.streak_days,
+                s.last_interaction_date, s.streak_lost_at, s.last_revived_at, s.freeze_until
+         FROM intimacy_bonds b
+         JOIN users u ON u.uid = CASE WHEN b.requester_uid = ? THEN b.addressee_uid ELSE b.requester_uid END
+         LEFT JOIN intimacy_bond_state s ON s.bond_id = b.id
+         WHERE b.status = 'accepted' AND (b.requester_uid = ? OR b.addressee_uid = ?)
+         ORDER BY b.id DESC`
+      ).all(uid, uid, uid, uid),
+      db.prepare(`SELECT item_key, quantity FROM intimacy_inventory WHERE uid = ? ORDER BY item_key`).all(uid),
+      db.prepare(
+        `SELECT l.id, l.action, l.item_key, l.quantity, l.coins_delta, l.points_delta,
+                l.peer_uid, l.details, l.created_at
+         FROM intimacy_item_logs l WHERE l.uid = ? ORDER BY l.id DESC LIMIT 40`
+      ).all(uid),
+    ]);
+    res.json({
+      items: Object.entries(INTIMACY_SHOP_ITEMS).map(([key, value]) => ({ key, ...value })),
+      gifts: Object.entries(INTIMACY_GIFTS).map(([key, value]) => ({ key, ...value })),
+      bonds, inventory, history,
+    });
+  });
+
+  router.post('/intimacy/items/buy', auth, async (req, res) => {
+    const itemKey = String(req.body.itemKey || '');
+    const item = INTIMACY_SHOP_ITEMS[itemKey];
+    if (!item) return res.status(400).json({ error: '道具不存在' });
+    const pay = await verifyPayPassword(req);
+    if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
+    let balance = 0;
+    try {
+      await db.transaction(async (tx) => {
+        const debit = await tx.prepare(
+          `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
+        ).run(item.price, req.user.dbId, item.price);
+        if (!debit.changes) throw new Error('INSUFFICIENT_COINS');
+        await tx.prepare(
+          `INSERT INTO intimacy_inventory (uid, item_key, quantity) VALUES (?, ?, 1)
+           ON CONFLICT (uid, item_key) DO UPDATE SET quantity = intimacy_inventory.quantity + 1`
+        ).run(req.user.uid, itemKey);
+        balance = Number((await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins);
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason)
+           VALUES (?, ?, ?, 'intimacy_item_buy', ?)`
+        ).run(req.user.uid, -item.price, balance, `购买亲密关系道具：${item.name}`);
+        await tx.prepare(
+          `INSERT INTO intimacy_item_logs (uid, item_key, action, quantity, coins_delta, details)
+           VALUES (?, ?, 'buy', 1, ?, ?)`
+        ).run(req.user.uid, itemKey, -item.price, item.name);
+      });
+    } catch (e) {
+      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '余额不足，无法购买该道具' });
+      throw e;
+    }
+    res.json({ ok: true, coins: balance, itemKey, quantity: 1 });
+  });
+
+  router.post('/intimacy/items/use', auth, async (req, res) => {
+    const itemKey = String(req.body.itemKey || '');
+    const bondId = Number(req.body.bondId);
+    if (!INTIMACY_SHOP_ITEMS[itemKey]) return res.status(400).json({ error: '道具不存在' });
+    const bond = await intimacyBondForUser(req.user.uid, bondId);
+    if (!bond) return res.status(404).json({ error: '请先选择已建立的亲密关系' });
+    let result;
+    try {
+      result = await db.transaction(async (tx) => {
+        const state = await tx.prepare(`SELECT * FROM intimacy_bond_state WHERE bond_id = ? FOR UPDATE`).get(bondId);
+        if (!state) throw new Error('STATE_MISSING');
+        if (itemKey === 'spark_revive') {
+          if (!state.streak_lost_at) throw new Error('STREAK_NOT_LOST');
+          const lostAt = new Date(state.streak_lost_at).getTime();
+          if (!Number.isFinite(lostAt) || Date.now() - lostAt > 14 * 24 * 60 * 60 * 1000) throw new Error('REVIVE_EXPIRED');
+          if (state.last_revived_at && new Date(state.last_revived_at).getTime() >= lostAt) throw new Error('REVIVE_COOLDOWN');
+        } else {
+          if (!state.streak_days || state.streak_lost_at) throw new Error('NO_ACTIVE_STREAK');
+          if (state.freeze_until && new Date(state.freeze_until).getTime() > Date.now()) throw new Error('ALREADY_FROZEN');
+        }
+        const consume = await tx.prepare(
+          `UPDATE intimacy_inventory SET quantity = quantity - 1
+           WHERE uid = ? AND item_key = ? AND quantity > 0`
+        ).run(req.user.uid, itemKey);
+        if (!consume.changes) throw new Error('NO_ITEM');
+        if (itemKey === 'spark_revive') {
+          await tx.prepare(
+            `UPDATE intimacy_bond_state SET streak_days = GREATEST(streak_days, 1),
+               last_interaction_date = CURRENT_DATE, streak_lost_at = NULL,
+               last_revived_at = NOW(), freeze_until = NULL WHERE bond_id = ?`
+          ).run(bondId);
+        } else {
+          await tx.prepare(
+            `UPDATE intimacy_bond_state SET freeze_until = NOW() + INTERVAL '24 hours' WHERE bond_id = ?`
+          ).run(bondId);
+        }
+        await tx.prepare(
+          `INSERT INTO intimacy_item_logs (uid, bond_id, item_key, action, quantity, peer_uid, details)
+           VALUES (?, ?, ?, 'use', 1, ?, ?)`
+        ).run(req.user.uid, bondId, itemKey, bond.peer_uid,
+          itemKey === 'spark_revive' ? '恢复最近14天内中断的火花' : '冻结火花24小时');
+        return { ok: true, itemKey, freezeHours: itemKey === 'spark_freeze' ? 24 : 0 };
+      });
+    } catch (e) {
+      const messages = {
+        STATE_MISSING: '亲密关系状态暂不可用，请刷新重试',
+        STREAK_NOT_LOST: '当前火花尚未中断，无需使用重燃卡',
+        REVIVE_EXPIRED: '火花中断已超过14天，无法重燃',
+        REVIVE_COOLDOWN: '本次火花中断已经重燃过，不能连续重燃',
+        NO_ACTIVE_STREAK: '当前没有可冻结的连续火花',
+        ALREADY_FROZEN: '火花已经处于冻结状态',
+        NO_ITEM: '背包中没有该道具',
+      };
+      if (messages[e.message]) return res.status(400).json({ error: messages[e.message] });
+      throw e;
+    }
+    res.json(result);
+  });
+
+  router.post('/intimacy/:bondId/rename', auth, async (req, res) => {
+    const bondId = Number(req.params.bondId);
+    const relationName = String(req.body.relationName || '').trim().slice(0, 24);
+    if (!relationName) return res.status(400).json({ error: '请输入新的亲密关系名称' });
+    const bond = await intimacyBondForUser(req.user.uid, bondId);
+    if (!bond) return res.status(404).json({ error: '亲密关系不存在或已解除' });
+    const pay = await verifyPayPassword(req);
+    if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
+    let balance = 0;
+    try {
+      await db.transaction(async (tx) => {
+        const debit = await tx.prepare(`UPDATE users SET coins = coins - 20 WHERE id = ? AND coins >= 20`).run(req.user.dbId);
+        if (!debit.changes) throw new Error('INSUFFICIENT_COINS');
+        await tx.prepare(`UPDATE intimacy_bonds SET relation_type = ? WHERE id = ? AND status = 'accepted'`).run(relationName, bondId);
+        balance = Number((await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins);
+        await tx.prepare(
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES (?, -20, ?, 'intimacy_rename', ?, ?)`
+        ).run(req.user.uid, balance, `修改亲密关系名称为「${relationName}」`, bond.peer_uid);
+        await tx.prepare(
+          `INSERT INTO intimacy_item_logs (uid, bond_id, item_key, action, quantity, coins_delta, peer_uid, details)
+           VALUES (?, ?, 'relation_name', 'rename', 1, -20, ?, ?)`
+        ).run(req.user.uid, bondId, bond.peer_uid, relationName);
+      });
+    } catch (e) {
+      if (e.message === 'INSUFFICIENT_COINS') return res.status(400).json({ error: '余额不足，修改关系名称需要20币' });
+      throw e;
+    }
+    await notify(bond.peer_db_id, 'system', req.user.uid, null, `亲密关系名称已修改为「${relationName}」`);
+    res.json({ ok: true, relation_type: relationName, coins: balance });
+  });
+
+  router.post('/intimacy/gift', auth, async (req, res) => {
+    const bondId = Number(req.body.bondId);
+    const giftKey = String(req.body.giftKey || '');
+    const gift = INTIMACY_GIFTS[giftKey];
+    if (!gift) return res.status(400).json({ error: '礼物不存在' });
+    const bond = await intimacyBondForUser(req.user.uid, bondId);
+    if (!bond) return res.status(404).json({ error: '请先选择已建立的亲密关系' });
+    const pay = await verifyPayPassword(req);
+    if (!pay.ok) return res.status(pay.status).json({ error: pay.error, code: pay.code });
+    let balance = 0;
+    await db.transaction(async (tx) => {
+      const debit = await tx.prepare(
+        `UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?`
+      ).run(gift.price, req.user.dbId, gift.price);
+      if (!debit.changes) throw new Error('INSUFFICIENT_COINS');
+      await tx.prepare(
+        `INSERT INTO intimacy_bond_state (bond_id) VALUES (?) ON CONFLICT (bond_id) DO NOTHING`
+      ).run(bondId);
+      await tx.prepare(
+        `UPDATE intimacy_bond_state SET intimacy_points = intimacy_points + ? WHERE bond_id = ?`
+      ).run(gift.points, bondId);
+      await tx.prepare(
+        `INSERT INTO intimacy_gifts (bond_id, sender_uid, receiver_uid, gift_key, gift_name, emoji, price, points)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(bondId, req.user.uid, bond.peer_uid, giftKey, gift.name, gift.emoji, gift.price, gift.points);
+      balance = Number((await tx.prepare(`SELECT coins FROM users WHERE id = ?`).get(req.user.dbId)).coins);
+      await tx.prepare(
+        `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+         VALUES (?, ?, ?, 'intimacy_gift', ?, ?)`
+      ).run(req.user.uid, -gift.price, balance, `赠送亲密礼物：${gift.name}`, bond.peer_uid);
+      await tx.prepare(
+        `INSERT INTO intimacy_item_logs (uid, bond_id, item_key, action, quantity, coins_delta, points_delta, peer_uid, details)
+         VALUES (?, ?, ?, 'gift', 1, ?, ?, ?, ?)`
+      ).run(req.user.uid, bondId, giftKey, -gift.price, gift.points, bond.peer_uid, gift.name);
+      await tx.prepare(
+        `INSERT INTO intimacy_item_logs (uid, bond_id, item_key, action, quantity, points_delta, peer_uid, details)
+         VALUES (?, ?, ?, 'gift_received', 1, ?, ?, ?)`
+      ).run(bond.peer_uid, bondId, giftKey, gift.points, req.user.uid, gift.name);
+    }).catch((e) => { throw e; });
+    await notify(bond.peer_db_id, 'system', req.user.uid, null,
+      `收到亲密好友赠送的${gift.emoji}${gift.name}，亲密度 +${gift.points}`);
+    res.json({ ok: true, coins: balance, gift, pointsAdded: gift.points });
+  });
+
+  router.get('/intimacy/:bondId/gifts', auth, async (req, res) => {
+    const bond = await intimacyBondForUser(req.user.uid, Number(req.params.bondId));
+    if (!bond) return res.status(404).json({ error: '亲密关系不存在或已解除' });
+    const gifts = await db.prepare(
+      `SELECT g.id, g.sender_uid, g.receiver_uid, g.gift_key, g.gift_name, g.emoji,
+              g.price, g.points, g.created_at, u.nickname AS sender_nickname
+       FROM intimacy_gifts g JOIN users u ON u.uid = g.sender_uid
+       WHERE g.bond_id = ? ORDER BY g.id DESC LIMIT 50`
+    ).all(Number(req.params.bondId));
+    res.json(gifts);
+  });
+
+  router.post('/intimacy/interaction/:peerUid', auth, async (req, res) => {
+    const peerUid = String(req.params.peerUid || '');
+    const bond = await db.prepare(
+      `SELECT id FROM intimacy_bonds WHERE status = 'accepted'
+       AND ((requester_uid = ? AND addressee_uid = ?) OR (requester_uid = ? AND addressee_uid = ?)) LIMIT 1`
+    ).get(req.user.uid, peerUid, peerUid, req.user.uid);
+    if (!bond) return res.json({ ok: true, tracked: false });
+    const today = await db.prepare(`SELECT to_char(NOW() AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM-DD') AS day`).get();
+    const message = await db.prepare(
+      `SELECT id FROM messages
+       WHERE ((from_uid = ? AND to_uid = ?) OR (from_uid = ? AND to_uid = ?))
+         AND created_at >= ? ORDER BY id DESC LIMIT 1`
+    ).get(req.user.uid, peerUid, peerUid, req.user.uid, today.day);
+    if (!message) return res.json({ ok: true, tracked: false });
+    await db.prepare(`INSERT INTO intimacy_bond_state (bond_id) VALUES (?) ON CONFLICT (bond_id) DO NOTHING`).run(bond.id);
+    const state = await db.prepare(`SELECT * FROM intimacy_bond_state WHERE bond_id = ?`).get(bond.id);
+    if (state.streak_lost_at) return res.json({ ok: true, tracked: true, lost: true });
+    if (state.last_interaction_date && String(state.last_interaction_date).slice(0, 10) === today.day) {
+      return res.json({ ok: true, tracked: true, alreadyCounted: true });
+    }
+    const frozen = state.freeze_until && new Date(state.freeze_until).getTime() > Date.now();
+    const lastDay = state.last_interaction_date ? String(state.last_interaction_date).slice(0, 10) : '';
+    const yesterday = await db.prepare(`SELECT to_char((NOW() AT TIME ZONE 'Asia/Shanghai')::date - 1, 'YYYY-MM-DD') AS day`).get();
+    if (lastDay && lastDay !== yesterday.day && !frozen) {
+      await db.prepare(`UPDATE intimacy_bond_state SET streak_lost_at = NOW() WHERE bond_id = ? AND streak_lost_at IS NULL`).run(bond.id);
+      return res.json({ ok: true, tracked: true, lost: true });
+    }
+    await db.prepare(
+      `UPDATE intimacy_bond_state
+       SET streak_days = CASE WHEN streak_days = 0 THEN 1 WHEN ? THEN streak_days ELSE streak_days + 1 END,
+           intimacy_points = intimacy_points + 1, last_interaction_date = CURRENT_DATE
+       WHERE bond_id = ?`
+    ).run(!!frozen, bond.id);
+    res.json({ ok: true, tracked: true });
+  });
+
   app.use('/api', router);
 };
 
