@@ -2099,3 +2099,15 @@ body.dark .ps-about-footer strong{color:#a9c9ff}
 .feed-sticky-tools .toolbar-divider{height:18px}
 .feed-sticky-tools .cat-tab-track{gap:6px;padding:0;overflow-x:auto}
 @media(max-width:600px){.feed-sticky-tools{top:72px;margin-left:-2px;margin-right:-2px;border-radius:14px}.feed-sticky-tools .toolbar-scroll{gap:5px}}
+
+/* 商店搜索与分类 */
+.store-search{display:flex;align-items:center;gap:9px;margin:12px 0 10px;padding:9px 12px;border:1px solid var(--line);border-radius:13px;background:var(--paper)}
+.store-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:13px}
+.store-search button{border:0;background:transparent;color:var(--muted);font-size:20px}
+.store-tabs{display:flex;gap:8px;margin:0 0 14px;align-items:center}
+.store-tabs button{border:1px solid var(--line);border-radius:11px;padding:8px 13px;background:var(--paper);color:var(--muted);font-weight:750;font-size:12px}
+.store-tabs button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.store-tabs .store-refresh{margin-left:auto}
+.official-store-placeholder{padding:28px 18px;text-align:center;border:1px dashed var(--line);border-radius:16px;background:var(--paper);color:var(--muted)}
+.official-store-placeholder strong{display:block;color:var(--text);margin:8px 0}
+.official-store-placeholder p{font-size:12px;line-height:1.7;margin:0 auto;max-width:420px}
