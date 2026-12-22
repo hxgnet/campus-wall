@@ -2016,7 +2016,7 @@ module.exports.register = function register(ctx) {
        WHERE bond_id IN (
          SELECT id FROM intimacy_bonds WHERE status = 'accepted' AND (requester_uid = ? OR addressee_uid = ?)
        )
-       AND streak_days > 0 AND last_interaction_date < CURRENT_DATE - 1
+       AND streak_days > 0 AND last_interaction_date < (NOW() AT TIME ZONE 'Asia/Shanghai')::date - 1
        AND (freeze_until IS NULL OR freeze_until <= NOW()) AND streak_lost_at IS NULL`
     ).run(uid, uid);
     const [bonds, inventory, history] = await Promise.all([
@@ -2349,7 +2349,7 @@ module.exports.register = function register(ctx) {
         const used=await tx.prepare('UPDATE intimacy_inventory SET quantity=quantity-1 WHERE uid=? AND item_key=? AND quantity>0').run(req.user.uid,key);
         if(!used.changes) throw new Error('NO_ITEM');
         if(key==='spark_revive') await tx.prepare(`UPDATE intimacy_bond_state SET streak_days=GREATEST(streak_days,1),
-          last_interaction_date=CURRENT_DATE,streak_lost_at=NULL,last_revived_at=NOW(),freeze_until=NULL WHERE bond_id=?`).run(bondId);
+          last_interaction_date=(NOW() AT TIME ZONE 'Asia/Shanghai')::date,streak_lost_at=NULL,last_revived_at=NOW(),freeze_until=NULL WHERE bond_id=?`).run(bondId);
         else await tx.prepare(`UPDATE intimacy_bond_state SET freeze_until=NOW()+INTERVAL '24 hours' WHERE bond_id=?`).run(bondId);
         await tx.prepare(`INSERT INTO intimacy_item_logs(uid,bond_id,item_key,action,quantity,peer_uid,details)
           VALUES(?,?,?,'use',1,?,?)`).run(req.user.uid,bondId,key,bond.peer_uid,key==='spark_revive'?'重燃火花':'冻结火花24小时');
@@ -2442,7 +2442,7 @@ module.exports.register = function register(ctx) {
     const y=await db.prepare(`SELECT to_char((NOW() AT TIME ZONE 'Asia/Shanghai')::date-1,'YYYY-MM-DD') AS day`).get();
     if(last&&last!==y.day&&!frozen){await db.prepare('UPDATE intimacy_bond_state SET streak_lost_at=NOW() WHERE bond_id=? AND streak_lost_at IS NULL').run(bond.id);return res.json({ok:true,tracked:true,lost:true});}
     await db.prepare(`UPDATE intimacy_bond_state SET streak_days=CASE WHEN streak_days=0 THEN 1 WHEN ? THEN streak_days ELSE streak_days+1 END,
-      intimacy_points=intimacy_points+1,last_interaction_date=CURRENT_DATE WHERE bond_id=?`).run(!!frozen,bond.id);
+      intimacy_points=intimacy_points+1,last_interaction_date=(NOW() AT TIME ZONE 'Asia/Shanghai')::date WHERE bond_id=?`).run(!!frozen,bond.id);
     res.json({ok:true,tracked:true});
   });
 
