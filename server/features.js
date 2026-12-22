@@ -141,19 +141,25 @@ module.exports.register = function register(ctx) {
     res.json({ ok: true, saved: true, code: item.id, url: item.url });
   });
 
+  // 旧版 URL/文件上传入口停用，表情只能由站内画板生成。
   router.post('/stickers', auth, async (req, res) => {
-    const url = String(req.body.url || '').trim();
+    return res.status(410).json({ error: '表情包不再支持上传，请使用站内创作画板' });
+  });
+
+  router.post('/stickers/create', auth, async (req, res) => {
     const name = String(req.body.name || '').trim().slice(0, 30);
+    const dataUrl = String(req.body.dataUrl || '');
+    const match = /^data:image\\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
     if (!name) return res.status(400).json({ error: '请给这张表情包命名' });
-    if (!url || (!url.startsWith('/uploads/') && !/^https?:\/\//.test(url))) {
-      return res.status(400).json({ error: '表情包地址无效' });
-    }
+    if (!match) return res.status(400).json({ error: '仅接受画板生成的 PNG/WebP 图片' });
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length || bytes.length > 512 * 1024) return res.status(400).json({ error: '表情图片需小于 512KB' });
     const count = (await db.prepare(`SELECT COUNT(*) AS c FROM user_stickers WHERE user_id = ?`).get(req.user.dbId)).c;
     if (count >= 60) return res.status(400).json({ error: '表情包最多保存 60 个' });
     const r = await db.prepare(
       `INSERT INTO user_stickers (user_id, url, name) VALUES (?, ?, ?) RETURNING id`
-    ).run(req.user.dbId, url, name);
-    res.json({ id: r.lastInsertRowid });
+    ).run(req.user.dbId, dataUrl, name);
+    res.json({ id: r.lastInsertRowid, url: dataUrl, name });
   });
 
   router.delete('/stickers/:id', auth, async (req, res) => {
@@ -296,7 +302,12 @@ module.exports.register = function register(ctx) {
     const itemCount = (await db.prepare(
       `SELECT COUNT(*) AS c FROM sticker_pack_items WHERE pack_id = ?`
     ).get(pack.id)).c;
-    res.json({ pack: { ...pack, item_count: itemCount }, items, unlocked });
+    const owners = await db.prepare(
+      `SELECT DISTINCT u.uid, u.nickname, u.avatar, sp.created_at AS acquired_at
+       FROM sticker_purchases sp JOIN users u ON u.id = sp.user_id
+       WHERE sp.pack_id = ? ORDER BY sp.created_at ASC`
+    ).all(pack.id);
+    res.json({ pack: { ...pack, item_count: itemCount }, items, unlocked, owners });
   });
 
   // 下载 / 购买：扣鹏币 → 收入归作者 → 追加到「我的表情包」
