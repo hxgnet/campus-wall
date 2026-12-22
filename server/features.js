@@ -303,10 +303,12 @@ module.exports.register = function register(ctx) {
       `SELECT COUNT(*) AS c FROM sticker_pack_items WHERE pack_id = ?`
     ).get(pack.id)).c;
     const owners = await db.prepare(
-      `SELECT DISTINCT u.uid, u.nickname, u.avatar, sp.created_at AS acquired_at
+      `SELECT uid, nickname, avatar, created_at AS acquired_at FROM users WHERE id = ?
+       UNION
+       SELECT u.uid, u.nickname, u.avatar, sp.created_at AS acquired_at
        FROM sticker_purchases sp JOIN users u ON u.id = sp.user_id
-       WHERE sp.pack_id = ? ORDER BY sp.created_at ASC`
-    ).all(pack.id);
+       WHERE sp.pack_id = ? ORDER BY acquired_at ASC`
+    ).all(pack.user_id, pack.id);
     res.json({ pack: { ...pack, item_count: itemCount }, items, unlocked, owners });
   });
 
