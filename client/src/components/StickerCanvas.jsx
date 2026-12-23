@@ -14,7 +14,7 @@ export default function StickerCanvas({ onClose, onSaved }) {
   const [tool, setTool] = useState('pen');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
-  const [revision, setRevision] = useState(0);
+  const [historyVersion, setHistoryVersion] = useState(0);
 
   useEffect(() => {
     const bodyOverflow = document.body.style.overflow;
@@ -49,7 +49,7 @@ export default function StickerCanvas({ onClose, onSaved }) {
     history.current.push(canvas.toDataURL('image/png'));
     if (history.current.length > 40) history.current.shift();
     redoStack.current = [];
-    setRevision((v) => v + 1);
+    setHistoryVersion((v) => v + 1);
   };
 
   const start = (e) => {
@@ -141,7 +141,7 @@ export default function StickerCanvas({ onClose, onSaved }) {
     }
   };
 
-  const disabledUndo = history.current.length < 2;
+  const disabledUndo = historyVersion >= 0 && history.current.length < 2;
   const disabledRedo = redoStack.current.length === 0;
 
   return createPortal(
