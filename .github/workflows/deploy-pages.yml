@@ -1,3 +1,4 @@
+# Avatar/sticker feature deployment
 name: Deploy campus wall to Cloudflare
 on:
   push:
