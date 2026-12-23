@@ -285,7 +285,13 @@ export const api = {
       headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
     }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '上传失败'); return d; });
   },
-  createAvatarFromCanvas: (dataUrl) => request('/avatar/create', { method: 'POST', body: JSON.stringify({ dataUrl }) }),
+  createAvatarFromCanvas: (dataUrl, name = '原创头像') => request('/avatar/create', { method: 'POST', body: JSON.stringify({ dataUrl, name }) }),
+  getAvatarLibrary: () => request('/avatar-library'),
+  selectAvatar: (id) => request('/avatar-library/' + id + '/select', { method: 'POST' }),
+  listAvatar: (id, price) => request('/avatar-library/' + id + '/list', { method: 'POST', body: JSON.stringify({ price }) }),
+  delistAvatar: (id) => request('/avatar-library/' + id + '/delist', { method: 'POST' }),
+  getAvatarMarket: () => request('/avatar-market'),
+  buyAvatar: (id, payPassword) => request('/avatar-market/' + id + '/buy', { method: 'POST', body: JSON.stringify({ payPassword }) }),
 
   uploadAvatar: (file) => {
     const fd = new FormData();
