@@ -1604,6 +1604,24 @@ app.post('/api/upload/avatar', auth, upload.single('avatar'), async (req, res) =
   res.json({ url, avatarUploadUsed: true });
 });
 
+app.post('/api/avatar/create', auth, async (req, res) => {
+  const dataUrl = String(req.body.dataUrl || '');
+  const match = /^data:image\\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!match) return res.status(400).json({ error: '头像必须由站内创作画板生成' });
+  const bytes = Buffer.from(match[2], 'base64');
+  if (!bytes.length || bytes.length > 1024 * 1024) return res.status(400).json({ error: '头像图片需小于 1MB' });
+  const ext = match[1] === 'webp' ? 'webp' : 'png';
+  let url;
+  try {
+    url = await fileStorage.saveFile({ buffer: bytes, originalname: 'avatar-created-' + Date.now() + '.' + ext, mimetype: 'image/' + ext }, 'avatars/created-' + Date.now() + '.' + ext);
+  } catch (e) {
+    console.error('头像创作保存失败:', e.message);
+    return res.status(500).json({ error: '头像保存失败' });
+  }
+  await db.prepare('UPDATE users SET avatar = ?, avatar_upload_used = TRUE WHERE id = ?').run(url, req.user.dbId);
+  res.json({ url, avatarUploadUsed: true });
+});
+
 // ---------- Friends ----------
 app.get('/api/friends', auth, async (req, res) => {
   const list = await db.prepare(
