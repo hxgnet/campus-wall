@@ -1,0 +1,23 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { api } from '../api.js';
+export default function AvatarLibrary({onClose,currentAvatar,onChanged,currency='鹏币'}){
+ const [items,setItems]=useState([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[listingId,setListingId]=useState(null),[price,setPrice]=useState('10');
+ const load=async()=>{setLoading(true);try{setItems(await api.getAvatarLibrary()||[]);}catch(e){alert(e.message||'头像库加载失败');}finally{setLoading(false);}};
+ useEffect(()=>{load();},[]);
+ const select=async item=>{setBusy('s'+item.id);try{await api.selectAvatar(item.id);onChanged?.(item.url);await load();alert('已切换当前头像');}catch(e){alert(e.message||'切换头像失败');}finally{setBusy('');}};
+ const list=async item=>{const n=Number(price);if(!Number.isInteger(n)||n<1||n>10000)return alert('售价需为1-10000的整数');setBusy('l'+item.id);try{await api.listAvatar(item.id,n);setListingId(null);await load();alert('头像已上架，售出后所有权将转给买家');}catch(e){alert(e.message||'上架失败');}finally{setBusy('');}};
+ const delist=async item=>{setBusy('d'+item.id);try{await api.delistAvatar(item.id);await load();}catch(e){alert(e.message||'撤下失败');}finally{setBusy('');}};
+ const btn={border:'1px solid #CBD5E1',borderRadius:999,background:'#FFFFFF',color:'#334155',padding:'8px 12px',fontSize:12,fontWeight:650};
+ return createPortal(<div style={{position:'fixed',inset:0,zIndex:10070,background:'rgba(12,18,28,.56)',display:'flex',alignItems:'center',justifyContent:'center',padding:14,boxSizing:'border-box'}} onClick={onClose}>
+  <section role="dialog" aria-modal="true" aria-label="我的头像库" onClick={e=>e.stopPropagation()} style={{width:'min(680px,100%)',maxHeight:'88dvh',overflow:'auto',borderRadius:22,background:'#F8FAFC',color:'#172033',boxShadow:'0 20px 70px rgba(0,0,0,.3)',padding:16}}>
+   <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,marginBottom:12}}><div><strong style={{fontSize:18}}>我的头像库</strong><div style={{fontSize:12,color:'#64748B',marginTop:3}}>已拥有的头像 · 当前头像可随时切换</div></div><button type="button" style={btn} onClick={onClose}>关闭</button></header>
+   {loading?<p style={{color:'#64748B'}}>正在读取头像…</p>:!items.length?<div style={{padding:28,textAlign:'center',color:'#64748B'}}>头像库还是空的，先创作或设置你的头像吧。</div>:
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(135px,1fr))',gap:10}}>{items.map(item=>{const active=item.url===currentAvatar;return <article key={item.id} style={{border:active?'2px solid #2563EB':'1px solid #D8E0EA',borderRadius:16,background:'#FFFFFF',padding:9,minWidth:0}}>
+     <img src={item.url} alt={item.name||'头像'} style={{width:'100%',aspectRatio:'1',objectFit:'contain',borderRadius:12,background:'repeating-conic-gradient(#E8EDF4 0% 25%,#FFFFFF 0% 50%) 50% / 16px 16px'}}/><div style={{fontSize:12,fontWeight:700,margin:'7px 0 3px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{item.name||'我的头像'}</div><div style={{fontSize:10,color:'#64748B',marginBottom:7}}>{active?'当前使用':item.status==='listed'?'正在出售':'已拥有'}</div>
+     {item.status==='listed'?<button type="button" style={{...btn,width:'100%'}} disabled={!!busy} onClick={()=>delist(item)}>{busy==='d'+item.id?'处理中…':'撤下商品'}</button>:<><button type="button" style={{...btn,width:'100%',background:active?'#EAF2FF':'#FFFFFF'}} disabled={active||!!busy} onClick={()=>select(item)}>{active?'当前头像':busy==='s'+item.id?'切换中…':'设为当前'}</button>{!active&&<button type="button" style={{...btn,width:'100%',marginTop:6}} onClick={()=>{setListingId(item.id);setPrice('10');}}>上架出售</button>}</>}
+     {listingId===item.id&&<div style={{marginTop:7,display:'grid',gap:6}}><input type="number" min="1" max="10000" value={price} onChange={e=>setPrice(e.target.value)} style={{width:'100%',boxSizing:'border-box',padding:7,borderRadius:9,border:'1px solid #CBD5E1',background:'#FFFFFF',color:'#172033'}}/><div style={{display:'flex',gap:5}}><button type="button" style={{...btn,flex:1}} onClick={()=>setListingId(null)}>取消</button><button type="button" style={{...btn,flex:1,background:'#2563EB',color:'#FFFFFF'}} disabled={!!busy} onClick={()=>list(item)}>{busy==='l'+item.id?'上架中…':'确认上架'}</button></div></div>}
+    </article>;})}</div>}
+   <p style={{fontSize:11,color:'#64748B',lineHeight:1.5,marginTop:12}}>出售中的头像仍归你所有，买家付款成功后才转移所有权。当前正在使用的头像不能直接上架，请先切换到其他头像。</p>
+  </section></div>,document.body);
+}
