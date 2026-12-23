@@ -294,11 +294,11 @@ module.exports.register = function register(ctx) {
   router.post('/stickers/create', auth, async (req, res) => {
     const name = String(req.body.name || '').trim().slice(0, 30);
     const dataUrl = String(req.body.dataUrl || '');
-    const match = /^data:image\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    const match = /^data:image\/(png|webp|gif);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
     if (!name) return res.status(400).json({ error: '请给这张表情包命名' });
-    if (!match) return res.status(400).json({ error: '仅接受画板生成的 PNG/WebP 图片' });
+    if (!match) return res.status(400).json({ error: '仅接受站内画板生成的 PNG/WebP/GIF 动态表情' });
     const bytes = Buffer.from(match[2], 'base64');
-    if (!bytes.length || bytes.length > 512 * 1024) return res.status(400).json({ error: '表情图片需小于 512KB' });
+    if (!bytes.length || bytes.length > 1536 * 1024) return res.status(400).json({ error: '表情文件需小于 1.5MB' });
     const count = (await db.prepare(`SELECT COUNT(*) AS c FROM user_stickers WHERE user_id = ?`).get(req.user.dbId)).c;
     if (count >= 60) return res.status(400).json({ error: '表情包最多保存 60 个' });
     const r = await db.prepare(
