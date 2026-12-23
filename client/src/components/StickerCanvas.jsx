@@ -9,6 +9,8 @@ export default function StickerCanvas({ onClose, onSaved }) {
   const drawing = useRef(false);
   const panning = useRef(false);
   const panStart = useRef(null);
+  const activePointers = useRef(new Map());
+  const pinchStart = useRef(null);
   const [pan,setPan] = useState({x:0,y:0});
   const [zoom,setZoom] = useState(1);
   const [brush,setBrush] = useState('pen');
@@ -59,7 +61,17 @@ export default function StickerCanvas({ onClose, onSaved }) {
 
   const start = (e) => {
     if (busy) return;
-    if (e.button === 1 || e.altKey || tool === 'hand') { panning.current=true; panStart.current={x:e.clientX-pan.x,y:e.clientY-pan.y}; e.currentTarget.setPointerCapture?.(e.pointerId); return; }
+    activePointers.current.set(e.pointerId, {x:e.clientX,y:e.clientY});
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (activePointers.current.size === 2) {
+      drawing.current = false;
+      panning.current = false;
+      const pts = [...activePointers.current.values()];
+      const dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
+      pinchStart.current = {distance:Math.hypot(dx,dy), zoom, pan:{...pan}, center:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2}};
+      return;
+    }
+    if (e.button === 1 || e.altKey || tool === 'hand') { panning.current=true; panStart.current={x:e.clientX-pan.x,y:e.clientY-pan.y}; return; }
     const canvas = canvasRef.current;
     canvas.setPointerCapture(e.pointerId);
     const p = point(e);
@@ -78,6 +90,16 @@ export default function StickerCanvas({ onClose, onSaved }) {
   };
 
   const move = (e) => {
+    if (activePointers.current.has(e.pointerId)) activePointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if (pinchStart.current && activePointers.current.size >= 2) {
+      const pts=[...activePointers.current.values()];
+      const dx=pts[0].x-pts[1].x, dy=pts[0].y-pts[1].y;
+      const distance=Math.hypot(dx,dy);
+      const center={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+      setZoom(Math.max(.5,Math.min(3,pinchStart.current.zoom*distance/Math.max(1,pinchStart.current.distance))));
+      setPan({x:pinchStart.current.pan.x+center.x-pinchStart.current.center.x,y:pinchStart.current.pan.y+center.y-pinchStart.current.center.y});
+      return;
+    }
     if (panning.current) { setPan({x:e.clientX-panStart.current.x,y:e.clientY-panStart.current.y}); return; }
     if (!drawing.current) return;
     const p = point(e);
@@ -94,7 +116,15 @@ export default function StickerCanvas({ onClose, onSaved }) {
     ctx.stroke();
   };
 
-  const stop = () => {
+  const stop = (event) => {
+    if (event?.pointerId != null) activePointers.current.delete(event.pointerId);
+    if (pinchStart.current) {
+      pinchStart.current = null;
+      panning.current = false;
+      drawing.current = false;
+      if (activePointers.current.size === 1) activePointers.current.clear();
+      return;
+    }
     if (panning.current) { panning.current=false; panStart.current=null; return; }
     if (!drawing.current) return;
     drawing.current = false;
@@ -185,7 +215,7 @@ export default function StickerCanvas({ onClose, onSaved }) {
       <main style={{flex:1,minHeight:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'8px',background:'#E8ECF2',overflow:'hidden'}}>
         <div style={{display:'flex',alignItems:'center',gap:12,height:36,flexShrink:0,color:'#263449'}}><button type="button" onClick={()=>setZoom(v=>Math.max(.5,v-.25))} style={lightButton}>−</button><b>{Math.round(zoom*100)}%</b><button type="button" onClick={()=>setZoom(v=>Math.min(3,v+.25))} style={lightButton}>＋</button><button type="button" onClick={()=>{setZoom(1);setPan({x:0,y:0});}} style={lightButton}>适应屏幕</button></div>
         <div style={{width:`${Math.min(100,zoom*100)}%`,maxHeight:'none',aspectRatio:'1',position:'relative',flexShrink:0,transform:`translate(${pan.x}px,${pan.y}px) scale(${zoom})`,boxShadow:'0 12px 40px rgba(0,0,0,.4)',borderRadius:3,overflow:'hidden',backgroundColor:'#fff',backgroundImage:'linear-gradient(45deg,#e8e8e8 25%,transparent 25%),linear-gradient(-45deg,#e8e8e8 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e8e8e8 75%),linear-gradient(-45deg,transparent 75%,#e8e8e8 75%)',backgroundSize:'24px 24px',backgroundPosition:'0 0,0 12px,12px -12px,-12px 0'}}>
-          <canvas ref={canvasRef} width={1024} height={1024} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} style={{width:'100%',height:'100%',display:'block',touchAction:'none',cursor:tool==='eraser'?'cell':'crosshair'}} />
+          <canvas ref={canvasRef} width={1024} height={1024} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} style={{width:'100%',height:'100%',display:'block',touchAction:'none',cursor:tool==='eraser'?'cell':'crosshair'}} />
         </div>
       </main>
 
@@ -207,7 +237,7 @@ export default function StickerCanvas({ onClose, onSaved }) {
           <span style={{fontSize:12,color:'#E2E8F0',width:28,textAlign:'right'}}>{size}</span>
         </div>
         <input value={name} onChange={(e)=>setName(e.target.value)} maxLength={30} placeholder="给原创表情命名…" style={{width:'100%',height:42,boxSizing:'border-box',borderRadius:12,border:'1px solid rgba(255,255,255,.14)',background:'#101116',color:'#fff',padding:'0 13px',outline:'none'}} />
-        <div style={{fontSize:11,color:'#8B93A5',textAlign:'center'}}>可放大至 300%；选择「移动画布」拖动画布。仅支持站内原创绘制</div>
+        <div style={{fontSize:11,color:'#8B93A5',textAlign:'center'}}>支持双指捏合缩放并双指平移；单指选择「移动画布」拖动。仅支持站内原创绘制</div>
       </footer>
     </div>,
     document.body
