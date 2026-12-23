@@ -9,6 +9,7 @@ import ForwardModal from '../components/ForwardModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 import Portal from '../components/Portal.jsx';
 import AvatarCreator from '../components/AvatarCreator.jsx';
+import AvatarLibrary from '../components/AvatarLibrary.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appAlert, appConfirm } from '../components/AppDialog.jsx';
 import { copyToClipboard } from '../clipboard.js';
@@ -37,6 +38,7 @@ export default function Profile() {
   const isMe = !!user && user.uid === id;
   const [editing, setEditing] = useState(false);
   const [showAvatarCreator, setShowAvatarCreator] = useState(false);
+  const [showAvatarLibrary, setShowAvatarLibrary] = useState(false);
   const [nickname, setNickname] = useState('');
   const [bio, setBio] = useState('');
   const [profileGender, setProfileGender] = useState('');
@@ -387,6 +389,8 @@ export default function Profile() {
               <label className="btn btn-primary" style={{ cursor: 'pointer' }}>首次上传头像<input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} /></label>
             ))}
             {showAvatarCreator && <AvatarCreator onClose={() => setShowAvatarCreator(false)} onSaved={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
+            {isMe && <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarLibrary(true)}>🗂️ 头像库</button>}
+            {showAvatarLibrary && <AvatarLibrary currency="鹏币" currentAvatar={profile.avatar} onClose={() => setShowAvatarLibrary(false)} onChanged={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
           </div>
           {editing ? (
             <Portal>
