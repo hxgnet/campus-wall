@@ -1599,13 +1599,27 @@ app.post('/api/upload/avatar', auth, upload.single('avatar'), async (req, res) =
     console.error('头像上传失败:', e.message);
     return res.status(500).json({ error: '头像上传失败' });
   }
-  const saved = await db.prepare('UPDATE users SET avatar = ?, avatar_upload_used = TRUE WHERE id = ? AND avatar_upload_used = FALSE').run(url, req.user.dbId);
-  if (!saved.changes) return res.status(403).json({ error: '本地图片头像仅允许首次设置一次' });
-  res.json({ url, avatarUploadUsed: true });
+  let artworkId = null;
+  try {
+    await db.transaction(async (tx) => {
+      const saved = await tx.prepare('UPDATE users SET avatar = ?, avatar_upload_used = TRUE WHERE id = ? AND avatar_upload_used = FALSE').run(url, req.user.dbId);
+      if (!saved.changes) throw new Error('AVATAR_UPLOAD_USED');
+      const artwork = await tx.prepare(
+        "INSERT INTO avatar_artworks (creator_user_id, owner_user_id, url, name, status) VALUES (?, ?, ?, '首次上传头像', 'owned') RETURNING id"
+      ).run(req.user.dbId, req.user.dbId, url);
+      artworkId = artwork.lastInsertRowid;
+    });
+  } catch (error) {
+    if (error.message === 'AVATAR_UPLOAD_USED') return res.status(403).json({ error: '本地图片头像仅允许首次设置一次' });
+    console.error('头像库记录失败:', error.message);
+    return res.status(500).json({ error: '头像保存失败，请重试' });
+  }
+  res.json({ url, artworkId, avatarUploadUsed: true });
 });
 
 app.post('/api/avatar/create', auth, async (req, res) => {
   const dataUrl = String(req.body.dataUrl || '');
+  const name = String(req.body.name || '原创头像').trim().slice(0, 30) || '原创头像';
   const match = /^data:image\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) return res.status(400).json({ error: '头像必须由站内创作画板生成' });
   const bytes = Buffer.from(match[2], 'base64');
@@ -1618,8 +1632,15 @@ app.post('/api/avatar/create', auth, async (req, res) => {
     console.error('头像创作保存失败:', e.message);
     return res.status(500).json({ error: '头像保存失败' });
   }
-  await db.prepare('UPDATE users SET avatar = ?, avatar_upload_used = TRUE WHERE id = ?').run(url, req.user.dbId);
-  res.json({ url, avatarUploadUsed: true });
+  let artworkId = null;
+  await db.transaction(async (tx) => {
+    const created = await tx.prepare(
+      "INSERT INTO avatar_artworks (creator_user_id, owner_user_id, url, name, status) VALUES (?, ?, ?, ?, 'owned') RETURNING id"
+    ).run(req.user.dbId, req.user.dbId, url, name);
+    artworkId = created.lastInsertRowid;
+    await tx.prepare('UPDATE users SET avatar = ?, avatar_upload_used = TRUE WHERE id = ?').run(url, req.user.dbId);
+  });
+  res.json({ url, artworkId, avatarUploadUsed: true });
 });
 
 // ---------- Friends ----------
