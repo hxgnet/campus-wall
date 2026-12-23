@@ -381,7 +381,7 @@ export default function Profile() {
             <div className="avatar">
               {profile.avatar ? <img src={profile.avatar} alt="" /> : profile.nickname[0]}
             </div>
-            {isMe && (user?.avatar_upload_used ? (
+            {isMe && ((user?.avatar_upload_used || !!user?.avatar) ? (
               <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarCreator(true)}>🎨 创作头像</button>
             ) : (
               <label className="btn btn-primary" style={{ cursor: 'pointer' }}>首次上传头像<input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} /></label>
