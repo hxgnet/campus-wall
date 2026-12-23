@@ -156,7 +156,7 @@ export default function StickerCanvas({ onClose, onSaved }) {
     const next = redoStack.current.pop();
     history.current.push(next);
     await restore(next);
-    setRevision((v) => v + 1);
+    setHistoryVersion((v) => v + 1);
   };
 
   const clear = () => {
