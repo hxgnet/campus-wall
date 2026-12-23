@@ -6,6 +6,7 @@ import Header from './components/Header.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import BindEmailGate from './components/BindEmailGate.jsx';
 import AvatarSetupGate from './components/AvatarSetupGate.jsx';
+// Avatar onboarding gate keeps new and legacy accounts from using the app without an avatar.
 import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 import { AppDialogHost } from './components/AppDialog.jsx';
 import AppErrorBoundary from './components/AppErrorBoundary.jsx';
