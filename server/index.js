@@ -1606,7 +1606,7 @@ app.post('/api/upload/avatar', auth, upload.single('avatar'), async (req, res) =
 
 app.post('/api/avatar/create', auth, async (req, res) => {
   const dataUrl = String(req.body.dataUrl || '');
-  const match = /^data:image\\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  const match = /^data:image\/(png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
   if (!match) return res.status(400).json({ error: '头像必须由站内创作画板生成' });
   const bytes = Buffer.from(match[2], 'base64');
   if (!bytes.length || bytes.length > 1024 * 1024) return res.status(400).json({ error: '头像图片需小于 1MB' });
