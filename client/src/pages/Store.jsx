@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import IntimacyShop from '../components/IntimacyShop.jsx';
+import AvatarMarket from '../components/AvatarMarket.jsx';
 
 export default function Store() {
   const navigate = useNavigate();
@@ -11,7 +12,7 @@ export default function Store() {
   const [detail, setDetail] = useState(null);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [storeTab, setStoreTab] = useState(new URLSearchParams(window.location.search).get('tab') === 'official' ? 'official' : 'community');
+  const [storeTab, setStoreTab] = useState(['official','avatars'].includes(new URLSearchParams(window.location.search).get('tab')) ? new URLSearchParams(window.location.search).get('tab') : 'community');
   const [showCreatePack, setShowCreatePack] = useState(false);
   const [myStickers, setMyStickers] = useState([]);
   const [selectedStickerIds, setSelectedStickerIds] = useState([]);
@@ -84,8 +85,8 @@ export default function Store() {
 
   return <div className="page store-page"><div className="container search-container">
     <header className="search-page-heading"><span className="page-eyebrow">CAMPUS STORE</span><h1 className="page-title">表情包商店</h1><p>浏览同学上架的表情包，购买或免费保存到你的表情包库。</p></header>
-    <div className="store-tabs"><button type="button" className={storeTab === 'community' ? 'active' : ''} onClick={() => setStoreTab('community')}>同学上传</button><button type="button" className={storeTab === 'official' ? 'active' : ''} onClick={() => setStoreTab('official')}>官方道具</button>{storeTab === 'community' && <button type="button" className="btn btn-primary" onClick={openCreatePack}>＋ 上传商品</button>}<button type="button" className="store-refresh" onClick={load}>↻</button></div>
-    {storeTab === 'official' ? <IntimacyShop /> : loading ? <div className="loading">正在加载商店…</div> : error ? <div className="empty"><div>{error}</div><button className="btn btn-primary" onClick={load}>重试</button></div> : products.length ? (
+    <div className="store-tabs"><button type="button" className={storeTab === 'community' ? 'active' : ''} onClick={() => setStoreTab('community')}>表情商品</button><button type="button" className={storeTab === 'avatars' ? 'active' : ''} onClick={() => setStoreTab('avatars')}>头像商品</button><button type="button" className={storeTab === 'official' ? 'active' : ''} onClick={() => setStoreTab('official')}>官方道具</button>{storeTab === 'community' && <button type="button" className="btn btn-primary" onClick={openCreatePack}>＋ 上传商品</button>}<button type="button" className="store-refresh" onClick={load}>↻</button></div>
+    {storeTab === 'official' ? <IntimacyShop /> : storeTab === 'avatars' ? <AvatarMarket /> : loading ? <div className="loading">正在加载商店…</div> : error ? <div className="empty"><div>{error}</div><button className="btn btn-primary" onClick={load}>重试</button></div> : products.length ? (
       <div className="search-product-grid">{products.map(p => <button type="button" key={p.id} className="search-product-card" onClick={() => open(p)}>
         <img src={p.cover_url || '/icon-192.png'} alt="" loading="lazy" />
         <span className="search-product-name">{p.name}</span>
