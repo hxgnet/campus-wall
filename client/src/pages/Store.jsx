@@ -18,6 +18,7 @@ export default function Store() {
   const [packName, setPackName] = useState('');
   const [packPrice, setPackPrice] = useState('0');
   const [submittingPack, setSubmittingPack] = useState(false);
+  const [rightsAgreed, setRightsAgreed] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -57,6 +58,7 @@ export default function Store() {
       setSelectedStickerIds([]);
       setPackName('');
       setPackPrice('0');
+      setRightsAgreed(false);
       setShowCreatePack(true);
     } catch (e) { alert(e.message || '读取我的表情失败'); }
   };
@@ -67,6 +69,7 @@ export default function Store() {
     if (!selectedStickerIds.length) return alert('请至少选择一个自己创作的表情');
     if (selectedStickerIds.length > 12) return alert('一个系列最多选择12个表情');
     if (!packName.trim()) return alert('请填写商品名称');
+    if (!rightsAgreed) return alert('请确认你拥有所选表情的创作权或使用授权');
     if (!Number.isInteger(price) || price < 0 || price > 10000) return alert('价格需为0-10000的整数');
     setSubmittingPack(true);
     try {
@@ -95,6 +98,7 @@ export default function Store() {
       <p className="muted">商品内容只能从你在站内画板创作的表情中选择，最多12个。</p>
       <input className="form-input" maxLength={20} placeholder="商品名称" value={packName} onChange={e => setPackName(e.target.value)} />
       <input className="form-input" type="number" min="0" max="10000" step="1" placeholder="价格（0为免费）" value={packPrice} onChange={e => setPackPrice(e.target.value)} style={{ marginTop: 8 }} />
+      <label style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, fontSize: 12 }}><input type="checkbox" checked={rightsAgreed} onChange={e => setRightsAgreed(e.target.checked)} />我确认所选内容由我创作或已获得合法授权。</label>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8, maxHeight: 260, overflowY: 'auto', marginTop: 12 }}>
         {myStickers.map(st => <label key={st.id} style={{ border: selectedStickerIds.includes(st.id) ? '2px solid var(--accent)' : '1px solid var(--border)', borderRadius: 12, padding: 8, display: 'grid', gap: 5, justifyItems: 'center' }}>
           <img src={st.url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain' }} />
@@ -105,7 +109,7 @@ export default function Store() {
       </div>
       <div className="search-product-actions" style={{ marginTop: 14 }}>
         <button type="button" className="btn btn-secondary" onClick={() => setShowCreatePack(false)}>取消</button>
-        <button type="submit" className="btn btn-primary" disabled={submittingPack || !myStickers.length}>{submittingPack ? '提交中…' : '发布商品'}</button>
+        <button type="submit" className="btn btn-primary" disabled={submittingPack || !myStickers.length || !rightsAgreed}>{submittingPack ? '提交中…' : '发布商品'}</button>
       </div>
     </form></div>}
     {detail && <div className="modal-overlay" onClick={() => setDetail(null)}><div className="modal-card search-product-modal" onClick={e => e.stopPropagation()}>
