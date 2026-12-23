@@ -270,7 +270,8 @@ export default function StickerPicker({ onPick, onClose }) {
               <p className="anon-hint" style={{ margin: '6px 0 10px' }}>
                 @{packDetail.pack.nickname || packDetail.pack.uid} · {packDetail.pack.item_count} 个 · 保存 {packDetail.pack.downloads}
               </p>
-              {packDetail.owners?.length > 0 && <div className="sticker-owner-list"><strong>已拥有该表情包的用户（{packDetail.owners.length}）</strong><div>{packDetail.owners.map((u) => <span key={u.uid} style={{display:'inline-flex',alignItems:'center',gap:5,margin:'6px 8px 0 0'}}>{u.avatar && <img src={u.avatar} alt="" style={{width:22,height:22,borderRadius:'50%'}}/>}@{u.nickname || u.uid}</span>)}</div></div>}\n                            {packDetail.unlocked ? (
+              {packDetail.owners?.length > 0 && <div className="sticker-owner-list"><strong>已拥有该表情包的用户（{packDetail.owners.length}）</strong><div>{packDetail.owners.map((u) => <span key={u.uid} style={{display:'inline-flex',alignItems:'center',gap:5,margin:'6px 8px 0 0'}}>{u.avatar && <img src={u.avatar} alt="" style={{width:22,height:22,borderRadius:'50%'}}/>}@{u.nickname || u.uid}</span>)}</div></div>}
+                            {packDetail.unlocked ? (
                 <div className="sticker-grid" style={{ maxHeight: 260, overflowY: 'auto' }}>
                   {packDetail.items.map((it) => (
                     <div key={it.id} className="sticker-item">
