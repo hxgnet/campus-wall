@@ -771,7 +771,7 @@ app.get('/api/auth/me', auth, async (req, res) => {  const user = await db.prepa
     `SELECT uid, username, nickname, avatar, bio, role, created_at, profile_public,
             real_name, class_name, email, wechat, qq, phone, profile_gender,
             douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
-            show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
+            show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id, avatar_upload_used,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
             grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified,
             supabase_uid, is_location_account, bound_email
@@ -806,7 +806,7 @@ app.post('/api/auth/bound-email', auth, async (req, res) => {
 });
 
 app.put('/api/auth/profile', auth, async (req, res) => {
-  const fields = ['nickname', 'bio', 'avatar', 'real_name', 'class_name', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
+  const fields = ['nickname', 'bio', 'real_name', 'class_name', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
   const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id', 'show_liked_posts', 'show_commented_posts'];
   const profileSnapshotFields = ['username','nickname','bio','avatar','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
   const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(req.user.dbId);
@@ -1590,15 +1590,18 @@ app.post('/api/upload/media', auth, mediaUpload.array('files', 100), async (req,
 // ---------- Upload avatar ----------
 app.post('/api/upload/avatar', auth, upload.single('avatar'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请上传图片' });
+  const current = await db.prepare('SELECT avatar_upload_used FROM users WHERE id = ?').get(req.user.dbId);
+  if (!current || current.avatar_upload_used) return res.status(403).json({ error: '本地图片头像仅允许首次设置一次，之后请使用头像创作画板' });
   let url;
   try {
-    url = await fileStorage.saveFile(req.file, `avatars/${Date.now()}-${req.file.originalname}`);
+    url = await fileStorage.saveFile(req.file, 'avatars/' + Date.now() + '-' + req.file.originalname);
   } catch (e) {
     console.error('头像上传失败:', e.message);
     return res.status(500).json({ error: '头像上传失败' });
   }
-  await db.prepare(`UPDATE users SET avatar = ? WHERE id = ?`).run(url, req.user.dbId);
-  res.json({ url });
+  const saved = await db.prepare('UPDATE users SET avatar = ?, avatar_upload_used = TRUE WHERE id = ? AND avatar_upload_used = FALSE').run(url, req.user.dbId);
+  if (!saved.changes) return res.status(403).json({ error: '本地图片头像仅允许首次设置一次' });
+  res.json({ url, avatarUploadUsed: true });
 });
 
 // ---------- Friends ----------
