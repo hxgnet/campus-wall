@@ -7,6 +7,10 @@ const COLORS = ['#111827','#FFFFFF','#EF4444','#F97316','#FACC15','#22C55E','#06
 export default function AvatarCreator({ onClose, onSaved }) {
   const canvasRef = useRef(null);
   const drawing = useRef(false);
+  const panning = useRef(false);
+  const panStart = useRef(null);
+  const [pan, setPan] = useState({x:0,y:0});
+  const [brush, setBrush] = useState('pen');
   const history = useRef([]);
   const redoStack = useRef([]);
   const [color, setColor] = useState('#111827');
@@ -48,6 +52,7 @@ export default function AvatarCreator({ onClose, onSaved }) {
 
   const start = (event) => {
     if (busy) return;
+    if (event.button === 1 || event.altKey || tool === 'hand') { panning.current = true; panStart.current = {x:event.clientX-pan.x,y:event.clientY-pan.y}; event.currentTarget.setPointerCapture?.(event.pointerId); return; }
     const canvas = canvasRef.current;
     canvas.setPointerCapture?.(event.pointerId);
     const p = point(event);
@@ -60,11 +65,17 @@ export default function AvatarCreator({ onClose, onSaved }) {
     ctx.globalCompositeOperation = tool === 'eraser' ? 'destination-out' : 'source-over';
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
+    ctx.globalAlpha = brush === 'marker' ? .45 : brush === 'highlighter' ? .22 : 1;
+    ctx.shadowBlur = brush === 'soft' || brush === 'airbrush' ? width * 1.5 : 0;
+    ctx.shadowColor = color;
+    if (brush === 'pencil') ctx.lineWidth = width * .55;
+    if (brush === 'airbrush') ctx.lineWidth = width * 2.2;
     ctx.lineTo(p.x + 0.1, p.y + 0.1);
     ctx.stroke();
   };
 
   const move = (event) => {
+    if (panning.current) { setPan({x:event.clientX-panStart.current.x,y:event.clientY-panStart.current.y}); return; }
     if (!drawing.current) return;
     const p = point(event);
     const ctx = canvasRef.current.getContext('2d');
@@ -75,9 +86,12 @@ export default function AvatarCreator({ onClose, onSaved }) {
     ctx.lineWidth = width;
     ctx.lineTo(p.x, p.y);
     ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
   };
 
   const stop = () => {
+    if (panning.current) { panning.current=false; panStart.current=null; return; }
     if (!drawing.current) return;
     drawing.current = false;
     remember();
@@ -155,6 +169,7 @@ export default function AvatarCreator({ onClose, onSaved }) {
         <span style={separator}/>
         <button type="button" onClick={()=>setTool('pen')} style={toolButton(tool==='pen')}>✎ 画笔</button>
         <button type="button" onClick={()=>setTool('eraser')} style={toolButton(tool==='eraser')}>▱ 橡皮</button>
+        <button type="button" onClick={()=>setTool('hand')} style={toolButton(tool==='hand')}>✋ 移动画布</button>
         <button type="button" onClick={clear} style={plainButton}>清空</button>
       </div>
 
@@ -166,7 +181,7 @@ export default function AvatarCreator({ onClose, onSaved }) {
           <button type="button" onClick={()=>setZoom(1)} style={plainButton}>适应屏幕</button>
         </div>
         <div style={{flex:1,minHeight:0,overflow:'auto',padding:12,display:'flex',alignItems:'flex-start',justifyContent:'center',overscrollBehavior:'contain'}}>
-          <div style={{width:`${zoom*100}%`,minWidth:zoom>1?'100%':0,maxWidth:'none',aspectRatio:'1',flexShrink:0,backgroundColor:'#fff',backgroundImage:'linear-gradient(45deg,#E5E7EB 25%,transparent 25%),linear-gradient(-45deg,#E5E7EB 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E5E7EB 75%),linear-gradient(-45deg,transparent 75%,#E5E7EB 75%)',backgroundSize:'24px 24px',backgroundPosition:'0 0,0 12px,12px -12px,-12px 0',boxShadow:'0 5px 24px rgba(15,23,42,.16)',border:'1px solid #CBD5E1'}}>
+          <div style={{width:`${zoom*100}%`,minWidth:zoom>1?'100%':0,maxWidth:'none',aspectRatio:'1',flexShrink:0,transform:`translate(${pan.x}px,${pan.y}px)`,backgroundColor:'#fff',backgroundImage:'linear-gradient(45deg,#E5E7EB 25%,transparent 25%),linear-gradient(-45deg,#E5E7EB 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#E5E7EB 75%),linear-gradient(-45deg,transparent 75%,#E5E7EB 75%)',backgroundSize:'24px 24px',backgroundPosition:'0 0,0 12px,12px -12px,-12px 0',boxShadow:'0 5px 24px rgba(15,23,42,.16)',border:'1px solid #CBD5E1'}}>
             <canvas ref={canvasRef} width={1024} height={1024} onPointerDown={start} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop} onPointerLeave={stop} style={{width:'100%',height:'100%',display:'block',touchAction:'none',cursor:tool==='eraser'?'cell':'crosshair'}}/>
           </div>
         </div>
@@ -174,7 +189,7 @@ export default function AvatarCreator({ onClose, onSaved }) {
 
       <footer style={{flexShrink:0,background:'#FFFFFF',borderTop:'1px solid #DDE2EA',padding:'9px 13px calc(10px + env(safe-area-inset-bottom))',display:'flex',flexDirection:'column',gap:9,boxShadow:'0 -3px 12px rgba(20,35,55,.05)'}}>
         <div style={{display:'flex',alignItems:'center',gap:9}}>
-          <span style={labelStyle}>颜色</span>
+          <span style={labelStyle}>颜色</span><span aria-label={'当前颜色 '+color} style={{width:30,height:30,flexShrink:0,borderRadius:8,background:color,border:'2px solid #334155',boxShadow:'0 0 0 2px #fff'}} />
           <div style={{display:'flex',alignItems:'center',gap:7,flex:1,overflowX:'auto'}}>
             {COLORS.map((c)=><button key={c} type="button" onClick={()=>{setColor(c);setTool('pen');}} aria-label={c} style={{width:25,height:25,flexShrink:0,borderRadius:'50%',background:c,border:color===c?'3px solid #2563EB':'1px solid #AAB4C2',boxShadow:color===c?'0 0 0 2px #BFDBFE':'none'}}/>)}
           </div>
@@ -182,12 +197,13 @@ export default function AvatarCreator({ onClose, onSaved }) {
             <input type="color" value={color} onChange={(e)=>{setColor(e.target.value);setTool('pen');}} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0}}/>
           </label>
         </div>
+        <div style={{display:'flex',alignItems:'center',gap:6,overflowX:'auto'}}>{[['pen','圆头'],['pencil','铅笔'],['marker','马克笔'],['highlighter','荧光笔'],['soft','柔边'],['airbrush','喷枪']].map(([id,label])=><button key={id} type="button" onClick={()=>{setBrush(id);setTool('pen');}} style={toolButton(brush===id)}>{label}</button>)}</div>
         <div style={{display:'flex',alignItems:'center',gap:10}}>
           <span style={labelStyle}>笔刷粗细</span>
           <input type="range" min="2" max="80" value={width} onChange={(e)=>setWidth(Number(e.target.value))} style={{flex:1,accentColor:'#2563EB'}}/>
           <span style={{fontSize:12,color:'#334155',width:27,textAlign:'right'}}>{width}</span>
         </div>
-        <div style={{fontSize:11,color:'#64748B',textAlign:'center'}}>支持放大至 300% 后精细绘制；透明区域保存为透明背景</div>
+        <div style={{fontSize:11,color:'#64748B',textAlign:'center'}}>支持放大至 300%；选择「移动画布」后拖动，透明区域保存为透明背景</div>
       </footer>
     </div>,
     document.body
