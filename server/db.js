@@ -923,6 +923,9 @@ const MIGRATIONS = `
     FROM users u
     WHERE NOT EXISTS (SELECT 1 FROM user_profile_history h WHERE h.user_id = u.id);
 
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_upload_used BOOLEAN NOT NULL DEFAULT FALSE;
+  UPDATE users SET avatar_upload_used = TRUE WHERE avatar IS NOT NULL AND btrim(avatar) <> '';
+
   CREATE TABLE IF NOT EXISTS intimacy_bond_state (
     bond_id INTEGER PRIMARY KEY REFERENCES intimacy_bonds(id) ON DELETE CASCADE,
     intimacy_points INTEGER NOT NULL DEFAULT 0,
