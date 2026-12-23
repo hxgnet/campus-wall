@@ -8,6 +8,7 @@ import PostCard from '../components/PostCard.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 import Portal from '../components/Portal.jsx';
+import AvatarCreator from '../components/AvatarCreator.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appAlert, appConfirm } from '../components/AppDialog.jsx';
 import { copyToClipboard } from '../clipboard.js';
@@ -35,6 +36,7 @@ export default function Profile() {
   const [ownPosts, setOwnPosts] = useState([]);
   const isMe = !!user && user.uid === id;
   const [editing, setEditing] = useState(false);
+  const [showAvatarCreator, setShowAvatarCreator] = useState(false);
   const [nickname, setNickname] = useState('');
   const [bio, setBio] = useState('');
   const [profileGender, setProfileGender] = useState('');
@@ -323,7 +325,7 @@ export default function Profile() {
     try {
       const res = await api.uploadAvatar(file);
       setProfile({ ...profile, avatar: res.url });
-      if (isMe) updateUser({ ...user, avatar: res.url });
+      if (isMe) updateUser({ ...user, avatar: res.url, avatar_upload_used: true });
     } catch (e) { alert(e.message); }
   };
 
@@ -375,12 +377,17 @@ export default function Profile() {
     <div className="page profile-page">
       <div className="container profile-container">
         <div className="profile-header profile-hero">
-          <label style={{ cursor: isMe ? 'pointer' : 'default' }}>
+          <div className="profile-avatar-control">
             <div className="avatar">
               {profile.avatar ? <img src={profile.avatar} alt="" /> : profile.nickname[0]}
             </div>
-            {isMe && <input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} />}
-          </label>
+            {isMe && (user?.avatar_upload_used ? (
+              <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarCreator(true)}>🎨 创作头像</button>
+            ) : (
+              <label className="btn btn-primary" style={{ cursor: 'pointer' }}>首次上传头像<input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} /></label>
+            ))}
+            {showAvatarCreator && <AvatarCreator onClose={() => setShowAvatarCreator(false)} onSaved={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
+          </div>
           {editing ? (
             <Portal>
               <div className="modal-overlay profile-edit-overlay" onClick={() => setEditing(false)}>
