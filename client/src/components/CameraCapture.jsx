@@ -1,232 +1,82 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-// 调用系统摄像头：拍照、录像，以及“伪实况”（1 张照片 + 约 3 秒短视频）
+const FILTERS = [
+  { id:'none', name:'原片', css:'none' },
+  { id:'vivid', name:'鲜明', css:'saturate(1.35) contrast(1.08)' },
+  { id:'soft', name:'柔和', css:'saturate(.86) brightness(1.08) contrast(.94)' },
+  { id:'warm', name:'暖阳', css:'sepia(.18) saturate(1.18) brightness(1.04)' },
+  { id:'cool', name:'冷调', css:'saturate(.9) hue-rotate(12deg) contrast(1.05)' },
+  { id:'mono', name:'黑白', css:'grayscale(1) contrast(1.12)' },
+  { id:'film', name:'胶片', css:'sepia(.24) saturate(.78) contrast(1.12)' },
+  { id:'night', name:'夜景', css:'brightness(1.18) saturate(1.25) contrast(1.12)' },
+  { id:'portrait', name:'人像', css:'brightness(1.05) saturate(1.08) contrast(.96)' },
+  { id:'dream', name:'梦幻', css:'brightness(1.12) saturate(1.2) blur(.25px)' },
+];
+
 export default function CameraCapture({ onClose, onCapture }) {
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
-  const recorderRef = useRef(null);
-  const chunksRef = useRef([]);
-  const timerRef = useRef(null);
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
-  const [mode, setMode] = useState('photo'); // photo | video | live
-  const [recording, setRecording] = useState(false);
-  const [liveLeft, setLiveLeft] = useState(0);
-  const [attempt, setAttempt] = useState(0);
+  const videoRef=useRef(null), streamRef=useRef(null), recorderRef=useRef(null), chunksRef=useRef([]), timerRef=useRef(null);
+  const [ready,setReady]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState('photo'),[recording,setRecording]=useState(false),[liveLeft,setLiveLeft]=useState(0),[attempt,setAttempt]=useState(0);
+  const [facing,setFacing]=useState('environment'),[filter,setFilter]=useState('none'),[brightness,setBrightness]=useState(100),[contrast,setContrast]=useState(100),[saturation,setSaturation]=useState(100);
+  const [grid,setGrid]=useState(false),[timer,setTimer]=useState(0),[countdown,setCountdown]=useState(0),[panel,setPanel]=useState('filters'),[pro,setPro]=useState(false),[torch,setTorch]=useState(false);
+  const [caps,setCaps]=useState({}),[settings,setSettings]=useState({zoom:1,exposure:0,focus:'continuous',whiteBalance:'continuous'});
+  const activeFilter=FILTERS.find(x=>x.id===filter)?.css||'none';
+  const videoFilter=useMemo(()=>[activeFilter, 'brightness('+brightness+'%)','contrast('+contrast+'%)','saturate('+saturation+'%)'].join(' '),[activeFilter,brightness,contrast,saturation]);
 
-  useEffect(() => {
-    // 全屏取景：隐藏顶部与底部导航，并锁定页面滚动
-    document.body.classList.add('camera-open');
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.classList.remove('camera-open');
-      document.body.style.overflow = prevOverflow;
-    };
-  }, []);
-
-  useEffect(() => {
-    // 拍摄 / 选文件期间标记忙，避免 App 版本检测把页面刷新掉导致文件丢失
-    window.__appBusy = (window.__appBusy || 0) + 1;
-    return () => { window.__appBusy = Math.max(0, (window.__appBusy || 1) - 1); };
-  }, []);
-
-  const pickSystemFile = (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!file.size) {
-      alert('系统相机没有返回有效文件（0 字节）。请先用手机相机拍好，再点「从相册选择」上传。');
-      return;
-    }
-    onCapture({ type: 'file', file });
-    onClose();
-  };
-
-  useEffect(() => {
-    let cancelled = false;
-    setError('');
-    setReady(false);
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setError('当前 App 未开放相机调用');
-      return undefined;
-    }
-    // WebView 可能既不弹权限也不返回结果，超时后引导用户重新授权
-    const guard = setTimeout(() => {
-      if (!cancelled && !streamRef.current) {
-        setError('没有获得相机权限，请点击“重新授权”并允许使用相机');
-      }
-    }, 2800);
-    const videoConstraints = { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } };
-    // 优先带麦克风；麦克风被拒绝时退化为无声拍摄，保证拍照/实况仍可用
-    navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: true })
-      .catch(() => navigator.mediaDevices.getUserMedia({ video: videoConstraints }))
-      .then((stream) => {
-      clearTimeout(guard);
-      if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play().catch(() => {});
-      }
+  useEffect(()=>{document.body.classList.add('camera-open');const old=document.body.style.overflow;document.body.style.overflow='hidden';window.__appBusy=(window.__appBusy||0)+1;return()=>{document.body.classList.remove('camera-open');document.body.style.overflow=old;window.__appBusy=Math.max(0,(window.__appBusy||1)-1);};},[]);
+  const stopStream=()=>{if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());streamRef.current=null;};
+  useEffect(()=>{
+    let cancelled=false;setReady(false);setError('');
+    if(!navigator.mediaDevices?.getUserMedia){setError('当前 App 未开放相机调用');return;}
+    const constraints={video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:true};
+    navigator.mediaDevices.getUserMedia(constraints).catch(()=>navigator.mediaDevices.getUserMedia({video:constraints.video,audio:false})).then(stream=>{
+      if(cancelled){stream.getTracks().forEach(t=>t.stop());return;}
+      streamRef.current=stream;const video=videoRef.current;if(video){video.srcObject=stream;video.play().catch(()=>{});}
+      const track=stream.getVideoTracks()[0];let capabilities={};try{capabilities=track.getCapabilities?.()||{};}catch{}
+      setCaps(capabilities);
+      setSettings(s=>({...s,zoom:capabilities.zoom?.min||1,exposure:capabilities.exposureCompensation?.min||0}));
       setReady(true);
-      setError('');
-    }).catch((e) => {
-      clearTimeout(guard);
-      setError(`无法打开摄像头：${e.message || '请检查相机权限'}`);
-    });
-    return () => {
-      cancelled = true;
-      clearTimeout(guard);
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
-    };
-  }, [attempt]);
-
-  const snapBlob = () => new Promise((resolve) => {
-    const video = videoRef.current;
-    const w = video?.videoWidth || 1280;
-    const h = video?.videoHeight || 720;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    canvas.getContext('2d').drawImage(video, 0, 0, w, h);
-    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', 0.9);
-  });
-
-  const pickMime = () => {
-    const types = ['video/mp4', 'video/webm;codecs=vp8', 'video/webm'];
-    return types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
-  };
-
-  const startRecorder = () => {
-    const mimeType = pickMime();
-    let rec;
-    try {
-      rec = new MediaRecorder(streamRef.current, mimeType ? { mimeType } : undefined);
-    } catch (e) {
-      return null;
-    }
-    chunksRef.current = [];
-    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunksRef.current.push(e.data); };
-    recorderRef.current = rec;
-    rec.start();
-    setRecording(true);
-    return rec;
-  };
-
-  const stopRecorder = () => new Promise((resolve) => {
-    const rec = recorderRef.current;
-    if (!rec || rec.state === 'inactive') { resolve(null); return; }
-    rec.onstop = () => {
-      setRecording(false);
-      resolve(new Blob(chunksRef.current, { type: rec.mimeType || 'video/webm' }));
-    };
-    rec.stop();
-  });
-
-  const takePhoto = async () => {
-    const blob = await snapBlob();
-    if (!blob) return;
-    onCapture({ type: 'image', photoBlob: blob });
-    onClose();
-  };
-
-  const toggleVideo = async () => {
-    if (!recording) {
-      if (!startRecorder()) alert('当前设备不支持录像，请改用系统相机拍摄');
-      return;
-    }
-    const blob = await stopRecorder();
-    if (blob) { onCapture({ type: 'video', videoBlob: blob }); onClose(); }
-  };
-
-  // 伪实况：立即拍一张照片，同时录制约 3 秒视频
-  const takeLive = async () => {
-    if (recording) return;
-    const photo = await snapBlob();
-    if (!photo) return;
-    if (!startRecorder()) {
-      // 设备不支持录制时，至少把照片保留下来
-      onCapture({ type: 'image', photoBlob: photo });
-      onClose();
-      return;
-    }
-    let left = 3;
-    setLiveLeft(left);
-    timerRef.current = setInterval(async () => {
-      left -= 1;
-      setLiveLeft(left);
-      if (left <= 0) {
-        clearInterval(timerRef.current);
-        const video = await stopRecorder();
-        if (video) onCapture({ type: 'live', photoBlob: photo, videoBlob: video });
-        else onCapture({ type: 'image', photoBlob: photo });
-        onClose();
-      }
-    }, 1000);
-  };
-
-  const shutter = () => {
-    if (!ready) return;
-    if (mode === 'photo') takePhoto();
-    else if (mode === 'video') toggleVideo();
-    else takeLive();
-  };
-
-  return createPortal(
-    <div className="camera-modal" role="dialog" aria-modal="true" aria-label="拍摄">
-      <div className="camera-topbar">
-        <button type="button" onClick={onClose}>关闭</button>
-        <strong style={{ fontSize: 15 }}>拍摄</strong>
-        <span style={{ width: 46 }} />
+    }).catch(e=>{if(!cancelled)setError('无法打开摄像头：'+(e.message||'请检查相机权限'));});
+    return()=>{cancelled=true;if(timerRef.current)clearInterval(timerRef.current);stopStream();};
+  },[attempt,facing]);
+  const pickSystemFile=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!file.size){alert('系统相机没有返回有效文件，请拍摄后从相册选择。');return;}onCapture({type:'file',file});onClose();};
+  const snapBlob=()=>new Promise(resolve=>{const v=videoRef.current;if(!v?.videoWidth){resolve(null);return;}const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');x.filter=videoFilter;if(facing==='user'){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(v,0,0,c.width,c.height);x.filter='none';c.toBlob(resolve,'image/jpeg',.93);});
+  const pickMime=()=>['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  const startRecorder=()=>{try{const mime=pickMime(),r=new MediaRecorder(streamRef.current,mime?{mimeType:mime}:undefined);chunksRef.current=[];r.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data);};recorderRef.current=r;r.start();setRecording(true);return r;}catch{return null;}};
+  const stopRecorder=()=>new Promise(resolve=>{const r=recorderRef.current;if(!r||r.state==='inactive'){resolve(null);return;}r.onstop=()=>{setRecording(false);resolve(new Blob(chunksRef.current,{type:r.mimeType||'video/webm'}));};r.stop();});
+  const setHardware=async(key,value)=>{const track=streamRef.current?.getVideoTracks()[0];if(!track)return;try{await track.applyConstraints({advanced:[{[key]:value}]});setSettings(s=>({...s,[key]:value}));}catch{alert('当前摄像头不支持该参数，已保留原设置。');}};
+  const takePhoto=async()=>{if(timer){setCountdown(timer);let n=timer;timerRef.current=setInterval(()=>{n--;setCountdown(n);if(n<=0){clearInterval(timerRef.current);setCountdown(0);snapBlob().then(blob=>{if(blob){onCapture({type:'image',photoBlob:blob});onClose();}});}},1000);return;}const blob=await snapBlob();if(blob){onCapture({type:'image',photoBlob:blob});onClose();}};
+  const toggleVideo=async()=>{if(!recording){if(!startRecorder())alert('当前设备不支持录像');return;}const blob=await stopRecorder();if(blob){onCapture({type:'video',videoBlob:blob});onClose();}};
+  const takeLive=async()=>{if(recording)return;const photo=await snapBlob();if(!photo)return;if(!startRecorder()){onCapture({type:'image',photoBlob:photo});onClose();return;}let n=3;setLiveLeft(n);timerRef.current=setInterval(async()=>{n--;setLiveLeft(n);if(n<=0){clearInterval(timerRef.current);const video=await stopRecorder();onCapture(video?{type:'live',photoBlob:photo,videoBlob:video}:{type:'image',photoBlob:photo});onClose();}},1000);};
+  const shutter=()=>{if(!ready||countdown)return;if(mode==='photo')takePhoto();else if(mode==='video')toggleVideo();else takeLive();};
+  const capabilities=caps;
+  return createPortal(<div className="camera-modal" role="dialog" aria-modal="true" aria-label="内置相机升级版" style={{background:'#080B12'}}>
+    <div className="camera-topbar" style={{display:'flex',alignItems:'center',gap:8}}>
+      <button type="button" onClick={onClose}>关闭</button><strong style={{flex:1,textAlign:'center'}}>相机工作室</strong>
+      <button type="button" onClick={()=>setFacing(f=>f==='user'?'environment':'user')} disabled={recording}>↻ 翻转</button>
+      <button type="button" onClick={()=>setPro(v=>!v)}>{pro?'退出专业':'PRO'}</button>
+    </div>
+    {error?<div className="camera-error">{error}<div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'center',marginTop:16}}><button type="button" className="btn btn-primary" onClick={()=>setAttempt(a=>a+1)}>重新授权</button><label className="btn btn-secondary">系统相机<input type="file" accept="image/*,video/*" capture="environment" hidden onChange={pickSystemFile}/></label><label className="btn btn-secondary">从相册选择<input type="file" accept="image/*,video/*" hidden onChange={pickSystemFile}/></label></div></div>:<>
+      <div className="camera-stage" style={{position:'relative',flex:1,minHeight:0,overflow:'hidden',background:'#000'}}>
+        <video ref={videoRef} playsInline muted autoPlay style={{width:'100%',height:'100%',objectFit:'contain',filter:videoFilter,transform:facing==='user'?'scaleX(-1)':'none'}}/>
+        {grid&&<div style={{position:'absolute',inset:0,pointerEvents:'none',backgroundImage:'linear-gradient(90deg,transparent 33.1%,rgba(255,255,255,.65) 33.3%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.65) 66.6%,transparent 66.8%),linear-gradient(0deg,transparent 33.1%,rgba(255,255,255,.65) 33.3%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.65) 66.6%,transparent 66.8%)'}}/>}
+        {(countdown>0||liveLeft>0)&&<div style={{position:'absolute',inset:0,display:'grid',placeItems:'center',fontSize:64,fontWeight:800,color:'#fff',textShadow:'0 2px 16px #000'}}>{countdown||liveLeft}</div>}
+        <div className="camera-hint" style={{position:'absolute',bottom:10,left:10,right:10,textAlign:'center'}}>{recording?'● 录像中，再次点击结束':mode==='live'?'实况：照片 + 3 秒动态':mode==='video'?'视频拍摄':'照片拍摄'} · {FILTERS.find(f=>f.id===filter)?.name}</div>
       </div>
-      {error ? (
-        <div className="camera-error">
-          <div style={{ fontSize: 40, marginBottom: 12 }}>📷</div>
-          {error}
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 10, lineHeight: 1.7 }}>
-            若一直没有系统授权弹窗，请到「手机设置 → 应用 → 本应用 → 权限」中开启相机和麦克风。
-          </div>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 18 }}>
-            <button type="button" className="btn btn-primary" onClick={() => setAttempt((a) => a + 1)}>重新授权</button>
-            <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
-              系统相机拍照
-              <input type="file" accept="image/*" capture="environment" hidden onChange={pickSystemFile} />
-            </label>
-            <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
-              系统相机录像
-              <input type="file" accept="video/*" capture="camcorder" hidden onChange={pickSystemFile} />
-            </label>
-            <label className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>
-              从相册选择
-              <input type="file" accept="image/*,video/*" hidden onChange={pickSystemFile} />
-            </label>
-            <button type="button" className="btn-text" style={{ color: '#fff' }} onClick={onClose}>取消</button>
-          </div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 12, lineHeight: 1.7 }}>
-            若「系统相机」拍完没有返回文件（App 未实现拍照回调），请先用手机自带相机拍好，再点「从相册选择」上传。
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="camera-stage">
-            <video ref={videoRef} playsInline muted autoPlay />
-            <div className="camera-hint">
-              {liveLeft > 0 ? `正在录制实况 ${liveLeft} 秒...` : mode === 'live' ? '将拍摄 1 张照片 + 约 3 秒动态' : mode === 'video' ? (recording ? '录制中，再次点击结束' : '点击开始录像') : '点击拍照'}
-            </div>
-          </div>
-          <div className="camera-controls">
-            <button type="button" className={`camera-mode ${mode === 'photo' ? 'active' : ''}`} onClick={() => setMode('photo')} disabled={recording}>照片</button>
-            <button type="button" className={`camera-mode ${mode === 'video' ? 'active' : ''}`} onClick={() => setMode('video')} disabled={recording}>录像</button>
-            <button type="button" className={`camera-shutter ${recording ? 'recording' : ''}`} onClick={shutter} aria-label="拍摄" disabled={!ready} />
-            <button type="button" className={`camera-mode ${mode === 'live' ? 'active' : ''}`} onClick={() => setMode('live')} disabled={recording}>实况</button>
-            <span style={{ width: 40 }} />
-          </div>
-        </>
-      )}
-    </div>,
-    document.body
-  );
+      <div style={{background:'#111827',color:'#fff',padding:'8px 12px',display:'grid',gap:9}}>
+        <div style={{display:'flex',gap:8,overflowX:'auto'}}><button type="button" onClick={()=>setPanel('filters')} className="camera-mode">滤镜</button><button type="button" onClick={()=>setPanel('adjust')} className="camera-mode">画面调节</button><button type="button" onClick={()=>setGrid(v=>!v)} className="camera-mode">{grid?'隐藏网格':'九宫格'}</button><button type="button" onClick={()=>setTimer(t=>t===0?3:t===3?10:0)} className="camera-mode">定时 {timer?timer+'秒':'关'}</button>{capabilities.torch&&<button type="button" onClick={()=>setHardware('torch',!torch).then(()=>setTorch(v=>!v))} className="camera-mode">闪光灯</button>}</div>
+        {panel==='filters'?<div style={{display:'flex',gap:7,overflowX:'auto'}}>{FILTERS.map(f=><button key={f.id} type="button" onClick={()=>setFilter(f.id)} className="camera-mode" style={{border:filter===f.id?'2px solid #60A5FA':'1px solid #475569',minWidth:58,background:filter===f.id?'#1D4ED8':'#273449'}}>{f.name}</button>)}</div>:<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>{[['亮度',brightness,setBrightness],['对比度',contrast,setContrast],['饱和度',saturation,setSaturation]].map(([n,v,fn])=><label key={n} style={{fontSize:11}}>{n} {v}%<input type="range" min="50" max="160" value={v} onChange={e=>fn(Number(e.target.value))} style={{width:'100%'}}/></label>)}</div>}
+        {pro&&<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,fontSize:11}}>
+          {capabilities.zoom&&<label>镜头变焦 {Number(settings.zoom).toFixed(1)}×<input type="range" min={capabilities.zoom.min} max={capabilities.zoom.max} step={capabilities.zoom.step||.1} value={settings.zoom} onChange={e=>setHardware('zoom',Number(e.target.value))} style={{width:'100%'}}/></label>}
+          {capabilities.exposureCompensation&&<label>曝光补偿 {Number(settings.exposure).toFixed(1)}<input type="range" min={capabilities.exposureCompensation.min} max={capabilities.exposureCompensation.max} step={capabilities.exposureCompensation.step||.1} value={settings.exposure} onChange={e=>setHardware('exposureCompensation',Number(e.target.value))} style={{width:'100%'}}/></label>}
+          {capabilities.focusMode&&<label>对焦模式<select value={settings.focus} onChange={e=>setHardware('focusMode',e.target.value)}>{capabilities.focusMode.map(v=><option key={v}>{v}</option>)}</select></label>}
+          {capabilities.whiteBalanceMode&&<label>白平衡<select value={settings.whiteBalance} onChange={e=>setHardware('whiteBalanceMode',e.target.value)}>{capabilities.whiteBalanceMode.map(v=><option key={v}>{v}</option>)}</select></label>}
+          {!capabilities.zoom&&!capabilities.exposureCompensation&&!capabilities.focusMode&&!capabilities.whiteBalanceMode&&<span style={{gridColumn:'1/-1',opacity:.75}}>此设备/浏览器未开放硬件专业参数；可使用上方软件画面调节。</span>}
+        </div>}
+      </div>
+      <div className="camera-controls" style={{background:'#080B12',padding:'10px 12px',display:'flex',alignItems:'center',justifyContent:'space-around',gap:8}}>
+        <button type="button" className={'camera-mode '+(mode==='photo'?'active':'')} onClick={()=>setMode('photo')} disabled={recording}>照片</button><button type="button" className={'camera-mode '+(mode==='video'?'active':'')} onClick={()=>setMode('video')} disabled={recording}>录像</button><button type="button" className={'camera-shutter '+(recording?'recording':'')} onClick={shutter} disabled={!ready||countdown>0} aria-label="拍摄"/><button type="button" className={'camera-mode '+(mode==='live'?'active':'')} onClick={()=>setMode('live')} disabled={recording}>实况</button>
+      </div>
+    </>}
+  </div>,document.body);
 }
