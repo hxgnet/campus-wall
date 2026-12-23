@@ -26,17 +26,56 @@ export default function CameraCapture({ onClose, onCapture }) {
   useEffect(()=>{document.body.classList.add('camera-open');const old=document.body.style.overflow;document.body.style.overflow='hidden';window.__appBusy=(window.__appBusy||0)+1;return()=>{document.body.classList.remove('camera-open');document.body.style.overflow=old;window.__appBusy=Math.max(0,(window.__appBusy||1)-1);};},[]);
   const stopStream=()=>{if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());streamRef.current=null;};
   useEffect(()=>{
-    let cancelled=false;setReady(false);setError('');
-    if(!navigator.mediaDevices?.getUserMedia){setError('当前 App 未开放相机调用');return;}
-    const constraints={video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:true};
-    navigator.mediaDevices.getUserMedia(constraints).catch(()=>navigator.mediaDevices.getUserMedia({video:constraints.video,audio:false})).then(stream=>{
+    let cancelled=false;
+    setReady(false);setError('');
+    const explainCameraError=e=>{
+      const name=e?.name||'';
+      if(!window.isSecureContext)return '当前页面不是安全 HTTPS 环境，浏览器禁止调用摄像头。请使用 HTTPS 页面。';
+      if(!navigator.mediaDevices?.getUserMedia)return '当前 App/WebView 没有开放网页摄像头接口。请检查宿主 App 的相机权限，或使用下方系统相机。';
+      if(name==='NotAllowedError'||name==='PermissionDeniedError')return '相机权限被拒绝。请在 Android 设置 → 应用 → 当前校园墙 App → 权限中允许“相机”，然后重新打开。';
+      if(name==='NotFoundError'||name==='DevicesNotFoundError')return '没有检测到可用摄像头。';
+      if(name==='NotReadableError'||name==='TrackStartError')return '摄像头正被其他应用占用。请关闭其他相机应用后重试。';
+      if(name==='OverconstrainedError'||name==='ConstraintNotSatisfiedError')return '当前摄像头不支持请求的画质参数，正在尝试基础模式；若仍失败请重试。';
+      if(name==='SecurityError')return 'WebView 安全策略阻止了摄像头访问，请检查 App 的相机权限配置。';
+      return '无法打开摄像头：'+(e?.message||name||'未知原因');
+    };
+    const openCamera=async()=>{
+      if(!navigator.mediaDevices?.getUserMedia){
+        throw Object.assign(new Error('getUserMedia unavailable'),{name:'NotSupportedError'});
+      }
+      // Android WebView 对高分辨率、音频和 facingMode 约束支持不一致；
+      // 先请求最小权限的摄像头流，录像需要音频时再单独处理。
+      let stream;
+      try {
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:false});
+      } catch(firstError) {
+        stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+      }
       if(cancelled){stream.getTracks().forEach(t=>t.stop());return;}
-      streamRef.current=stream;const video=videoRef.current;if(video){video.srcObject=stream;video.play().catch(()=>{});}
-      const track=stream.getVideoTracks()[0];let capabilities={};try{capabilities=track.getCapabilities?.()||{};}catch{}
+      streamRef.current=stream;
+      const video=videoRef.current;
+      if(!video)throw new Error('相机预览组件尚未就绪');
+      video.muted=true;video.playsInline=true;video.autoplay=true;video.srcObject=stream;
+      await new Promise((resolve,reject)=>{
+        if(video.readyState>=1&&video.videoWidth){resolve();return;}
+        const timeout=setTimeout(()=>reject(new Error('摄像头已连接，但预览画面启动超时。')),10000);
+        video.onloadedmetadata=()=>{clearTimeout(timeout);resolve();};
+        video.onerror=()=>{clearTimeout(timeout);reject(new Error('摄像头预览组件启动失败。'));};
+      });
+      await video.play();
+      if(cancelled){stream.getTracks().forEach(t=>t.stop());return;}
+      const track=stream.getVideoTracks()[0];let capabilities={};
+      try{capabilities=track?.getCapabilities?.()||{};}catch{}
       setCaps(capabilities);
       setSettings(s=>({...s,zoom:capabilities.zoom?.min||1,exposure:capabilities.exposureCompensation?.min||0}));
       setReady(true);
-    }).catch(e=>{if(!cancelled)setError('无法打开摄像头：'+(e.message||'请检查相机权限'));});
+    };
+    openCamera().catch(e=>{
+      if(!cancelled){
+        stopStream();
+        setError(explainCameraError(e));
+      }
+    });
     return()=>{cancelled=true;if(timerRef.current)clearInterval(timerRef.current);stopStream();};
   },[attempt,facing]);
   const pickSystemFile=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!file.size){alert('系统相机没有返回有效文件，请拍摄后从相册选择。');return;}onCapture({type:'file',file});onClose();};
