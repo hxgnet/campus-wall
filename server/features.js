@@ -93,21 +93,21 @@ module.exports.register = function register(ctx) {
   // ---------- 头像库与唯一所有权头像商品 ----------
   router.get('/avatar-library', auth, async (req, res) => {
     const list = await db.prepare(
-      \`SELECT a.id, a.url, a.name, a.status, a.price, a.created_at, a.updated_at,
+      `SELECT a.id, a.url, a.name, a.status, a.price, a.created_at, a.updated_at,
               (u.avatar = a.url) AS is_current,
               c.uid AS creator_uid, c.nickname AS creator_nickname
        FROM avatar_artworks a
        LEFT JOIN users c ON c.id = a.creator_user_id
        JOIN users u ON u.id = a.owner_user_id
        WHERE a.owner_user_id = ?
-       ORDER BY a.id DESC\`
+       ORDER BY a.id DESC`
     ).all(req.user.dbId);
     res.json(list);
   });
 
   router.post('/avatar-library/:id/select', auth, async (req, res) => {
     const item = await db.prepare(
-      \`SELECT id, url FROM avatar_artworks WHERE id = ? AND owner_user_id = ? AND status = 'owned'\`
+      `SELECT id, url FROM avatar_artworks WHERE id = ? AND owner_user_id = ? AND status = 'owned'`
     ).get(req.params.id, req.user.dbId);
     if (!item) return res.status(404).json({ error: '头像不存在，或正在出售中' });
     await db.prepare('UPDATE users SET avatar = ?, avatar_upload_used = TRUE WHERE id = ?').run(item.url, req.user.dbId);
@@ -118,11 +118,11 @@ module.exports.register = function register(ctx) {
     const price = Number(req.body.price);
     if (!Number.isInteger(price) || price < 1 || price > 10000) return res.status(400).json({ error: '售价需为 1-10000 的整数' });
     const result = await db.prepare(
-      \`UPDATE avatar_artworks a SET status = 'listed', price = ?,
+      `UPDATE avatar_artworks a SET status = 'listed', price = ?,
          updated_at = to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
        WHERE a.id = ? AND a.owner_user_id = ? AND a.status = 'owned'
          AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = ? AND u.avatar = a.url)
-       RETURNING a.id\`
+       RETURNING a.id`
     ).run(price, req.params.id, req.user.dbId, req.user.dbId);
     if (!result.changes) {
       const item = await db.prepare('SELECT url FROM avatar_artworks WHERE id = ? AND owner_user_id = ?').get(req.params.id, req.user.dbId);
@@ -136,9 +136,9 @@ module.exports.register = function register(ctx) {
 
   router.post('/avatar-library/:id/delist', auth, async (req, res) => {
     const result = await db.prepare(
-      \`UPDATE avatar_artworks SET status = 'owned', price = 0,
+      `UPDATE avatar_artworks SET status = 'owned', price = 0,
          updated_at = to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
-       WHERE id = ? AND owner_user_id = ? AND status = 'listed' RETURNING id\`
+       WHERE id = ? AND owner_user_id = ? AND status = 'listed' RETURNING id`
     ).run(req.params.id, req.user.dbId);
     if (!result.changes) return res.status(404).json({ error: '没有找到正在出售的头像' });
     res.json({ ok: true, listed: false });
@@ -146,21 +146,21 @@ module.exports.register = function register(ctx) {
 
   router.get('/avatar-market', auth, async (req, res) => {
     const list = await db.prepare(
-      \`SELECT a.id, a.url, a.name, a.price, a.created_at,
+      `SELECT a.id, a.url, a.name, a.price, a.created_at,
               creator.uid AS creator_uid, creator.nickname AS creator_nickname,
               seller.uid AS seller_uid, seller.nickname AS seller_nickname
        FROM avatar_artworks a
        LEFT JOIN users creator ON creator.id = a.creator_user_id
        JOIN users seller ON seller.id = a.owner_user_id
        WHERE a.status = 'listed'
-       ORDER BY a.id DESC LIMIT 100\`
+       ORDER BY a.id DESC LIMIT 100`
     ).all();
     res.json(list);
   });
 
   router.get('/avatar-transactions', auth, async (req, res) => {
     const list = await db.prepare(
-      \`SELECT t.id, t.artwork_id, t.price, t.seller_income, t.platform_tax, t.created_at,
+      `SELECT t.id, t.artwork_id, t.price, t.seller_income, t.platform_tax, t.created_at,
               a.name, a.url,
               seller.uid AS seller_uid, seller.nickname AS seller_nickname,
               buyer.uid AS buyer_uid, buyer.nickname AS buyer_nickname
@@ -169,17 +169,17 @@ module.exports.register = function register(ctx) {
        LEFT JOIN users seller ON seller.id = t.seller_user_id
        LEFT JOIN users buyer ON buyer.id = t.buyer_user_id
        WHERE t.seller_user_id = ? OR t.buyer_user_id = ?
-       ORDER BY t.id DESC LIMIT 100\`
+       ORDER BY t.id DESC LIMIT 100`
     ).all(req.user.dbId, req.user.dbId);
     res.json(list);
   });
 
   router.post('/avatar-market/:id/buy', auth, async (req, res) => {
     const item = await db.prepare(
-      \`SELECT a.id, a.url, a.name, a.price, a.owner_user_id AS seller_id,
+      `SELECT a.id, a.url, a.name, a.price, a.owner_user_id AS seller_id,
               seller.uid AS seller_uid, seller.nickname AS seller_nickname
        FROM avatar_artworks a JOIN users seller ON seller.id = a.owner_user_id
-       WHERE a.id = ? AND a.status = 'listed'\`
+       WHERE a.id = ? AND a.status = 'listed'`
     ).get(req.params.id);
     if (!item) return res.status(404).json({ error: '头像商品不存在或已售出' });
     if (Number(item.seller_id) === Number(req.user.dbId)) return res.status(400).json({ error: '不能购买自己上架的头像' });
@@ -196,16 +196,16 @@ module.exports.register = function register(ctx) {
         const debit = await tx.prepare('UPDATE users SET coins = coins - ? WHERE id = ? AND coins >= ?').run(price, req.user.dbId, price);
         if (!debit.changes) throw new Error('INSUFFICIENT_COINS');
         const transfer = await tx.prepare(
-          \`UPDATE avatar_artworks SET owner_user_id = ?, status = 'owned', price = 0,
+          `UPDATE avatar_artworks SET owner_user_id = ?, status = 'owned', price = 0,
              updated_at = to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')
-           WHERE id = ? AND owner_user_id = ? AND status = 'listed' RETURNING id\`
+           WHERE id = ? AND owner_user_id = ? AND status = 'listed' RETURNING id`
         ).run(req.user.dbId, item.id, item.seller_id);
         if (!transfer.changes) throw new Error('AVATAR_ALREADY_SOLD');
         const sellerCredit = await tx.prepare('UPDATE users SET coins = coins + ? WHERE id = ?').run(sellerIncome, item.seller_id);
         if (!sellerCredit.changes) throw new Error('SELLER_NOT_FOUND');
         await tx.prepare(
-          \`INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?)
-           ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text\`
+          `INSERT INTO app_meta (key, value) VALUES ('marketplace_tax_coins', ?)
+           ON CONFLICT (key) DO UPDATE SET value = (COALESCE(app_meta.value, '0')::bigint + EXCLUDED.value::bigint)::text`
         ).run(String(platformFee));
         await tx.prepare(
           'INSERT INTO avatar_transactions (artwork_id, seller_user_id, buyer_user_id, price, seller_income, platform_tax) VALUES (?, ?, ?, ?, ?, ?)'
@@ -213,16 +213,16 @@ module.exports.register = function register(ctx) {
         balance = Number((await tx.prepare('SELECT coins FROM users WHERE id = ?').get(req.user.dbId)).coins);
         const sellerBalance = Number((await tx.prepare('SELECT coins FROM users WHERE id = ?').get(item.seller_id)).coins);
         await tx.prepare(
-          \`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
-           VALUES (?, ?, ?, 'avatar_buy', ?, ?)\`
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES (?, ?, ?, 'avatar_buy', ?, ?)`
         ).run(req.user.uid, -price, balance, '购买头像《' + item.name + '》', item.seller_uid);
         await tx.prepare(
-          \`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
-           VALUES (?, ?, ?, 'avatar_income', ?, ?)\`
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES (?, ?, ?, 'avatar_income', ?, ?)`
         ).run(item.seller_uid, sellerIncome, sellerBalance, '头像《' + item.name + '》售出，平台手续费 ' + platformFee + ' 鹏币', req.user.uid);
         await tx.prepare(
-          \`INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
-           VALUES ('PLATFORM', ?, ?, 'marketplace_tax', ?, ?)\`
+          `INSERT INTO coin_logs (user_uid, delta, balance_after, type, reason, peer_uid)
+           VALUES ('PLATFORM', ?, ?, 'marketplace_tax', ?, ?)`
         ).run(platformFee, platformFee, '头像《' + item.name + '》交易平台手续费', item.seller_uid);
       });
     } catch (error) {
