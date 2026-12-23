@@ -4,6 +4,7 @@ import Portal from './Portal.jsx';
 import AgreementModal from './AgreementModal.jsx';
 import { appConfirm } from './AppDialog.jsx';
 import StickerCanvas from './StickerCanvas.jsx';
+// Sticker creation is canvas-only; local image import is intentionally disabled.
 
 const priceText = (p) => (Number(p) > 0 ? `${p} 鹏币` : '免费');
 const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
