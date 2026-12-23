@@ -285,6 +285,8 @@ export const api = {
       headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
     }).then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '上传失败'); return d; });
   },
+  createAvatarFromCanvas: (dataUrl) => request('/avatar/create', { method: 'POST', body: JSON.stringify({ dataUrl }) }),
+
   uploadAvatar: (file) => {
     const fd = new FormData();
     fd.append('avatar', file);
