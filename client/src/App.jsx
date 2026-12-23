@@ -5,6 +5,7 @@ import { ThemeProvider } from './ThemeContext.jsx';
 import Header from './components/Header.jsx';
 import BottomNav from './components/BottomNav.jsx';
 import BindEmailGate from './components/BindEmailGate.jsx';
+import AvatarSetupGate from './components/AvatarSetupGate.jsx';
 import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 import { AppDialogHost } from './components/AppDialog.jsx';
 import AppErrorBoundary from './components/AppErrorBoundary.jsx';
@@ -141,6 +142,7 @@ export default function App() {
         <ResetPasswordGate />
         {/* 已登录但未绑定邮箱的老用户：强制弹出绑定遮罩，覆盖全站 */}
         <BindEmailGate />
+        <AvatarSetupGate />
         <AppDialogHost />
       </AuthProvider>
     </ThemeProvider>
