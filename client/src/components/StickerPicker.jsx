@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Portal from './Portal.jsx';
 import AgreementModal from './AgreementModal.jsx';
-import { appConfirm } from './AppDialog.jsx';\nimport StickerCanvas from './StickerCanvas.jsx';
+import { appConfirm } from './AppDialog.jsx';
+import StickerCanvas from './StickerCanvas.jsx';
 
 const priceText = (p) => (Number(p) > 0 ? `${p} 鹏币` : '免费');
 const fmtCode = (id) => `#${String(id).padStart(6, '0')}`;
@@ -22,7 +23,8 @@ export default function StickerPicker({ onPick, onClose }) {
   const [buying, setBuying] = useState(false);
   const [codeInput, setCodeInput] = useState('');
   const [payPwd, setPayPwd] = useState('');
-  const [showUpload, setShowUpload] = useState(false);\n  const [showCanvas, setShowCanvas] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
+  const [showCanvas, setShowCanvas] = useState(false);
   const [packName, setPackName] = useState('');
   const [packPrice, setPackPrice] = useState('0');
   const [selectedIds, setSelectedIds] = useState([]);
@@ -316,7 +318,9 @@ export default function StickerPicker({ onPick, onClose }) {
         </Portal>
       )}
 
-      {showCanvas && <StickerCanvas onClose={() => setShowCanvas(false)} onSaved={loadMine} />}\n\n      {showUpload && (
+      {showCanvas && <StickerCanvas onClose={() => setShowCanvas(false)} onSaved={loadMine} />}
+
+      {showUpload && (
         <Portal>
           <div className="modal-overlay" onClick={closeUpload}>
             <div className="modal-card" onClick={(e) => e.stopPropagation()}>
