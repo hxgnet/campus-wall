@@ -56,7 +56,7 @@ jobs:
           done
       - name: Build frontend
         run: |
-          npm ci --prefix client
+          npm install --prefix client
           npm run build --prefix client
       - name: Deploy Pages to psxyq
         run: npx --yes wrangler@4.156.0 pages deploy client/dist --project-name=psxyq --branch=main
