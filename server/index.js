@@ -1507,13 +1507,19 @@ app.delete('/api/comments/:id', async (req, res) => {
   const isPostOwner = viewer && comment.post_owner && viewer.dbId === comment.post_owner;
   if (!isAdmin && !isCommenter && !isPostOwner) return res.status(403).json({ error: '无权删除该评论' });
 
+  // 删除评论及子回复引用的媒体文件，避免数据库记录删除后留下孤儿文件。
+  const childRows = await db.prepare(`SELECT media FROM comments WHERE parent_id = ?`).all(cid);
+  const mediaRows = [comment, ...childRows];
+  const mediaUrls = new Set();
+  for (const row of mediaRows) parseMedia(row.media).forEach((item) => mediaUrls.add(item.url));
+  for (const url of mediaUrls) await fileStorage.deleteByUrl(url, uploadsDir);
+
   await db.transaction(async (tx) => {
-    // 清理该评论及其子回复关联的举报 / 点赞（评论本身级联删除）
     await tx.prepare(`DELETE FROM reports WHERE comment_id = ? OR comment_id IN (SELECT id FROM comments WHERE parent_id = ?)`).run(cid, cid);
     await tx.prepare(`DELETE FROM comment_likes WHERE comment_id = ? OR comment_id IN (SELECT id FROM comments WHERE parent_id = ?)`).run(cid, cid);
     await tx.prepare(`DELETE FROM comments WHERE id = ?`).run(cid);
   });
-  res.json({ ok: true });
+  res.json({ ok: true, deleted: true });
 });
 
 // ---------- Favorites ----------
