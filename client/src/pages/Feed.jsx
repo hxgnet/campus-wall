@@ -56,6 +56,7 @@ export default function Feed() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState(() => new Set());
   const [activityIndex, setActivityIndex] = useState(0);
+  const [showHighlights, setShowHighlights] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [announcementPopup, setAnnouncementPopup] = useState(null);
@@ -196,6 +197,15 @@ export default function Feed() {
           <div><span className="feed-eyebrow">PENGSHAN CAMPUS · COMMUNITY</span><h1>校园广场</h1><p>发现校园新鲜事，分享今天的精彩。</p></div>
           <button type="button" className="btn btn-primary feed-create-button" onClick={() => navigate("/create")}>＋ 发布动态</button>
         </div>
+        <div className="feed-highlights-control">
+          <button type="button" className="feed-highlights-toggle" aria-expanded={showHighlights}
+            onClick={() => setShowHighlights((value) => !value)}>
+            <span className="feed-highlights-icon">✦</span>
+            <span className="feed-highlights-copy"><strong>校园精选</strong><small>公告、置顶内容与近期活动</small></span>
+            <span className="feed-highlights-count">{announcements.length + pinned.length + activitiesWithImages.length}</span>
+            <span className="feed-highlights-chevron">{showHighlights ? '收起' : '展开'}　{showHighlights ? '−' : '+'}</span>
+          </button>
+          {showHighlights && <div className="feed-highlights-content">
         {announcements.length > 0 && <div className="announcement-marquee announcement-visual" onClick={() => setAnnouncementPopup(announcements[announcementIndex])} role="button" tabIndex={0}>
           {announcements[announcementIndex]?.image && <img className="announcement-visual-image" src={announcements[announcementIndex].image} alt="" />}
           <div className="announcement-visual-shade" />
@@ -259,6 +269,8 @@ export default function Feed() {
             </div>
           )}
         </section>
+          </div>}
+        </div>
 
         <div className="feed-tools">
           <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
