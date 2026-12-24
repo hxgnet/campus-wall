@@ -264,8 +264,9 @@ export default function CreatePost() {
             )}
           </section>
 
-          <section style={{ padding: 16, borderRadius: 22, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
-            <div style={{ fontWeight: 750, marginBottom: 10 }}>添加图片、视频或语音</div>
+          <details className="create-option-panel">
+            <summary><span>📎 添加媒体</span><small>{media.length ? `${media.length} 项已选择` : '照片、视频或语音（可选）'}</small></summary>
+            <div className="create-option-content">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginBottom: 12 }}>
               <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
                 ＋ 选择媒体
@@ -294,10 +295,12 @@ export default function CreatePost() {
               </div>
             )}
             <p style={{ color: 'var(--text-light)', fontSize: 12, lineHeight: 1.6, margin: '11px 0 0' }}>单个文件最大 40MB，最多 100 个。选择完成后会在点击发布时一次性上传，不会提前单独上传媒体。</p>
-          </section>
+            </div>
+          </details>
 
-          <section style={{ padding: 16, borderRadius: 22, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
-            <div style={{ fontWeight: 750, marginBottom: 10 }}>话题标签</div>
+          <details className="create-option-panel">
+            <summary><span>⚙️ 更多设置</span><small>{tags.length ? `${tags.length} 个话题` : '话题标签、匿名发布'}</small></summary>
+            <div className="create-option-content">
             <div style={{ display: 'flex', gap: 8 }}>
               <input value={tagInput} onChange={(event) => setTagInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } }} placeholder="例如：校园生活" style={{ flex: 1, minWidth: 0, padding: 11, borderRadius: 12, border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }} />
               <button type="button" className="btn btn-secondary" onClick={addTag}>添加</button>
@@ -311,7 +314,8 @@ export default function CreatePost() {
               <p style={{ color: 'var(--text-light)', fontSize: 12, margin: '7px 0 0' }}>开启后，其他同学看到的是「匿名同学」，不会显示你的昵称、头像和主页入口。</p>
               <p style={{ color: 'var(--text-light)', fontSize: 12, margin: '9px 0 0' }}>当前发帖昵称：{user.nickname || user.username || '校园墙用户'}</p>
             </div>
-          </section>
+            </div>
+          </details>
 
           <section style={{ padding: 15, borderRadius: 20, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
             <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
