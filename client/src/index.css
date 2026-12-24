@@ -1268,3 +1268,34 @@ body{font-size:14px;line-height:1.52}
     backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
   }
 }
+
+
+/* 页面级分区导航：一次聚焦一个内容组 */
+.settings-tabs,.wallet-tabs{
+  display:flex;align-items:center;gap:5px;width:100%;margin:0 0 12px;padding:4px;
+  border:1px solid var(--line);border-radius:999px;
+  background:color-mix(in srgb,var(--canvas) 82%,transparent);
+  overflow-x:auto;scrollbar-width:none;
+}
+.settings-tabs::-webkit-scrollbar,.wallet-tabs::-webkit-scrollbar{display:none}
+.settings-tab,.wallet-tab{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  flex:1 0 auto;min-width:0;min-height:34px!important;padding:7px 12px!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  background:transparent!important;color:var(--muted)!important;
+  box-shadow:none!important;font-size:11px!important;font-weight:750!important;
+  white-space:nowrap;
+}
+.settings-tab.active,.wallet-tab.active{
+  color:var(--primary)!important;
+  border-color:color-mix(in srgb,var(--primary) 16%,transparent)!important;
+  background:color-mix(in srgb,var(--primary) 12%,var(--paper))!important;
+  box-shadow:0 2px 8px rgba(20,45,70,.075),inset 0 1px 0 rgba(255,255,255,.5)!important;
+}
+body.dark .settings-tab.active,body.dark .wallet-tab.active{
+  color:color-mix(in srgb,var(--primary) 60%,white)!important;
+}
+@media(max-width:700px){
+  .settings-tabs,.wallet-tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:45;gap:3px;margin-bottom:10px}
+  .settings-tab,.wallet-tab{flex:1 0 auto;min-height:32px!important;padding:6px 9px!important;font-size:10px!important}
+}
