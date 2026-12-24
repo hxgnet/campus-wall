@@ -16,6 +16,7 @@ export default function Friends() {
   const location = useLocation();
   const { user, loading } = useAuth();
   const [friends, setFriends] = useState([]);
+  const [friendsTab, setFriendsTab] = useState('relationships');
   const [bonds, setBonds] = useState([]);
   const [requests, setRequests] = useState([]);
   const [friendRequests, setFriendRequests] = useState([]);
@@ -120,7 +121,21 @@ export default function Friends() {
           <div><span className="page-eyebrow">CONNECTIONS · CAMPUS</span><h1 className="page-title" style={{ margin: 0 }}>好友与亲密关系</h1><p>管理好友请求，查看和维护已建立的关系。</p></div>
           <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
         </div>
+        <div className="friends-tabs" role="tablist" aria-label="好友页面分区">
+          {[
+            { id: 'relationships', label: '亲密关系', count: bonds.filter((b) => b.status === 'accepted').length },
+            { id: 'requests', label: '申请', count: requests.length + friendRequests.length },
+            { id: 'friends', label: '好友', count: friends.length },
+          ].map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={friendsTab === item.id}
+              className={friendsTab === item.id ? 'friends-tab active' : 'friends-tab'}
+              onClick={() => setFriendsTab(item.id)}>
+              {item.label}<span>{item.count}</span>
+            </button>
+          ))}
+        </div>
 
+        {friendsTab === 'relationships' && <section className="friends-panel">
         {/* 多重亲密关系 */}
         <div className="detail-card" style={{ marginBottom: 16 }}>
           <h3 style={{ fontSize: 15, marginBottom: 12 }}>💞 我的亲密关系（{bonds.filter((b) => b.status === 'accepted').length}）</h3>
@@ -155,6 +170,9 @@ export default function Friends() {
           {!friends.length && <div className="post-time">先添加好友，之后就可以建立亲密关系。</div>}
         </div>
 
+        </section>}
+
+        {friendsTab === 'requests' && <section className="friends-panel">
         {/* 收到的绑定申请 */}
         {requests.length > 0 && (
           <>
@@ -194,6 +212,9 @@ export default function Friends() {
           </>
         )}
 
+        </section>}
+
+        {friendsTab === 'friends' && <section className="friends-panel">
         {/* 好友列表 */}
         <h3 style={{ fontSize: 15, margin: '18px 0 10px' }}>👥 我的好友（{friends.length}）</h3>
         {friends.length === 0 ? (
@@ -219,6 +240,7 @@ export default function Friends() {
             </div>
           </div>
         ))}
+        </section>}
       </div>
 
       {/* 关系类型选择器 */}
