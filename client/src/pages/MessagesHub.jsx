@@ -6,6 +6,7 @@ import Portal from '../components/Portal.jsx';
 import { useCachedQuery } from '../queryCache.js';
 
 export default function MessagesHub() {
+  const [messageTab, setMessageTab] = useState('groups');
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const groupsQuery = useCachedQuery('hub:groups', () => api.getGroups(), { enabled: !!user });
@@ -89,8 +90,16 @@ export default function MessagesHub() {
           <div className="hub-heading-copy"><span className="hub-eyebrow">MESSAGES · CAMPUS WALL</span><h1 className="page-title" style={{ margin: 0 }}>消息</h1><p>私信和群聊都在这里继续。</p></div>
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>＋ 创建群聊</button>
         </div>
+        <div className="messages-tabs" role="tablist" aria-label="消息类型">
+          <button type="button" role="tab" aria-selected={messageTab === 'groups'}
+            className={messageTab === 'groups' ? 'messages-tab active' : 'messages-tab'}
+            onClick={() => setMessageTab('groups')}>群聊<span>{groups.length}</span></button>
+          <button type="button" role="tab" aria-selected={messageTab === 'direct'}
+            className={messageTab === 'direct' ? 'messages-tab active' : 'messages-tab'}
+            onClick={() => setMessageTab('direct')}>私信<span>{conversations.length}</span></button>
+        </div>
 
-        <section className="hub-section hub-group-section">
+        {messageTab === 'groups' && <section className="hub-section hub-group-section">
           <div className="hub-section-heading"><div><span className="hub-section-kicker">GROUPS</span><div className="hub-section-title">群聊</div></div><span className="hub-section-count">{groups.length}</span></div>
           <div className="hub-list">
             {groups.map((g) => (
@@ -117,7 +126,9 @@ export default function MessagesHub() {
           </div>
         </section>
 
-        <section className="hub-section hub-direct-section">
+        </section>}
+
+        {messageTab === 'direct' && <section className="hub-section hub-direct-section">
           <div className="hub-section-heading"><div><span className="hub-section-kicker">DIRECT MESSAGES</span><div className="hub-section-title">私信</div></div><span className="hub-section-count">{conversations.length}</span></div>
           <div className="hub-list">
             {conversations.map((c) => (
@@ -140,6 +151,7 @@ export default function MessagesHub() {
             {!conversationsQuery.error && !conversationsQuery.loading && conversations.length === 0 && <div className="muted hub-empty">暂无私信，去同学主页发起聊天吧</div>}
           </div>
         </section>
+        </section>}
       </div>
 
       {showCreate && (
