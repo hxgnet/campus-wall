@@ -1039,7 +1039,7 @@ body.dark .profile-editor-v2-close{background:rgba(47,66,88,.7);color:#d8e7f5;bo
 }
 @media(max-width:370px){.profile-editor-v2-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-transparency:reduce){.profile-editor-v2-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}.profile-editor-v2{background:#f3f8fc}}
-body.dark@media(prefers-reduced-transparency:reduce){.profile-editor-v2{background:#18283d}}
+@media(prefers-reduced-transparency:reduce){body.dark .profile-editor-v2{background:#18283d}}
 
 /* 个人主页整体视觉重构：轻量、低密度、统一玻璃层级；仅改外观，不改业务行为 */
 .profile-page{padding-top:clamp(8px,2vw,18px);padding-bottom:calc(36px + env(safe-area-inset-bottom))}
@@ -1131,3 +1131,140 @@ body.dark:has(.profile-page) .modal-card{background:rgba(22,36,54,.96)!important
  .profile-page .profile-quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(prefers-reduced-transparency:reduce){.profile-page .profile-header.profile-hero,.profile-page .detail-card,body:has(.profile-page) .modal-card{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+
+/* 全站 UI 统一改版：轻层级、紧凑布局、功能入口保留 */
+:root{
+  --radius:16px;
+  --shadow:0 7px 22px rgba(22,42,70,.07);
+  --glass-blur:18px;
+}
+body{font-size:14px;line-height:1.52}
+.topbar{
+  height:66px!important;padding:0 clamp(13px,2.6vw,26px)!important;
+  border-radius:0 0 17px 17px!important;
+  box-shadow:0 5px 20px rgba(18,38,65,.075)!important;
+}
+.topbar-brand-button .site-brand-mark{width:39px!important;height:39px!important;border-radius:13px!important}
+.topbar-heading{gap:2px!important}
+.topbar-heading strong{font-size:17px!important;letter-spacing:-.035em}
+.topbar-heading small{font-size:10px!important}
+.site-search-shortcut{width:37px!important;height:37px!important;border-radius:50%!important;font-size:20px!important}
+.nav-drawer{
+  width:min(304px,84vw)!important;padding:calc(17px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))!important;
+  border-radius:0 22px 22px 0!important;
+}
+.nav-drawer-head{padding:0 3px 14px!important;margin-bottom:12px!important;gap:10px!important}
+.nav-drawer-head .site-brand-mark{width:38px!important;height:38px!important}
+.nav-drawer-head .site-brand-copy strong{font-size:16px!important}
+.site-nav{gap:4px!important}
+.site-nav-link{min-height:42px!important;padding:0 11px!important;border-radius:12px!important;font-size:12px!important;gap:11px!important}
+.site-nav-icon{width:21px!important;font-size:17px!important}
+.site-sidebar-footer{padding-top:10px!important}
+.site-account-link{padding:7px!important}
+.site-account-avatar{width:34px!important;height:34px!important;flex-basis:34px!important}
+.app-main{padding-top:82px!important}
+.page{max-width:1040px;padding-bottom:30px!important;animation:page-enter .16s ease both}
+.page-title{font-size:clamp(20px,2.8vw,25px)!important;line-height:1.25!important;margin:0 0 13px!important;letter-spacing:-.04em!important}
+.section-title,.hub-section-title{font-size:15px!important;margin:17px 0 9px!important;letter-spacing:-.025em!important}
+.section-page-heading,.friends-page-heading,.notifications-page-heading,.wallet-page-heading,.settings-page-heading,.search-page-heading{
+  margin-bottom:12px!important;padding-bottom:10px!important;
+}
+.feed-list{gap:10px!important}
+.post-card,.detail-card,.admin-post,.stat-card,.settings-section,.hub-item,.wallet-row,.follow-item,.weekly-checkin-card,.login-card,.profile-header{
+  border-radius:16px!important;
+  box-shadow:0 5px 18px rgba(18,38,65,.045)!important;
+}
+.post-card{padding:14px 15px!important}
+.post-content{font-size:13px!important;line-height:1.72!important;margin:9px 0!important}
+.post-footer{padding-top:9px!important;margin-top:9px!important}
+.post-footer .post-action{font-size:11px!important}
+.detail-card,.settings-section,.admin-post{padding:13px!important}
+.stat-card{padding:12px!important}
+.feed-mode-tabs,.toolbar-scroll,.cat-tabs,.cat-tab-track{gap:6px!important;padding:3px 0 9px!important}
+.cat-tab,.filter-chip,.tab-button{
+  min-height:32px!important;padding:6px 12px!important;border-radius:999px!important;font-size:11px!important;
+}
+.btn,.button{
+  min-height:35px!important;padding:7px 13px!important;border-radius:999px!important;
+  font-size:12px!important;font-weight:700!important;letter-spacing:0!important;
+  box-shadow:0 4px 12px rgba(25,55,90,.08),inset 0 1px 0 rgba(255,255,255,.52)!important;
+}
+.post-action,.media-btn,.media-save,.media-open-video,.upload-btn,.back-btn{
+  min-height:30px!important;padding:6px 10px!important;border-radius:999px!important;font-size:11px!important;
+}
+.btn-primary,.btn-primary:hover,.btn-danger,.btn-success,.btn-warning{
+  box-shadow:0 5px 14px color-mix(in srgb,var(--primary) 20%,transparent),inset 0 1px 0 rgba(255,255,255,.52)!important;
+}
+.form-group{gap:5px!important;margin-bottom:11px!important}
+.form-label{font-size:11px!important}
+.form-input,.form-select,.form-textarea,.comment-form input{
+  min-height:39px!important;padding:9px 11px!important;border-radius:11px!important;font-size:13px!important;
+}
+.form-textarea{min-height:90px!important;line-height:1.6!important}
+.settings-section{margin:0 0 10px!important}
+.settings-row{min-height:52px!important;padding:9px 10px!important;gap:9px!important}
+.settings-row-icon{width:33px!important;height:33px!important;border-radius:10px!important}
+.settings-row-title{font-size:12px!important}
+.settings-row-desc{font-size:10px!important;line-height:1.4!important}
+.hub-section{padding:10px 0!important}
+.hub-list{border-radius:15px!important}
+.hub-item{min-height:62px!important;padding:9px 11px!important}
+.hub-name{font-size:13px!important}
+.hub-meta{font-size:10px!important}
+.wallet-hero,.settings-hero,.hero-card,.wallet-card{
+  border-radius:17px!important;padding:15px!important;box-shadow:0 8px 24px rgba(18,38,65,.08)!important;
+}
+.wallet-amount{font-size:clamp(26px,5vw,35px)!important}
+.weekly-checkin-card{padding:12px!important}
+.weekly-checkin-day{border-radius:10px!important}
+.admin-dashboard-head{gap:10px!important;margin-bottom:12px!important}
+.admin-stat-cards{gap:8px!important}
+.admin-page .cat-tabs{gap:5px!important;padding:4px 0 9px!important}
+.admin-page .cat-tab{min-height:31px!important;padding:6px 10px!important;font-size:10px!important}
+.modal-overlay,.app-dialog-overlay{padding:12px!important}
+.modal-card,.modal-box,.app-dialog,.action-sheet{
+  width:min(520px,100%)!important;max-height:88dvh!important;
+  padding:15px!important;border-radius:20px!important;
+  box-shadow:0 18px 58px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.48)!important;
+}
+.modal-title,.app-dialog-title{font-size:16px!important;margin:0 0 7px!important}
+.modal-sub{font-size:11px!important;line-height:1.5!important;margin-bottom:10px!important}
+.modal-card .form-group,.modal-box .form-group{margin-bottom:9px!important}
+.modal-card .btn,.modal-box .btn,.app-dialog .btn{min-height:34px!important;padding:7px 12px!important}
+.empty{padding:28px 15px!important;border-radius:15px!important;font-size:12px!important}
+.skeleton-card{padding:13px!important;margin:9px 0!important;border-radius:15px!important}
+@media(max-width:700px){
+  .topbar{height:calc(56px + env(safe-area-inset-top))!important;padding:env(safe-area-inset-top) 12px 0!important;border-radius:0 0 14px 14px!important}
+  .topbar-brand-button .site-brand-mark{width:35px!important;height:35px!important}
+  .topbar-heading strong{font-size:15px!important}
+  .topbar-heading small{font-size:9px!important}
+  .app-main{padding:calc(66px + env(safe-area-inset-top)) 11px calc(88px + env(safe-area-inset-bottom))!important}
+  .page{padding-bottom:16px!important}
+  .page-title{font-size:20px!important;margin-bottom:10px!important}
+  .section-title,.hub-section-title{font-size:14px!important;margin:14px 0 8px!important}
+  .post-card{padding:12px!important;border-radius:14px!important}
+  .detail-card,.settings-section,.admin-post{padding:11px!important;border-radius:14px!important}
+  .stat-card{padding:10px!important}
+  .modal-overlay,.app-dialog-overlay{align-items:flex-end!important;padding:0!important}
+  .modal-card,.modal-box,.app-dialog,.action-sheet{
+    width:100%!important;max-width:none!important;max-height:86dvh!important;
+    padding:14px 13px calc(13px + env(safe-area-inset-bottom))!important;
+    border-radius:21px 21px 0 0!important;
+  }
+  .settings-row{min-height:49px!important;padding:8px!important}
+  .hub-item{min-height:58px!important;padding:8px 9px!important}
+  .wallet-hero,.settings-hero,.hero-card,.wallet-card{padding:13px!important;border-radius:15px!important}
+}
+@media(max-width:380px){
+  .app-main{padding-left:9px!important;padding-right:9px!important}
+  .topbar{padding-left:10px!important;padding-right:10px!important}
+  .page-title{font-size:19px!important}
+  .btn,.button{min-height:33px!important;padding:6px 10px!important;font-size:11px!important}
+  .modal-card,.modal-box,.app-dialog{padding-left:11px!important;padding-right:11px!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  .topbar,.bottom-nav,.nav-drawer,.modal-card,.modal-box,.app-dialog,.post-card,.detail-card,.settings-section{
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+}
