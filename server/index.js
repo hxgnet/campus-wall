@@ -1497,7 +1497,7 @@ app.delete('/api/comments/:id', async (req, res) => {
   const cid = req.params.id;
   if (!/^\d+$/.test(String(cid))) return res.status(404).json({ error: '评论不存在' });
   const comment = await db.prepare(
-    `SELECT c.id, c.user_id, c.post_id, p.user_id AS post_owner FROM comments c JOIN posts p ON p.id = c.post_id WHERE c.id = ?`
+    `SELECT c.id, c.user_id, c.post_id, c.media, p.user_id AS post_owner FROM comments c JOIN posts p ON p.id = c.post_id WHERE c.id = ?`
   ).get(cid);
   if (!comment) return res.status(404).json({ error: '评论不存在' });
 
