@@ -6,6 +6,20 @@ import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
 
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function normalizePost(post) {
+  if (!post || typeof post !== 'object') return null;
+  return {
+    ...post,
+    media: asArray(post.media),
+    images: asArray(post.images),
+    tags: asArray(post.tags),
+  };
+}
+
 function getActivityImage(post) {
   const parseList = (value) => {
     if (Array.isArray(value)) return value;
@@ -67,17 +81,20 @@ export default function Feed() {
     return () => { active = false; };
   }, [user?.uid]);
 
-  const firstPosts = feed.data?.posts || [];
-  const extraPosts = pagination.key === feedKey ? pagination.posts : [];
+  const firstPosts = asArray(feed.data?.posts).map(normalizePost).filter(Boolean);
+  const extraPosts = pagination.key === feedKey ? asArray(pagination.posts).map(normalizePost).filter(Boolean) : [];
   const seen = new Set();
   const posts = [...firstPosts, ...extraPosts].filter((post) => {
     if (seen.has(post.id)) return false;
     seen.add(post.id);
     return true;
   });
-  const pinned = pinnedQuery.data || [];
-  const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length ? categoriesQuery.data : CATEGORIES;
-  const activities = activitiesQuery.data?.posts || [];
+  const pinnedSource = Array.isArray(pinnedQuery.data) ? pinnedQuery.data : asArray(pinnedQuery.data?.posts);
+  const pinned = pinnedSource.map(normalizePost).filter(Boolean);
+  const categories = Array.isArray(categoriesQuery.data) && categoriesQuery.data.length
+    ? categoriesQuery.data.filter((item) => item && typeof item === 'object' && typeof item.name === 'string')
+    : CATEGORIES;
+  const activities = asArray(activitiesQuery.data?.posts).map(normalizePost).filter(Boolean);
   // 活动轮播只展示确实带图片的活动，避免出现空白图层的活动卡片。
   const activitiesWithImages = activities.filter((post) => !!getActivityImage(post));
   useEffect(() => {
@@ -98,8 +115,9 @@ export default function Feed() {
     let alive = true;
     api.getAnnouncements().then(items => {
       if (!alive) return;
-      setAnnouncements(items || []);
-      const pending = (items || []).filter(item => !item.dismissed && !localStorage.getItem('campus-wall:announcement-seen:' + item.id));
+      const list = asArray(items?.announcements || items);
+      setAnnouncements(list);
+      const pending = list.filter(item => item && !item.dismissed && !localStorage.getItem('campus-wall:announcement-seen:' + item.id));
       if (pending.length) { setAnnouncementPopup(pending[0]); setAnnouncementQueue(pending.slice(1)); }
     }).catch(() => {});
     return () => { alive = false; };
@@ -138,7 +156,7 @@ export default function Feed() {
       setPagination((prev) => {
         const base = prev.key === feedKey ? prev : { posts: [], nextPage: 2 };
         const ids = new Set([...firstPosts, ...base.posts].map((post) => post.id));
-        const unique = (data.posts || []).filter((post) => !ids.has(post.id));
+        const unique = asArray(data.posts).map(normalizePost).filter((post) => post && !ids.has(post.id));
         return { key: feedKey, posts: [...base.posts, ...unique], nextPage: curPage + 1 };
       });
     } catch (e) { console.error(e); }
