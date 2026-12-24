@@ -101,31 +101,31 @@ async function saveFile(file, key) {
  * 根据 URL 删除文件（本地或云端）
  */
 async function deleteByUrl(url, uploadsDir) {
-  try {
-    if (!url) return;
-    if (url.startsWith('/uploads/')) {
-      const filename = url.replace('/uploads/', '');
-      const target = path.join(uploadsDir, filename);
-      if (fs.existsSync(target)) fs.unlinkSync(target);
-      return;
+  if (!url) return;
+  if (url.startsWith('/uploads/')) {
+    const filename = path.basename(decodeURIComponent(url.slice('/uploads/'.length)));
+    if (!filename || filename === '.' || filename === '..') throw new Error('无效的本地文件路径');
+    const target = path.join(uploadsDir || config.uploadsDir || '/tmp/uploads', filename);
+    if (fs.existsSync(target)) fs.unlinkSync(target);
+    return;
+  }
+  if (provider === 'supabase') {
+    const base = config.supabase.url.replace(/\\/+$/, '');
+    const prefix = `${base}/storage/v1/object/public/${config.supabase.bucket}/`;
+    if (!url.startsWith(prefix)) return; // 不删除站外或其他 bucket 的资源
+    const rawPath = url.slice(prefix.length);
+    const objectPath = rawPath.split('/').map((part) => encodeURIComponent(decodeURIComponent(part))).join('/');
+    const response = await fetch(`${base}/storage/v1/object/${config.supabase.bucket}/${objectPath}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: config.supabase.serviceKey,
+        Authorization: `Bearer ${config.supabase.serviceKey}`,
+      },
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      throw new Error(`云端文件删除失败(${response.status}): ${detail.slice(0, 180)}`);
     }
-    if (provider === 'supabase') {
-      const base = config.supabase.url.replace(/\/+$/, '');
-      const prefix = `${base}/storage/v1/object/public/${config.supabase.bucket}/`;
-      if (url.startsWith(prefix)) {
-        const objectPath = url.slice(prefix.length);
-        await fetch(`${base}/storage/v1/object/${config.supabase.bucket}/${objectPath}`, {
-          method: 'DELETE',
-          headers: {
-            apikey: config.supabase.serviceKey,
-            Authorization: `Bearer ${config.supabase.serviceKey}`,
-          },
-        });
-      }
-      return;
-    }
-  } catch (e) {
-    console.error('删除文件失败:', e.message);
   }
 }
 
