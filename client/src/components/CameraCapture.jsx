@@ -117,6 +117,6 @@ export default function CameraCapture({ onClose, onCapture }) {
         <button type="button" className={'camera-mode '+(mode==='photo'?'active':'')} onClick={()=>setMode('photo')} disabled={recording}>照片</button><button type="button" className={'camera-mode '+(mode==='video'?'active':'')} onClick={()=>setMode('video')} disabled={recording}>录像</button><button type="button" className={'camera-shutter '+(recording?'recording':'')} onClick={shutter} disabled={!ready||countdown>0} aria-label="拍摄"/><button type="button" className={'camera-mode '+(mode==='live'?'active':'')} onClick={()=>setMode('live')} disabled={recording}>实况</button>
       </div>
     </>}
-  </div>,document.body);
+  </div></div>,document.body);
 }
 
