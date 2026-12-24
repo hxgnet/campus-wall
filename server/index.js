@@ -1389,16 +1389,27 @@ app.post('/api/posts', auth, mediaUpload.fields([{ name: 'images', maxCount: 100
 });
 
 app.delete('/api/posts/:id', auth, async (req, res) => {
-  const post = await db.prepare(`SELECT user_id, images FROM posts WHERE id = ?`).get(req.params.id);
+  const post = await db.prepare(`SELECT id, user_id, images, media FROM posts WHERE id = ?`).get(req.params.id);
   if (!post) return res.status(404).json({ error: '帖子不存在' });
   if (post.user_id !== req.user.dbId && req.user.role !== 'admin') return res.status(403).json({ error: '无权限' });
-  if (post.images) {
-    for (const img of JSON.parse(post.images)) {
-      await fileStorage.deleteByUrl(img, uploadsDir);
-    }
-  }
-  await db.prepare(`DELETE FROM posts WHERE id = ?`).run(req.params.id);
-  res.json({ ok: true });
+
+  // 先收集帖子及全部评论媒体；存储清理失败时不删除数据库引用，避免产生无法追踪的孤儿文件。
+  const commentRows = await db.prepare(`SELECT media FROM comments WHERE post_id = ?`).all(req.params.id);
+  const urls = new Set();
+  try {
+    const images = post.images ? JSON.parse(post.images) : [];
+    if (Array.isArray(images)) images.forEach((url) => { if (typeof url === 'string') urls.add(url); });
+  } catch { /* 兼容历史损坏的 images 字段 */ }
+  parseMedia(post.media).forEach((item) => urls.add(item.url));
+  for (const row of commentRows) parseMedia(row.media).forEach((item) => urls.add(item.url));
+  for (const url of urls) await fileStorage.deleteByUrl(url, uploadsDir);
+
+  await db.transaction(async (tx) => {
+    await tx.prepare(`DELETE FROM reports WHERE post_id = ? OR comment_id IN (SELECT id FROM comments WHERE post_id = ?)`).run(req.params.id, req.params.id);
+    await tx.prepare(`DELETE FROM notifications WHERE post_id = ?`).run(req.params.id);
+    await tx.prepare(`DELETE FROM posts WHERE id = ?`).run(req.params.id);
+  });
+  res.json({ ok: true, deleted: true });
 });
 
 // ---------- Likes ----------
