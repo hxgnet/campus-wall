@@ -408,7 +408,6 @@ export default function Wallet() {
             )}
           </div>
           {(referrals.invited || []).slice(0, 10).map((r) => <div key={r.invited_uid} className="wallet-row-sub">{r.nickname || '新用户'} · 邀请双方分别获得 {r.referrer_reward}/{r.invited_reward} 鹏币 · {r.created_at}</div>)}
-        </div>
         </div>}
 
         {walletTab === 'payment' && <>
@@ -470,7 +469,6 @@ export default function Wallet() {
           <button className="btn btn-secondary" onClick={() => setShowPay(true)} disabled={paySet == null}>
             {paySet ? '修改' : '设置'}
           </button>
-        </div>
         </div>
         </>}
 
