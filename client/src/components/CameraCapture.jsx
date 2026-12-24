@@ -12,16 +12,19 @@ const FILTERS = [
   { id:'night', name:'夜景', css:'brightness(1.18) saturate(1.25) contrast(1.12)' },
   { id:'portrait', name:'人像', css:'brightness(1.05) saturate(1.08) contrast(.96)' },
   { id:'dream', name:'梦幻', css:'brightness(1.12) saturate(1.2) blur(.25px)' },
+  { id:'clear', name:'清透', css:'brightness(1.06) saturate(1.18) contrast(1.04)' },
+  { id:'japan', name:'日系', css:'brightness(1.08) saturate(.88) sepia(.08) contrast(.96)' },
 ];
 
 export default function CameraCapture({ onClose, onCapture }) {
   const videoRef=useRef(null), streamRef=useRef(null), recorderRef=useRef(null), chunksRef=useRef([]), timerRef=useRef(null),recordCanvasRef=useRef(null),rafRef=useRef(null);
   const [ready,setReady]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState('photo'),[recording,setRecording]=useState(false),[liveLeft,setLiveLeft]=useState(0),[attempt,setAttempt]=useState(0);
-  const [facing,setFacing]=useState('environment'),[filter,setFilter]=useState('none'),[brightness,setBrightness]=useState(100),[contrast,setContrast]=useState(100),[saturation,setSaturation]=useState(100);
+  const [facing,setFacing]=useState('environment'),[filter,setFilter]=useState('none'),[brightness,setBrightness]=useState(100),[contrast,setContrast]=useState(100),[saturation,setSaturation]=useState(100),[warmth,setWarmth]=useState(0),[mirrorSelfie,setMirrorSelfie]=useState(true),[videoLimit,setVideoLimit]=useState(0),[focusMarker,setFocusMarker]=useState(null);
   const [grid,setGrid]=useState(false),[timer,setTimer]=useState(0),[countdown,setCountdown]=useState(0),[panel,setPanel]=useState('filters'),[pro,setPro]=useState(false),[torch,setTorch]=useState(false),[aspect,setAspect]=useState('4:3'),[quality,setQuality]=useState(.94);
   const [caps,setCaps]=useState({}),[settings,setSettings]=useState({zoom:1,exposure:0,focus:'continuous',whiteBalance:'continuous'});
+  const videoTimerRef=useRef(null),focusTimerRef=useRef(null);
   const activeFilter=FILTERS.find(x=>x.id===filter)?.css||'none';
-  const videoFilter=useMemo(()=>[activeFilter, 'brightness('+brightness+'%)','contrast('+contrast+'%)','saturate('+saturation+'%)'].join(' '),[activeFilter,brightness,contrast,saturation]);
+  const videoFilter=useMemo(()=>[activeFilter, 'brightness('+brightness+'%)','contrast('+contrast+'%)','saturate('+saturation+'%)','sepia('+warmth+'%)'].join(' '),[activeFilter,brightness,contrast,saturation,warmth]);
 
   useEffect(()=>{document.body.classList.add('camera-open');const old=document.body.style.overflow;document.body.style.overflow='hidden';window.__appBusy=(window.__appBusy||0)+1;return()=>{document.body.classList.remove('camera-open');document.body.style.overflow=old;window.__appBusy=Math.max(0,(window.__appBusy||1)-1);};},[]);
   const stopStream=()=>{if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());streamRef.current=null;};
@@ -76,19 +79,34 @@ export default function CameraCapture({ onClose, onCapture }) {
         setError(explainCameraError(e));
       }
     });
-    return()=>{cancelled=true;if(timerRef.current)clearInterval(timerRef.current);stopStream();};
+    return()=>{cancelled=true;if(timerRef.current)clearInterval(timerRef.current);if(videoTimerRef.current)clearTimeout(videoTimerRef.current);if(focusTimerRef.current)clearTimeout(focusTimerRef.current);stopStream();};
   },[attempt,facing]);
   const pickSystemFile=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!file.size){alert('系统相机没有返回有效文件，请拍摄后从相册选择。');return;}onCapture({type:'file',file});onClose();};
-  const getCrop=(w,h)=>{const ratio=aspect==='1:1'?1:aspect==='16:9'?16/9:4/3;let sw=w,sh=h,sx=0,sy=0;if(w/h>ratio){sw=h*ratio;sx=(w-sw)/2;}else{sh=w/ratio;sy=(h-sh)/2;}return {sx,sy,sw,sh};};
-  const snapBlob=()=>new Promise(resolve=>{const v=videoRef.current;if(!v?.videoWidth){resolve(null);return;}const crop=getCrop(v.videoWidth,v.videoHeight),c=document.createElement('canvas');c.width=Math.round(crop.sw);c.height=Math.round(crop.sh);const x=c.getContext('2d');x.filter=videoFilter;if(facing==='user'){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(v,crop.sx,crop.sy,crop.sw,crop.sh,0,0,c.width,c.height);x.filter='none';c.toBlob(resolve,'image/jpeg',quality);});
+  const getCrop=(w,h)=>{const [rw,rh]=aspect.split(':').map(Number);const ratio=rw/rh||4/3;let sw=w,sh=h,sx=0,sy=0;if(w/h>ratio){sw=h*ratio;sx=(w-sw)/2;}else{sh=w/ratio;sy=(h-sh)/2;}return {sx,sy,sw,sh};};
+  const snapBlob=()=>new Promise(resolve=>{const v=videoRef.current;if(!v?.videoWidth){resolve(null);return;}const crop=getCrop(v.videoWidth,v.videoHeight),c=document.createElement('canvas');c.width=Math.round(crop.sw);c.height=Math.round(crop.sh);const x=c.getContext('2d');x.filter=videoFilter;if(facing==='user'&&mirrorSelfie){x.translate(c.width,0);x.scale(-1,1);}x.drawImage(v,crop.sx,crop.sy,crop.sw,crop.sh,0,0,c.width,c.height);x.filter='none';c.toBlob(resolve,'image/jpeg',quality);});
   const pickMime=()=>['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
-  const startRecorder=()=>{try{const v=videoRef.current;if(!v?.videoWidth)throw new Error('camera not ready');const crop=getCrop(v.videoWidth,v.videoHeight),c=document.createElement('canvas');c.width=Math.round(crop.sw);c.height=Math.round(crop.sh);recordCanvasRef.current=c;const ctx=c.getContext('2d');const draw=()=>{if(!recordCanvasRef.current)return;ctx.filter=videoFilter;if(facing==='user'){ctx.save();ctx.translate(c.width,0);ctx.scale(-1,1);ctx.drawImage(v,crop.sx,crop.sy,crop.sw,crop.sh,0,0,c.width,c.height);ctx.restore();}else ctx.drawImage(v,crop.sx,crop.sy,crop.sw,crop.sh,0,0,c.width,c.height);ctx.filter='none';rafRef.current=requestAnimationFrame(draw);};draw();const output=c.captureStream(30);streamRef.current.getAudioTracks().forEach(t=>output.addTrack(t));const mime=pickMime(),r=new MediaRecorder(output,mime?{mimeType:mime}:undefined);chunksRef.current=[];r.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data);};recorderRef.current=r;r.onstop=()=>{output.getTracks().forEach(t=>t.stop());recordCanvasRef.current=null;if(rafRef.current)cancelAnimationFrame(rafRef.current);};r.start();setRecording(true);return r;}catch(e){console.error('filtered recording unavailable',e);return null;}};
-  const stopRecorder=()=>new Promise(resolve=>{const r=recorderRef.current;if(!r||r.state==='inactive'){resolve(null);return;}const prior=r.onstop;r.onstop=()=>{prior?.();setRecording(false);resolve(new Blob(chunksRef.current,{type:r.mimeType||'video/webm'}));};r.stop();});
+  const startRecorder=()=>{try{const v=videoRef.current;if(!v?.videoWidth)throw new Error('camera not ready');const crop=getCrop(v.videoWidth,v.videoHeight),c=document.createElement('canvas');c.width=Math.round(crop.sw);c.height=Math.round(crop.sh);recordCanvasRef.current=c;const ctx=c.getContext('2d');const draw=()=>{if(!recordCanvasRef.current)return;ctx.filter=videoFilter;if(facing==='user'&&mirrorSelfie){ctx.save();ctx.translate(c.width,0);ctx.scale(-1,1);ctx.drawImage(v,crop.sx,crop.sy,crop.sw,crop.sh,0,0,c.width,c.height);ctx.restore();}else ctx.drawImage(v,crop.sx,crop.sy,crop.sw,crop.sh,0,0,c.width,c.height);ctx.filter='none';rafRef.current=requestAnimationFrame(draw);};draw();const output=c.captureStream(30);streamRef.current.getAudioTracks().forEach(t=>output.addTrack(t));const mime=pickMime(),r=new MediaRecorder(output,mime?{mimeType:mime}:undefined);chunksRef.current=[];r.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data);};recorderRef.current=r;r.onstop=()=>{output.getTracks().forEach(t=>t.stop());recordCanvasRef.current=null;if(rafRef.current)cancelAnimationFrame(rafRef.current);};r.start();setRecording(true);if(videoLimit>0){videoTimerRef.current=setTimeout(async()=>{const blob=await stopRecorder();if(blob){onCapture({type:'video',videoBlob:blob});onClose();}},videoLimit*1000);}return r;}catch(e){console.error('filtered recording unavailable',e);return null;}};
+  const stopRecorder=()=>new Promise(resolve=>{if(videoTimerRef.current){clearTimeout(videoTimerRef.current);videoTimerRef.current=null;}const r=recorderRef.current;if(!r||r.state==='inactive'){resolve(null);return;}const prior=r.onstop;r.onstop=()=>{prior?.();setRecording(false);resolve(new Blob(chunksRef.current,{type:r.mimeType||'video/webm'}));};r.stop();});
   const setHardware=async(key,value)=>{const track=streamRef.current?.getVideoTracks()[0];if(!track)return;try{await track.applyConstraints({advanced:[{[key]:value}]});setSettings(s=>({...s,[key]:value}));}catch{alert('当前摄像头不支持该参数，已保留原设置。');}};
   const takePhoto=async()=>{if(timer){setCountdown(timer);let n=timer;timerRef.current=setInterval(()=>{n--;setCountdown(n);if(n<=0){clearInterval(timerRef.current);setCountdown(0);snapBlob().then(blob=>{if(blob){onCapture({type:'image',photoBlob:blob});onClose();}});}},1000);return;}const blob=await snapBlob();if(blob){onCapture({type:'image',photoBlob:blob});onClose();}};
   const toggleVideo=async()=>{if(!recording){if(!startRecorder())alert('当前设备不支持录像');return;}const blob=await stopRecorder();if(blob){onCapture({type:'video',videoBlob:blob});onClose();}};
   const takeLive=async()=>{if(recording)return;const photo=await snapBlob();if(!photo)return;if(!startRecorder()){onCapture({type:'image',photoBlob:photo});onClose();return;}let n=3;setLiveLeft(n);timerRef.current=setInterval(async()=>{n--;setLiveLeft(n);if(n<=0){clearInterval(timerRef.current);const video=await stopRecorder();onCapture(video?{type:'live',photoBlob:photo,videoBlob:video}:{type:'image',photoBlob:photo});onClose();}},1000);};
   const shutter=()=>{if(!ready||countdown)return;if(mode==='photo')takePhoto();else if(mode==='video')toggleVideo();else takeLive();};
+  const focusAt=async e=>{
+    if(!ready||recording)return;
+    const rect=e.currentTarget.getBoundingClientRect();
+    const x=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+    const y=Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height));
+    setFocusMarker({x:x*100,y:y*100});
+    if(focusTimerRef.current)clearTimeout(focusTimerRef.current);
+    const track=streamRef.current?.getVideoTracks?.()[0];
+    if(caps.focusMode?.includes?.('single-shot')){
+      try{await track.applyConstraints({advanced:[{focusMode:'single-shot'}]});}catch{}
+      focusTimerRef.current=setTimeout(()=>{try{if(caps.focusMode?.includes?.('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch{}setFocusMarker(null);},1000);
+    }else{
+      focusTimerRef.current=setTimeout(()=>setFocusMarker(null),850);
+    }
+  };
   const capabilities=caps;
   return createPortal(<div className="camera-modal" role="dialog" aria-modal="true" aria-label="全屏内置相机"><div style={{position:'fixed',inset:0,zIndex:10070,width:'100vw',height:'100dvh',minHeight:'100%',display:'flex',flexDirection:'column',overflow:'hidden',boxSizing:'border-box',background:'#F1F4F8',color:'#172033',paddingTop:'env(safe-area-inset-top)',paddingBottom:'env(safe-area-inset-bottom)'}}><style>{`
 .camera-modal,.camera-modal *{box-sizing:border-box}
