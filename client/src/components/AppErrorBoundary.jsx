@@ -5,8 +5,8 @@ const RECOVERY_KEY = 'campus-wall:runtime-recovery-v1';
 
 function safeErrorText(value) {
   return String(value || '')
-    .replace(/Bearer\\s+[^\\s"']+/gi, 'Bearer [已隐藏]')
-    .replace(/eyJ[a-zA-Z0-9_-]{20,}\\.[a-zA-Z0-9_-]{10,}\\.[a-zA-Z0-9_-]{10,}/g, '[已隐藏凭据]')
+    .replace(/Bearer\s+[^\s"']+/gi, 'Bearer [已隐藏]')
+    .replace(/eyJ[a-zA-Z0-9_-]{20,}\.[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9_-]{10,}/g, '[已隐藏凭据]')
     .slice(0, 6000);
 }
 
@@ -85,7 +85,7 @@ export default class AppErrorBoundary extends React.Component {
             {(this.state.errorMessage || this.state.componentStack) && (
               <details style={{ margin: '12px 0', textAlign: 'left', fontSize: 12 }}>
                 <summary style={{ cursor: 'pointer' }}>展开错误诊断信息</summary>
-                <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 220, overflow: 'auto', padding: 10, borderRadius: 10, background: 'var(--bg-secondary)' }}>{[this.state.errorMessage, this.state.componentStack].filter(Boolean).join('\\n\\n')}</pre>
+                <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 220, overflow: 'auto', padding: 10, borderRadius: 10, background: 'var(--bg-secondary)' }}>{[this.state.errorMessage, this.state.componentStack].filter(Boolean).join('\n\n')}</pre>
               </details>
             )}
             <button type="button" className="btn btn-primary btn-block" onClick={this.retry}>重新修复并加载</button>
