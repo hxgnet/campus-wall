@@ -124,8 +124,6 @@ export default function MessagesHub() {
             {!groupsQuery.error && groupsQuery.loading && groups.length === 0 && <div className="muted">正在加载群聊...</div>}
             {!groupsQuery.error && !groupsQuery.loading && groups.length === 0 && <div className="muted">暂无群聊</div>}
           </div>
-        </section>
-
         </section>}
 
         {messageTab === 'direct' && <section className="hub-section hub-direct-section">
@@ -150,7 +148,6 @@ export default function MessagesHub() {
             {!conversationsQuery.error && conversationsQuery.loading && conversations.length === 0 && <div className="muted">正在加载私信...</div>}
             {!conversationsQuery.error && !conversationsQuery.loading && conversations.length === 0 && <div className="muted hub-empty">暂无私信，去同学主页发起聊天吧</div>}
           </div>
-        </section>
         </section>}
       </div>
 
