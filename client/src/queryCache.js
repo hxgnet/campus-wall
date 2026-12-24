@@ -407,12 +407,10 @@ export function useCachedQuery(key, fetcher, options = {}) {
       .catch((error) => {
         if (!active) return;
         if (error && (error.status === 404 || error.status === 410)) removeStored(fullKey(scope, key));
-        setResult((prev) => {
-          const current = prev && prev.key === key && prev.scope === scope ? prev : null;
-          const fallback = current && current.data !== null ? current.data : snapshot?.data ?? null;
-          if ((error.status === 404 || error.status === 410) && !fallback) removeStored(fullKey(scope, key));
-          return { key, scope, data: error.status === 404 || error.status === 410 ? null : fallback, loading: false, validating: false, error };
-        });
+        // 服务器校验失败时不再回退展示旧缓存：旧缓存可能包含已被管理员或其他设备删除的数据。
+        removeStored(fullKey(scope, key));
+        deleteIDB(fullKey(scope, key));
+        setResult({ key, scope, data: null, loading: false, validating: false, error });
       });
     return () => { active = false; };
   }, [key, scope, enabled, persist, reloadVersion, sessionVersion]);
