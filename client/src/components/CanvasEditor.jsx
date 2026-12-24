@@ -8,7 +8,6 @@ const COLOR_GROUPS=[
  {id:'cool',label:'冷色',colors:['#84CC16','#22C55E','#14B8A6','#06B6D4','#38BDF8','#3B82F6']},
  {id:'soft',label:'柔和',colors:['#FDE047','#818CF8','#8B5CF6','#C084FC','#EC4899','#F472B6']}
 ];
-const COLORS=COLOR_GROUPS.flatMap(group=>group.colors);
 const MAX_ZOOM=25;
 export default function CanvasEditor({mode='avatar',onClose,onSaved}){
  const isAvatar=mode==='avatar', canvasRef=useRef(null), drawing=useRef(false), panning=useRef(false), panStart=useRef(null), pointers=useRef(new Map()), pinch=useRef(null), history=useRef([]), redoStack=useRef([]), shapeStart=useRef(null), shapeBase=useRef(null);
@@ -104,7 +103,7 @@ export default function CanvasEditor({mode='avatar',onClose,onSaved}){
     <button type="button" aria-expanded={paletteOpen} onClick={()=>setPaletteOpen(v=>!v)} style={{border:'1px solid #B8C7DA',borderRadius:999,padding:'6px 11px',background:paletteOpen?'#DBEAFE':'rgba(255,255,255,.88)',color:'#1E40AF',fontSize:11,fontWeight:800,whiteSpace:'nowrap'}}>{paletteOpen?'收起色板':'预设颜色 · 24色'}</button>
     <label title="自定义颜色" style={{display:'inline-flex',alignItems:'center',gap:4,padding:'6px 10px',borderRadius:999,border:'1px solid #CBD5E1',background:'#fff',fontSize:11,fontWeight:750,color:'#334155',position:'relative',overflow:'hidden',whiteSpace:'nowrap'}}>自定义<input aria-label="自定义画笔颜色" type="color" value={color} onChange={e=>{setColor(e.target.value);setTool('pen');}} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer'}}/></label>
    </div>
-   {paletteOpen&&<div role="group" aria-label="预设颜色" style={{position:'absolute',left:10,right:10,bottom:'calc(100% + 8px)',zIndex:30,padding:10,borderRadius:18,border:'1px solid rgba(255,255,255,.86)',background:'rgba(248,250,252,.97)',boxShadow:'0 16px 42px rgba(15,23,42,.22)',backdropFilter:'blur(24px)',WebkitBackdropFilter:'blur(24px)'}}>
+   {paletteOpen&&<div role="group" aria-label="预设颜色" style={{position:'fixed',left:10,right:10,bottom:'calc(29dvh + env(safe-area-inset-bottom))',zIndex:30,padding:10,borderRadius:18,border:'1px solid rgba(255,255,255,.86)',background:'rgba(248,250,252,.97)',boxShadow:'0 16px 42px rgba(15,23,42,.22)',backdropFilter:'blur(24px)',WebkitBackdropFilter:'blur(24px)'}}>
     <div style={{display:'flex',gap:6,marginBottom:10}}>
      {COLOR_GROUPS.map(group=><button key={group.id} type="button" onClick={()=>setPaletteGroup(group.id)} style={{flex:1,minWidth:0,border:'1px solid '+(paletteGroup===group.id?'#60A5FA':'#CBD5E1'),borderRadius:999,padding:'6px 4px',background:paletteGroup===group.id?'#DBEAFE':'rgba(255,255,255,.8)',color:paletteGroup===group.id?'#1D4ED8':'#475569',fontSize:11,fontWeight:800}}>{group.label}</button>)}
     </div>
