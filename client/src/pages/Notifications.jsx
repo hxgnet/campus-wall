@@ -239,7 +239,7 @@ export default function Notifications() {
               {!n.is_read && <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--primary)' }} />}
             </div>
           </div>
-        ))}
+        ))
         )}
       </div>
     </div>
