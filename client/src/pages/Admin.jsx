@@ -2389,7 +2389,7 @@ export default function Admin() {
               ) : (
                 <button className="btn btn-danger" onClick={() => { banUser(userDetail.user.uid); }}>封禁</button>
               )}
-              <button className="btn btn-secondary" onClick={() => setUserDetail(null)}>关闭</button>
+              <button className="btn btn-secondary" onClick={closeUserDetail}>关闭</button>
             </div>
           </div>
         </div></Portal>
