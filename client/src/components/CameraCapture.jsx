@@ -119,3 +119,4 @@ export default function CameraCapture({ onClose, onCapture }) {
     </>}
   </div>,document.body);
 }
+
