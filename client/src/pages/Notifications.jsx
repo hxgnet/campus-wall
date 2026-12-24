@@ -23,6 +23,7 @@ export default function Notifications() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [list, setList] = useState([]);
+  const [notificationTab, setNotificationTab] = useState('activity');
   const [requests, setRequests] = useState([]);
   const [intimacyRequests, setIntimacyRequests] = useState([]);
   const [conversations, setConversations] = useState([]);
@@ -121,8 +122,23 @@ export default function Notifications() {
         </div>
 
         {loadingData && !hasLoaded && <div className="muted" role="status">正在加载通知和消息...</div>}
-        {loadError && <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{loadError} <button type="button" className="link-btn" disabled={loadingData} onClick={() => void loadAll()}>重试</button></div>}
+        {loadError && <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{loadError} <button type="button" className="link-btn" disabled={loadingData} onClick={() => void loadAll()}>重试</button></div>} 
+        <div className="notification-tabs" role="tablist" aria-label="通知分区">
+          {[
+            { id: 'activity', label: '动态通知', count: list.length },
+            { id: 'requests', label: '申请', count: requests.length + intimacyRequests.length },
+            { id: 'messages', label: '私信', count: conversations.length },
+          ].map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={notificationTab === item.id}
+              className={notificationTab === item.id ? 'notification-tab active' : 'notification-tab'}
+              onClick={() => setNotificationTab(item.id)}>
+              {item.label}<span>{item.count}</span>
+            </button>
+          ))}
+        </div>
 
+
+        {notificationTab === 'requests' && <>
         {requests.length > 0 && (
           <>
             <h3 style={{ fontSize: 15, marginBottom: 10 }}>好友请求</h3>
@@ -162,6 +178,10 @@ export default function Notifications() {
           </>
         )}
 
+        {requests.length === 0 && intimacyRequests.length === 0 && <div className="empty"><div className="empty-icon">✓</div><div>暂无待处理申请</div></div>}
+        </>}
+
+        {notificationTab === 'messages' && <>
         {conversations.length > 0 && (
           <>
             <h3 style={{ fontSize: 15, margin: '16px 0 10px' }}>私信</h3>
@@ -183,6 +203,10 @@ export default function Notifications() {
           </>
         )}
 
+        {!loadingData && hasLoaded && notificationTab === 'messages' && conversations.length === 0 && <div className="empty"><div className="empty-icon">✉️</div><div>暂无私信会话</div></div>}
+        </>}
+
+        {notificationTab === 'activity' && (
         {!loadingData && hasLoaded && !loadError && list.length === 0 ? (
           <div className="empty"><div className="empty-icon">🔔</div><div>暂无通知</div></div>
         ) : list.map((n) => (
@@ -216,6 +240,7 @@ export default function Notifications() {
             </div>
           </div>
         ))}
+        )}
       </div>
     </div>
   );
