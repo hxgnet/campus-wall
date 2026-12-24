@@ -110,7 +110,7 @@ async function deleteByUrl(url, uploadsDir) {
     return;
   }
   if (provider === 'supabase') {
-    const base = config.supabase.url.replace(/\\/+$/, '');
+    const base = config.supabase.url.replace(/\/+$/, '');
     const prefix = `${base}/storage/v1/object/public/${config.supabase.bucket}/`;
     if (!url.startsWith(prefix)) return; // 不删除站外或其他 bucket 的资源
     const rawPath = url.slice(prefix.length);
