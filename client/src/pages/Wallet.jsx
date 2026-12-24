@@ -25,6 +25,7 @@ const TYPE_LABEL = {
 };
 
 export default function Wallet() {
+  const [walletTab, setWalletTab] = useState('overview');
   const navigate = useNavigate();
   const { user } = useAuth();
   const uid = user?.uid || '';
@@ -363,8 +364,20 @@ export default function Wallet() {
             提现鹏币（100 鹏币 = 1 元）→
           </button>
         </div>
+        <div className="wallet-tabs" role="tablist" aria-label="钱包分区">
+          {[
+            { id: 'overview', label: '概览' },
+            { id: 'invite', label: '邀请' },
+            { id: 'payment', label: '收付款' },
+            { id: 'records', label: '资金记录' },
+          ].map((tab) => (
+            <button key={tab.id} type="button" role="tab" aria-selected={walletTab === tab.id}
+              className={walletTab === tab.id ? 'wallet-tab active' : 'wallet-tab'}
+              onClick={() => setWalletTab(tab.id)}>{tab.label}</button>
+          ))}
+        </div>
 
-        {weekly && (
+        {walletTab === 'overview' && weekly && (
           <div className="detail-card weekly-checkin-card" style={{ marginBottom: 16 }}>
             <div className="weekly-checkin-head">
               <strong>📅 每周顺序签到</strong><span className="post-time">本周 {weekly.weekKey} 起 · 周一重置</span>
@@ -378,7 +391,7 @@ export default function Wallet() {
             {weekly.canMakeup && <button className="btn btn-secondary btn-block" disabled={weeklyBusy} onClick={doWeeklyMakeup}>{weeklyBusy ? '处理中...' : '补签 ' + weekly.nextDate + '（消耗15鹏币）'}</button>}
           </div>
         )}
-        <div className="detail-card" style={{ marginBottom: 16 }}>
+        {walletTab === 'invite' && <div className="detail-card" style={{ marginBottom: 16 }}>
           <strong>🎁 邀请新人赚鹏币</strong>
           <p className="anon-hint">分享你的 UID 邀请新用户。新用户登录后可在钱包填写你的 UID；绑定成功后，邀请双方各自随机获得 10–100 鹏币。每个账号只能填写一次，绑定后不可更改。</p>
           <div className="uid-copy-row"><span>我的邀请码：<strong>{uid || '登录后查看'}</strong></span><button type="button" disabled={!uid} onClick={copyUid}>复制邀请码</button></div>
@@ -396,7 +409,9 @@ export default function Wallet() {
           </div>
           {(referrals.invited || []).slice(0, 10).map((r) => <div key={r.invited_uid} className="wallet-row-sub">{r.nickname || '新用户'} · 邀请双方分别获得 {r.referrer_reward}/{r.invited_reward} 鹏币 · {r.created_at}</div>)}
         </div>
+        </div>}
 
+        {walletTab === 'payment' && <>
         <div className="detail-card" style={{ marginBottom: 16 }}>
           <strong>💳 鹏币收付款</strong>
           <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>使用校园墙内部收款码转账，不支持微信、支付宝等第三方付款码。</p>
@@ -456,7 +471,10 @@ export default function Wallet() {
             {paySet ? '修改' : '设置'}
           </button>
         </div>
+        </div>
+        </>}
 
+        {walletTab === 'records' && <>
         <h2 className="section-title">资金记录</h2>
         {history.length === 0 && <div className="empty">暂无资金记录</div>}
         <div className="wallet-list">
@@ -480,6 +498,7 @@ export default function Wallet() {
             </div>
           ))}
         </div>
+        </>}
 
         <button className="btn btn-secondary" style={{ marginTop: 16 }} onClick={() => navigate(-1)}>返回</button>
       </div>
