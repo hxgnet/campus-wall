@@ -1375,3 +1375,34 @@ body.dark .settings-tab.active,body.dark .wallet-tab.active{
   .admin-module-picker{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:45;padding:9px 10px;margin-bottom:9px}
   .admin-module-picker select{min-height:38px}
 }
+
+
+/* 通知与会话页面的分区切换 */
+.notification-tabs,.messages-tabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  margin:0 0 12px;padding:4px;border:1px solid var(--line);
+  border-radius:999px;background:color-mix(in srgb,var(--canvas) 82%,transparent);
+}
+.messages-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.notification-tab,.messages-tab{
+  min-width:0;min-height:35px!important;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:6px 8px!important;border:1px solid transparent!important;border-radius:999px!important;
+  background:transparent!important;color:var(--muted)!important;box-shadow:none!important;
+  font-size:11px!important;font-weight:800!important;white-space:nowrap;
+}
+.notification-tab span,.messages-tab span{
+  min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;
+  border-radius:99px;background:var(--canvas);color:var(--muted);font-size:9px;
+}
+.notification-tab.active,.messages-tab.active{
+  color:var(--primary)!important;background:color-mix(in srgb,var(--primary) 11%,var(--paper))!important;
+  border-color:color-mix(in srgb,var(--primary) 16%,transparent)!important;
+  box-shadow:0 2px 8px rgba(20,45,70,.06),inset 0 1px 0 rgba(255,255,255,.5)!important;
+}
+.notifications-container>.admin-post,.notifications-container>.notif-card{margin:0 0 8px!important}
+.notifications-container>h3{font-size:13px!important;margin:0 0 8px!important}
+.messages-hub-container .hub-section{padding:0!important}
+@media(max-width:700px){
+  .notification-tabs,.messages-tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:45;margin-bottom:9px}
+  .notification-tab,.messages-tab{min-height:33px!important;font-size:10px!important;padding:6px 6px!important}
+}
