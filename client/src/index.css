@@ -1299,3 +1299,79 @@ body.dark .settings-tab.active,body.dark .wallet-tab.active{
   .settings-tabs,.wallet-tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:45;gap:3px;margin-bottom:10px}
   .settings-tab,.wallet-tab{flex:1 0 auto;min-height:32px!important;padding:6px 9px!important;font-size:10px!important}
 }
+
+
+/* 第二轮页面结构：校园精选、好友分区与管理模块选择器 */
+.feed-highlights-control{margin:0 0 12px}
+.feed-highlights-toggle{
+  width:100%;min-height:54px!important;display:flex;align-items:center;gap:10px;
+  padding:9px 12px!important;border-radius:15px!important;text-align:left;
+  background:color-mix(in srgb,var(--paper) 82%,transparent)!important;
+  border:1px solid var(--line)!important;box-shadow:0 5px 16px rgba(20,40,68,.045)!important;
+}
+.feed-highlights-icon{
+  width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;
+  border-radius:11px;color:var(--primary);font-size:17px;
+  background:color-mix(in srgb,var(--primary) 12%,var(--paper));
+}
+.feed-highlights-copy{display:grid;gap:1px;flex:1;min-width:0}
+.feed-highlights-copy strong{font-size:12px;font-weight:850}
+.feed-highlights-copy small{font-size:10px;color:var(--muted)}
+.feed-highlights-count{
+  min-width:22px;height:22px;padding:0 6px;display:grid;place-items:center;
+  border-radius:99px;background:var(--canvas);color:var(--muted);font-size:10px;font-weight:800;
+}
+.feed-highlights-chevron{font-size:10px;color:var(--primary);white-space:nowrap;font-weight:800}
+.feed-highlights-content{display:grid;gap:10px;margin-top:9px;padding:10px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--paper) 64%,transparent)}
+.feed-highlights-content .activity-carousel{margin:0;min-height:156px;border-radius:15px}
+.feed-highlights-content .brand-slide{min-height:156px;padding:17px 18px}
+.feed-highlights-content .brand-slide-title{font-size:22px;margin:5px 0}
+.feed-highlights-content .brand-slide-slogan{font-size:11px}
+.feed-highlights-content .brand-slide-chips{margin-top:9px;gap:5px}
+.feed-highlights-content .brand-slide-chips span{font-size:9px;padding:4px 7px}
+.friends-tabs{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  margin:0 0 12px;padding:4px;border:1px solid var(--line);
+  border-radius:999px;background:color-mix(in srgb,var(--canvas) 82%,transparent);
+}
+.friends-tab{
+  min-width:0;min-height:36px!important;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:7px 8px!important;border:1px solid transparent!important;border-radius:999px!important;
+  background:transparent!important;color:var(--muted)!important;box-shadow:none!important;
+  font-size:11px!important;font-weight:800!important;
+}
+.friends-tab span{
+  min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;
+  border-radius:99px;background:var(--canvas);color:var(--muted);font-size:9px;
+}
+.friends-tab.active{
+  color:var(--primary)!important;background:color-mix(in srgb,var(--primary) 11%,var(--paper))!important;
+  border-color:color-mix(in srgb,var(--primary) 16%,transparent)!important;
+  box-shadow:0 2px 8px rgba(20,45,70,.06),inset 0 1px 0 rgba(255,255,255,.5)!important;
+}
+.friends-panel{display:grid;gap:9px;min-width:0}
+.friends-panel>.detail-card{margin:0!important}
+.friends-panel>.admin-post{margin:0!important;padding:11px!important;border-radius:14px!important}
+.friends-panel h3{font-size:13px!important;margin:0 0 8px!important}
+.admin-module-picker{
+  display:grid;grid-template-columns:1fr;gap:6px;margin:0 0 12px;padding:11px 12px;
+  border:1px solid var(--line);border-radius:15px;
+  background:color-mix(in srgb,var(--paper) 84%,transparent);
+  box-shadow:0 5px 16px rgba(20,40,68,.04);
+}
+.admin-module-picker>label{font-size:11px;color:var(--muted);font-weight:850}
+.admin-module-picker select{
+  width:100%;min-height:40px;padding:8px 12px;border-radius:11px!important;
+  border:1px solid var(--line)!important;background:var(--canvas)!important;
+  color:var(--ink)!important;font-size:13px!important;font-weight:750;
+}
+.admin-module-hint{font-size:10px;color:var(--muted);line-height:1.4}
+.admin-page .admin-module-picker+.cat-tabs{margin-top:5px}
+@media(max-width:700px){
+  .feed-highlights-toggle{min-height:49px!important;padding:8px 10px!important}
+  .feed-highlights-content{padding:8px;gap:8px}
+  .friends-tabs{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:40}
+  .friends-panel{gap:8px}
+  .admin-module-picker{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:45;padding:9px 10px;margin-bottom:9px}
+  .admin-module-picker select{min-height:38px}
+}
