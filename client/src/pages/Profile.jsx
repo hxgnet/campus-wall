@@ -394,53 +394,78 @@ export default function Profile() {
           </div>
           {editing ? (
             <Portal>
-              <div className="modal-overlay profile-edit-overlay" onClick={() => setEditing(false)}>
-                <div className="modal-card profile-edit-card" role="dialog" aria-modal="true" aria-label="编辑个人资料" onClick={(e) => e.stopPropagation()}>
-                  <div className="modal-title profile-edit-title">编辑个人资料</div>
-                  <div className="profile-edit-body">
-                    <input className="form-input" style={{ marginBottom: 8, textAlign: 'center' }} value={nickname} onChange={(e) => setNickname(e.target.value)} />
-                    <input className="form-input" style={{ marginBottom: 8 }} placeholder="个性签名" value={bio} onChange={(e) => setBio(e.target.value)} />
-                    <div className="profile-field" style={{ marginBottom: 12 }}>
-                      <label>性别</label>
-                      <select className="form-input" value={profileGender} onChange={(e) => setProfileGender(e.target.value)}>
-                        <option value="">请选择</option><option value="男">男</option><option value="女">女</option><option value="保密">保密</option>
-                      </select>
-                      <label>所属学部</label>
-                      <select className="form-input" value={department} onChange={(e) => setDepartment(e.target.value)}>
-                        <option value="">请选择</option>
-                        <option value="primary">小学部</option>
-                        <option value="middle">初中部</option>
-                      </select>
-                      <label style={{ marginTop: 8 }}>入学年份</label>
-                      <input className="form-input" type="number" placeholder="如 2023" value={grade} onChange={(e) => setGrade(e.target.value)} />
-                      <label className="anon-toggle" style={{ marginTop: 6, fontSize: 12 }}>
-                        <input type="checkbox" checked={showFields.show_uid} onChange={(e) => setShowFields({ ...showFields, show_uid: e.target.checked })} />
-                        <span>在我的主页公开显示 ID</span>
-                      </label>
+              <div className="profile-editor-v2-backdrop" onClick={() => setEditing(false)}>
+                <section className="profile-editor-v2" role="dialog" aria-modal="true" aria-label="编辑个人资料" onClick={(e) => e.stopPropagation()}>
+                  <header className="profile-editor-v2-head">
+                    <div className="profile-editor-v2-heading">
+                      <span className="profile-editor-v2-mark">✦</span>
+                      <div><strong>编辑个人资料</strong><small>完善资料 · 管理个人主页展示</small></div>
                     </div>
-                    <div className="profile-fields">
-                      {PRIVATE_FIELDS.map((f) => (
-                        <div className="profile-field" key={f.key}>
-                          <label>{f.label}</label>
-                          <input className="form-input" placeholder="选填" value={extra[f.key]} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} />
-                          <label className="anon-toggle" style={{ marginTop: 4, fontSize: 12 }}>
-                            <input type="checkbox" checked={showFields[`show_${f.key}`]}
-                              onChange={(e) => setShowFields({ ...showFields, [`show_${f.key}`]: e.target.checked })} />
-                            <span>公开</span>
-                          </label>
+                    <button type="button" className="profile-editor-v2-close" aria-label="关闭" onClick={() => setEditing(false)}>×</button>
+                  </header>
+                  <div className="profile-editor-v2-scroll">
+                    <section className="profile-editor-v2-section">
+                      <div className="profile-editor-v2-section-title"><span>01</span><div><strong>基础资料</strong><small>展示在个人主页的基本信息</small></div></div>
+                      <div className="profile-editor-v2-field">
+                        <label htmlFor="profile-edit-nickname">昵称</label>
+                        <input id="profile-edit-nickname" className="form-input" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="请输入昵称" />
+                      </div>
+                      <div className="profile-editor-v2-field">
+                        <label htmlFor="profile-edit-bio">个性签名</label>
+                        <textarea id="profile-edit-bio" className="form-textarea" rows="2" placeholder="写一句介绍自己的话…" value={bio} onChange={(e) => setBio(e.target.value)} />
+                      </div>
+                      <div className="profile-editor-v2-grid">
+                        <div className="profile-editor-v2-field"><label htmlFor="profile-edit-gender">性别</label>
+                          <select id="profile-edit-gender" className="form-select" value={profileGender} onChange={(e) => setProfileGender(e.target.value)}>
+                            <option value="">请选择</option><option value="男">男</option><option value="女">女</option><option value="保密">保密</option>
+                          </select>
                         </div>
-                      ))}
-                    </div>
-                    <div className="profile-privacy-extra">
-                      <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_liked_posts} onChange={(e) => setShowFields({ ...showFields, show_liked_posts: e.target.checked })} /><span>允许在主页展示我点赞过的帖子</span></label>
-                      <label className="anon-toggle"><input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} /><span>允许在主页展示我评论过的帖子</span></label>
-                    </div>
+                        <div className="profile-editor-v2-field"><label htmlFor="profile-edit-department">所属学部</label>
+                          <select id="profile-edit-department" className="form-select" value={department} onChange={(e) => setDepartment(e.target.value)}>
+                            <option value="">请选择</option><option value="primary">小学部</option><option value="middle">初中部</option>
+                          </select>
+                        </div>
+                        <div className="profile-editor-v2-field"><label htmlFor="profile-edit-grade">入学年份</label>
+                          <input id="profile-edit-grade" className="form-input" type="number" inputMode="numeric" placeholder="例如 2023" value={grade} onChange={(e) => setGrade(e.target.value)} />
+                        </div>
+                      </div>
+                      <label className="profile-editor-v2-switch">
+                        <input type="checkbox" checked={showFields.show_uid} onChange={(e) => setShowFields({ ...showFields, show_uid: e.target.checked })} />
+                        <span className="profile-editor-v2-switch-ui"></span><span><b>公开显示用户 ID</b><small>允许其他人在主页看到你的 ID</small></span>
+                      </label>
+                    </section>
+                    <section className="profile-editor-v2-section">
+                      <div className="profile-editor-v2-section-title"><span>02</span><div><strong>联系方式与其他资料</strong><small>每项资料都可以单独设置是否公开</small></div></div>
+                      <div className="profile-editor-v2-private-grid">
+                        {PRIVATE_FIELDS.map((f) => (
+                          <div className="profile-editor-v2-private" key={f.key}>
+                            <label htmlFor={`profile-edit-${f.key}`}>{f.label}</label>
+                            <input id={`profile-edit-${f.key}`} className="form-input" placeholder="选填" value={extra[f.key]} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} />
+                            <label className="profile-editor-v2-switch compact">
+                              <input type="checkbox" checked={!!showFields[`show_${f.key}`]} onChange={(e) => setShowFields({ ...showFields, [`show_${f.key}`]: e.target.checked })} />
+                              <span className="profile-editor-v2-switch-ui"></span><span><b>公开此项</b></span>
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                    <section className="profile-editor-v2-section">
+                      <div className="profile-editor-v2-section-title"><span>03</span><div><strong>主页动态权限</strong><small>控制访客能否查看你的互动记录</small></div></div>
+                      <label className="profile-editor-v2-switch">
+                        <input type="checkbox" checked={!!showFields.show_liked_posts} onChange={(e) => setShowFields({ ...showFields, show_liked_posts: e.target.checked })} />
+                        <span className="profile-editor-v2-switch-ui"></span><span><b>展示我点赞过的帖子</b><small>允许访客在主页查看你的点赞动态</small></span>
+                      </label>
+                      <label className="profile-editor-v2-switch">
+                        <input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} />
+                        <span className="profile-editor-v2-switch-ui"></span><span><b>展示我评论过的帖子</b><small>允许访客在主页查看你的评论动态</small></span>
+                      </label>
+                    </section>
                   </div>
-                  <div className="profile-edit-actions">
-                    <button className="btn btn-primary" onClick={saveProfile}>保存</button>
-                    <button className="btn btn-secondary" onClick={() => setEditing(false)}>取消</button>
-                  </div>
-                </div>
+                  <footer className="profile-editor-v2-footer">
+                    <button type="button" className="profile-editor-v2-cancel" onClick={() => setEditing(false)}>取消</button>
+                    <button type="button" className="profile-editor-v2-save" onClick={saveProfile}>保存修改 <span>→</span></button>
+                  </footer>
+                </section>
               </div>
             </Portal>
           ) : (
