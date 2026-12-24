@@ -48,6 +48,7 @@ export default function Settings() {
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
   const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
+  const [settingsTab, setSettingsTab] = useState('display');
   const [cacheInfo, setCacheInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
@@ -137,6 +138,22 @@ export default function Settings() {
           <div className="settings-hero-title">{user ? (user.nickname || '校园墙用户') : '鹏山校园墙'}</div>
           <div className="settings-hero-sub">{user ? '账号设置、隐私管理与设备存储' : '偏好设置与本地缓存管理'} · 设置仅保存在当前设备</div>
         </div>
+        <div className="settings-tabs" role="tablist" aria-label="设置分类">
+          {[
+            { id: 'display', label: '显示与主题', icon: '◐' },
+            { id: 'cache', label: '缓存', icon: '▤' },
+            { id: 'account', label: '账号', icon: '◎' },
+            { id: 'about', label: '帮助', icon: 'ⓘ' },
+          ].map((tab) => (
+            <button key={tab.id} type="button" role="tab" aria-selected={settingsTab === tab.id}
+              className={settingsTab === tab.id ? 'settings-tab active' : 'settings-tab'}
+              onClick={() => setSettingsTab(tab.id)}>
+              <span>{tab.icon}</span>{tab.label}
+            </button>
+          ))}
+        </div>
+
+        {settingsTab === 'display' && <>
 
         <div className="settings-section ui-scale-section">
           <div className="settings-section-title">界面显示调试</div>
@@ -199,6 +216,8 @@ export default function Settings() {
           </div>
         </div>
 
+        </>}
+        {settingsTab === 'cache' && <>
         <div className="settings-section">
           <div className="settings-section-title">存储与缓存 · 选择允许保存到本机的内容</div>
           <div className="settings-cache-summary">
@@ -222,6 +241,8 @@ export default function Settings() {
           </div>
         </div>
 
+        </>}
+        {settingsTab === 'account' && <>
         <div className="settings-section">
           <div className="settings-section-title">快捷切换账号</div>
           <div style={{ padding: '12px 15px' }}>
@@ -253,12 +274,15 @@ export default function Settings() {
           {!user && <button className="settings-row settings-action" onClick={() => navigate('/login')}><span className="settings-row-icon">🔑</span><span className="settings-row-main"><span className="settings-row-title">登录 / 注册</span><span className="settings-row-desc">登录后管理个人账号</span></span><span>›</span></button>}
         </div>
 
+        </>}
+        {settingsTab === 'about' && <>
         <div className="settings-section">
           <div className="settings-section-title">帮助与关于</div>
           <button className="settings-row settings-action" onClick={() => setShowAgreement(true)}><span className="settings-row-icon">📜</span><span className="settings-row-main"><span className="settings-row-title">用户协议与隐私说明</span><span className="settings-row-desc">查看本地缓存、数据使用和平台规则</span></span><span>›</span></button>
           <button className="settings-row settings-action" onClick={() => navigate('/about')}><span className="settings-row-icon">🏫</span><span className="settings-row-main"><span className="settings-row-title">关于校园墙 / 联系客服</span><span className="settings-row-desc">版本、校园介绍与问题反馈</span></span><span>›</span></button>
           <button className="settings-row settings-action" onClick={() => navigate('/apply')}><span className="settings-row-icon">📨</span><span className="settings-row-main"><span className="settings-row-title">意见反馈与申请</span><span className="settings-row-desc">提交问题、建议或账号相关申请</span></span><span>›</span></button>
         </div>
+        </>}
         <div className="anon-hint" style={{ textAlign: 'center', padding: '4px 0 18px' }}>鹏山校园墙 · 让校园交流更方便</div>
       </div>
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
