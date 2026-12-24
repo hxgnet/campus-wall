@@ -384,7 +384,7 @@ export function useCachedQuery(key, fetcher, options = {}) {
     let snapshot = readEntry(scope, key);
     const previous = resultRef.current;
     const previousData = previous && previous.key === key && previous.scope === scope ? previous.data : null;
-    const initialData = snapshot ? snapshot.data : previousData;
+    // 缓存仅用于持久化，不在服务端完成本次校验前展示；避免其他设备/管理员删除后短暂复现。\n    const initialData = null;
     const startGeneration = generation;
     setResult({ key, scope, data: initialData, loading: initialData === null || initialData === undefined, validating: true, error: null });
     if (!snapshot && initialData == null && scope) {
