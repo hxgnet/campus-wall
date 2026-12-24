@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api.js';
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
-const COLORS=['#111827','#FFFFFF','#EF4444','#F97316','#FACC15','#22C55E','#06B6D4','#3B82F6','#8B5CF6','#EC4899','#A16207','#64748B'];
+const COLORS=['#111827','#FFFFFF','#64748B','#94A3B8','#EF4444','#F87171','#F97316','#FDBA74','#FACC15','#FDE047','#84CC16','#22C55E','#14B8A6','#06B6D4','#38BDF8','#3B82F6','#818CF8','#8B5CF6','#C084FC','#EC4899','#F472B6','#A16207','#78350F','#0F766E'];
 const MAX_ZOOM=25;
 export default function CanvasEditor({mode='avatar',onClose,onSaved}){
  const isAvatar=mode==='avatar', canvasRef=useRef(null), drawing=useRef(false), panning=useRef(false), panStart=useRef(null), pointers=useRef(new Map()), pinch=useRef(null), history=useRef([]), redoStack=useRef([]), shapeStart=useRef(null), shapeBase=useRef(null);
@@ -61,11 +61,11 @@ export default function CanvasEditor({mode='avatar',onClose,onSaved}){
  const addFrame=async(copy=false)=>{if(frames.length>=12)return alert('最多制作 12 帧');const shot=canvasRef.current.toDataURL('image/png');const updated=frames.map((v,i)=>i===frameIndex?shot:v);const next=copy?shot:await new Promise(resolve=>{const c=document.createElement('canvas');c.width=1024;c.height=1024;resolve(c.toDataURL('image/png'));});updated.splice(frameIndex+1,0,next);setFrames(updated);setFrameIndex(frameIndex+1);await restore(next);history.current=[next];redoStack.current=[];};
  const removeFrame=async()=>{if(frames.length<=1)return alert('至少保留一帧');const updated=frames.filter((_,i)=>i!==frameIndex);const target=Math.min(frameIndex,updated.length-1);setFrames(updated);setFrameIndex(target);await restore(updated[target]);history.current=[updated[target]];redoStack.current=[];};
  useEffect(()=>{if(isAvatar||!playing)return;const timer=setInterval(()=>{const next=(frameIndex+1)%Math.max(1,frames.length);changeFrame(next);},1000/fps);return()=>clearInterval(timer);},[playing,frameIndex,frames,fps,isAvatar]);
- const button={appearance:'none',border:'1px solid #C7D2E0',borderRadius:14,background:'#FFFFFF',color:'#27364A',padding:'8px 11px',fontSize:12,fontWeight:650,whiteSpace:'nowrap',boxShadow:'0 2px 5px rgba(35,55,80,.08)',opacity:1,filter:'none',backdropFilter:'none'};
- const active={...button,color:'#174EA6',borderColor:'#75A7EE',background:'#E8F1FF'};
- const small={...button,width:32,height:30,padding:0,fontSize:18,borderRadius:12};
+ const button={appearance:'none',border:'1px solid rgba(148,163,184,.34)',borderRadius:999,background:'rgba(255,255,255,.76)',color:'#263449',padding:'7px 10px',fontSize:12,fontWeight:650,whiteSpace:'nowrap',boxShadow:'0 3px 12px rgba(35,55,80,.08)',opacity:1,filter:'none',backdropFilter:'blur(16px)',WebkitBackdropFilter:'blur(16px)'};
+ const active={...button,color:'#174EA6',borderColor:'#75A7EE',background:'rgba(219,234,254,.94)',boxShadow:'0 0 0 2px rgba(96,165,250,.18)'};
+ const small={...button,width:32,height:30,padding:0,fontSize:18,borderRadius:999};
  const label={fontSize:12,color:'#334155',fontWeight:700,whiteSpace:'nowrap'};
- const panel={flexShrink:0,display:'flex',flexDirection:'column',gap:8,padding:'8px 12px',background:'#F8FAFC',borderTop:'1px solid #D9E1EB',opacity:1,filter:'none',backdropFilter:'none',WebkitBackdropFilter:'none',position:'relative',zIndex:2};
+ const panel={flexShrink:0,display:'flex',flexDirection:'column',gap:7,padding:'8px 10px calc(8px + env(safe-area-inset-bottom))',background:'rgba(248,250,252,.92)',borderTop:'1px solid rgba(148,163,184,.25)',opacity:1,filter:'none',backdropFilter:'blur(22px)',WebkitBackdropFilter:'blur(22px)',position:'relative',zIndex:2,maxHeight:'38dvh',overflowY:'auto'};
  return createPortal(<div role="dialog" aria-modal="true" aria-label={isAvatar?'头像绘画工作室':'表情包绘画工作室'} style={{position:'fixed',inset:0,zIndex:10060,width:'100vw',height:'100dvh',minHeight:'100%',display:'flex',flexDirection:'column',overflow:'hidden',boxSizing:'border-box',background:'#F1F4F8',color:'#172033',paddingTop:'env(safe-area-inset-top)',paddingBottom:'env(safe-area-inset-bottom)',isolation:'isolate'}}>
   <header style={{height:55,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,padding:'0 12px',background:'#F8FAFC',borderBottom:'1px solid #D8E0EA'}}>
    <button type="button" onClick={onClose} style={button}>‹ 返回</button><div style={{textAlign:'center',minWidth:0}}><strong style={{fontSize:15,display:'block'}}>{isAvatar?'头像绘画工作室':'表情包绘画工作室'}</strong><span style={{fontSize:10,color:'#64748B'}}>透明画布 · 1024 × 1024 · 共用画板</span></div>
@@ -91,12 +91,17 @@ export default function CanvasEditor({mode='avatar',onClose,onSaved}){
    </div>
   </main>
   <footer style={panel}>
-   <div style={{display:'flex',alignItems:'center',gap:9,minHeight:34}}>
-    <span style={label}>颜色</span><span aria-label={'当前颜色 '+color} style={{width:42,height:30,flexShrink:0,borderRadius:9,backgroundColor:color,border:'2px solid #263449',boxShadow:'inset 0 0 0 1px rgba(255,255,255,.35),0 0 0 2px #FFFFFF',opacity:1,filter:'none',backdropFilter:'none'}}/>
-    <div style={{display:'flex',alignItems:'center',gap:7,flex:1,overflowX:'auto',padding:'3px 2px',background:'#F8FAFC',borderRadius:10,isolation:'isolate'}}>
-     {COLORS.map(c=><button key={c} type="button" onClick={()=>{setColor(c);setTool('pen');}} aria-label={c} style={{appearance:'none',width:27,height:27,minWidth:27,flexShrink:0,padding:0,borderRadius:8,backgroundColor:c,opacity:1,filter:'none',backdropFilter:'none',WebkitBackdropFilter:'none',border:color===c?'3px solid #111827':'1px solid #64748B',boxShadow:color===c?'0 0 0 2px #BFDBFE':'inset 0 0 0 1px rgba(255,255,255,.22)'}}/>)}
+   <div style={{display:'flex',flexDirection:'column',gap:7,minHeight:0}}>
+    <div style={{display:'flex',alignItems:'center',gap:9,minHeight:34}}>
+     <span style={label}>当前颜色</span>
+     <span aria-label={'当前颜色 '+color} style={{width:34,height:34,flexShrink:0,borderRadius:'50%',backgroundColor:color,border:'2px solid rgba(38,52,73,.8)',boxShadow:'0 0 0 3px rgba(255,255,255,.9),0 4px 12px rgba(15,23,42,.16)'}}/>
+     <strong style={{fontSize:12,fontFamily:'ui-monospace,monospace',letterSpacing:'.06em',color:'#334155',minWidth:78}}>{color.toUpperCase()}</strong>
+     <span style={{flex:1}}/>
+     <label title="打开取色器" style={{display:'inline-flex',alignItems:'center',gap:6,padding:'6px 11px',borderRadius:999,border:'1px solid rgba(148,163,184,.4)',background:'rgba(255,255,255,.8)',fontSize:12,fontWeight:700,color:'#334155',position:'relative',overflow:'hidden'}}>自定义<input aria-label="自定义画笔颜色" type="color" value={color} onChange={e=>{setColor(e.target.value);setTool('pen');}} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:0,cursor:'pointer'}}/></label>
     </div>
-    <label title="自定义颜色" style={{width:30,height:30,borderRadius:9,overflow:'hidden',border:'1px solid #64748B',position:'relative',flexShrink:0,background:'conic-gradient(red,yellow,lime,cyan,blue,magenta,red)'}}><input type="color" value={color} onChange={e=>{setColor(e.target.value);setTool('pen');}} style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:1,cursor:'pointer',border:0,padding:0,background:'transparent'}}/></label>
+    <div style={{display:'flex',alignItems:'center',gap:7,overflowX:'auto',padding:'4px 3px',background:'rgba(226,232,240,.58)',borderRadius:12,isolation:'isolate',scrollbarWidth:'thin'}}>
+     {COLORS.map(c=><button key={c} type="button" onClick={()=>{setColor(c);setTool('pen');}} aria-label={'选择颜色 '+c} style={{appearance:'none',width:25,height:25,minWidth:25,flexShrink:0,padding:0,borderRadius:'50%',backgroundColor:c,opacity:1,filter:'none',backdropFilter:'none',WebkitBackdropFilter:'none',border:color===c?'3px solid #fff':'1px solid rgba(51,65,85,.45)',boxShadow:color===c?'0 0 0 2px #2563EB':'inset 0 0 0 1px rgba(255,255,255,.25)'}}/>)}
+    </div>
    </div>
    <div style={{display:'flex',alignItems:'center',gap:8}}><span style={label}>透明度</span><input aria-label="笔刷透明度" type="range" min="0" max="100" value={opacity} onChange={e=>setOpacity(Number(e.target.value))} style={{flex:1,accentColor:'#2563EB'}}/><strong style={{width:40,textAlign:'right',fontSize:12}}>{opacity}%</strong></div>
    <div style={{display:'flex',alignItems:'center',gap:6,overflowX:'auto'}}>{[['pen','圆头'],['pencil','铅笔'],['marker','马克笔'],['highlighter','荧光笔'],['soft','柔边'],['airbrush','喷枪']].map(([id,t])=><button key={id} type="button" onClick={()=>{setBrush(id);setTool('pen');}} style={brush===id?active:button}>{t}</button>)}</div>

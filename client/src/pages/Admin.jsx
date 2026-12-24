@@ -1989,9 +1989,24 @@ export default function Admin() {
         <Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}>
           <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
             <div className="admin-detail-head">
-              <h3>用户详情 · {userDetail.user.nickname} (@{userDetail.user.username})</h3>
+              <h3>用户管理工作台</h3>
               <button className="btn btn-secondary" onClick={closeUserDetail}>关闭</button>
             </div>
+            <section className="admin-user-hero">
+              <div className="admin-user-hero-avatar">
+                {userDetail.user.avatar ? <img src={userDetail.user.avatar} alt="" /> : (userDetail.user.nickname || userDetail.user.username || '?').slice(0,1)}
+              </div>
+              <div className="admin-user-hero-main">
+                <strong>{userDetail.user.nickname || '未设置昵称'}</strong>
+                <span>@{userDetail.user.username || '—'} · UID {userDetail.user.uid}</span>
+                <div className="admin-user-hero-tags">
+                  <span>{userDetail.user.role === 'super' ? '超级管理员' : userDetail.user.role === 'admin' ? '管理员' : '普通用户'}</span>
+                  <span>{userDetail.user.banned ? '已封禁' : '账号正常'}</span>
+                  <span>信誉 {userDetail.user.reputation ?? '—'}</span>
+                  <span>鹏币 {userDetail.user.coins ?? 0}</span>
+                </div>
+              </div>
+            </section>
 
             <details className="admin-detail-section admin-collapsible-section">
               <summary className="admin-detail-summary">账号信息</summary>
