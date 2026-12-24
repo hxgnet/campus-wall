@@ -1019,6 +1019,1053 @@ export default function Admin() {
           </div>
         )}
 
+        <div className="admin-module-picker">
+          <label htmlFor="admin-module-select">管理模块</label>
+          <select id="admin-module-select" value={tab} onChange={(event) => setTab(event.target.value)}>
+            <option value="posts">📝 帖子审核</option>
+            <option value="reports">🚩 举报处理</option>
+            <option value="stickers">🧩 表情包审核</option>
+            {isSuper && <>
+              <option value="applications">📨 申请处理</option>
+              <option value="deletion">🗑️ 注销审批</option>
+              <option value="users">👥 用户管理</option>
+              <option value="groups">💬 群聊管理</option>
+              <option value="chatlogs">🔎 私信查看</option>
+              <option value="identity">🪪 实名信息</option>
+              <option value="coins">🪙 鹏币管理</option>
+              <option value="withdrawals">💸 提现审核</option>
+              <option value="activity">🎉 活动发布</option>
+              <option value="categories">🗂️ 板块管理</option>
+              <option value="alerts">🛡️ 安全告警</option>
+              <option value="bans">⛔ 封禁名单</option>
+              <option value="notify">📢 公告发布</option>
+              <option value="logs">📜 操作记录</option>
+            </>}
+          </select>
+          <span className="admin-module-hint">当前仅显示所选模块的内容，切换模块即可查看其他管理功能。</span>
+        </div>
+
+import { useState, useEffect, useRef } from 'react';
+import { api } from '../api.js';
+import { useAuth } from '../AuthContext.jsx';
+import MediaView from '../components/MediaView.jsx';
+import Portal from '../components/Portal.jsx';
+import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
+import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
+import { copyToClipboard } from '../clipboard.js';
+
+const ADMIN_CACHE_PREFIX = 'campus_admin_cache_v1:';
+const ADMIN_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
+function readAdminCache(key) {
+  try {
+    const raw = localStorage.getItem(ADMIN_CACHE_PREFIX + key);
+    if (!raw) return null;
+    const item = JSON.parse(raw);
+    if (!item || Date.now() - item.savedAt > ADMIN_CACHE_MAX_AGE) {
+      localStorage.removeItem(ADMIN_CACHE_PREFIX + key);
+      return null;
+    }
+    return item.value;
+  } catch { return null; }
+}
+function writeAdminCache(key, value) {
+  try {
+    localStorage.setItem(ADMIN_CACHE_PREFIX + key, JSON.stringify({ savedAt: Date.now(), value }));
+  } catch {}
+}
+async function loadAdminCached(key, setter, loader) {
+  const cached = readAdminCache(key);
+  if (cached !== null) setter(cached);
+  const fresh = await loader();
+  setter(fresh);
+  writeAdminCache(key, fresh);
+  return fresh;
+}
+function clearAdminCache() {
+  try {
+    Object.keys(localStorage).filter((key) => key.startsWith(ADMIN_CACHE_PREFIX)).forEach((key) => localStorage.removeItem(key));
+  } catch {}
+}
+
+function parseMessageMedia(value) {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'object') return [value];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : parsed && typeof parsed === 'object' ? [parsed] : [];
+  } catch {
+    return /^https?:\/\//.test(String(value)) ? [{ type: 'image', url: String(value) }] : [];
+  }
+}
+
+const PROFILE_HISTORY_LABELS = {
+  username:'用户名', nickname:'昵称', avatar:'头像', bio:'个性签名', real_name:'真实姓名',
+  class_name:'班级', address:'住址', email:'邮箱', wechat:'微信', qq:'QQ', phone:'手机号',
+  profile_gender:'性别', douyin_id:'抖音号', kuaishou_id:'快手号', bilibili_id:'哔哩哔哩号',
+  xiaohongshu_id:'小红书号', weibo_id:'微博号', department:'学部', grade:'入学年份',
+  profile_public:'主页公开', show_real_name:'公开真实姓名', show_class_name:'公开班级',
+  show_address:'公开住址', show_email:'公开邮箱', show_wechat:'公开微信', show_qq:'公开QQ',
+  show_phone:'公开手机号', show_uid:'公开UID'
+};
+
+export default function Admin() {
+  const { user, login: loginUser } = useAuth();
+  const [loggedIn, setLoggedIn] = useState(() => sessionStorage.getItem('admin_disabled') !== '1' && (user?.role === 'admin' || user?.role === 'super'));
+  const [role, setRole] = useState(sessionStorage.getItem('admin_role') || user?.role || '');
+  const isSuper = role === 'super';
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  useEffect(() => {
+    if (!user) { setLoggedIn(false); return; }
+    if (user.role === 'admin' || user.role === 'super') {
+      setLoggedIn(sessionStorage.getItem('admin_disabled') !== '1');
+    } else {
+      setLoggedIn(false);
+    }
+  }, [user]);
+  const [posts, setPosts] = useState([]);
+  const [filter, setFilter] = useState('pending');
+  const [loading, setLoading] = useState(false);
+  const [modalImg, setModalImg] = useState(null);
+  const [tab, setTab] = useState('posts');
+  const [stats, setStats] = useState(null);
+  const [reports, setReports] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [identities, setIdentities] = useState([]);
+  const [idRevealed, setIdRevealed] = useState({}); // 按 uid 记录是否展开明文身份证
+  const [bans, setBans] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [coinStats, setCoinStats] = useState(null);
+  const [coinForm, setCoinForm] = useState({ uid: '', amount: '', reason: '' });
+  const [coinBusy, setCoinBusy] = useState(false);
+  const [userDetail, setUserDetail] = useState(null);
+  const [userDetailTab, setUserDetailTab] = useState('overview');
+  const [userDetailLoading, setUserDetailLoading] = useState(false);
+  const userDetailRequestRef = useRef(0);
+  const [userProfileHistory, setUserProfileHistory] = useState([]);
+  const [profileHistoryLoading, setProfileHistoryLoading] = useState(false);
+  const [notifyContent, setNotifyContent] = useState('');
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [announcements, setAnnouncements] = useState([]);
+  const [notifyAll, setNotifyAll] = useState(true);
+  const [notifyUids, setNotifyUids] = useState('');
+  const [notifyResult, setNotifyResult] = useState('');
+  const [notifySending, setNotifySending] = useState(false);
+  const [msgTarget, setMsgTarget] = useState(null);
+  const [msgConvs, setMsgConvs] = useState([]);
+  const [msgPeer, setMsgPeer] = useState(null);
+  const [msgList, setMsgList] = useState([]);
+  const [msgLoading, setMsgLoading] = useState(false);
+  // 超管私信查看：按用户 -> 会话对象 -> 消息内容逐级查看
+  const [chatUsers, setChatUsers] = useState([]);
+  const [chatUserSearch, setChatUserSearch] = useState('');
+  const [chatSelectedUid, setChatSelectedUid] = useState('');
+  const [chatPeers, setChatPeers] = useState([]);
+  const [chatPeerUid, setChatPeerUid] = useState('');
+  const [chatPeerMessages, setChatPeerMessages] = useState([]);
+  const [chatPeerLoading, setChatPeerLoading] = useState(false);
+  // 超管活动发布
+  const [activityForm, setActivityForm] = useState({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '', signupRequirementsText: '' });
+  const [activityBusy, setActivityBusy] = useState(false);
+  const [activityImage, setActivityImage] = useState('');
+  const [activityPosts, setActivityPosts] = useState([]);
+  const [activitySignups, setActivitySignups] = useState(null);
+  const [activitySignupsTitle, setActivitySignupsTitle] = useState('');
+  // 申请处理
+  const [applications, setApplications] = useState([]);
+  const [appFilter, setAppFilter] = useState('pending');
+  const [appLoading, setAppLoading] = useState(false);
+  const [editingApp, setEditingApp] = useState(null); // 当前正在编辑资料的申请
+  const [editForm, setEditForm] = useState({});
+  const [editGrade, setEditGrade] = useState('');
+  const [editTag, setEditTag] = useState('');
+  const [editSaving, setEditSaving] = useState(false);
+  const [appNote, setAppNote] = useState('');
+
+  // 举报状态筛选
+  const [reportStatus, setReportStatus] = useState('pending');
+  // 板块管理
+  const [categories, setCategories] = useState([]);
+  const [catForm, setCatForm] = useState({ name: '', icon: '📝', sort_order: 0, is_activity: false });
+  // 操作记录
+  const [logs, setLogs] = useState([]);
+  // 注销审批
+  const [deletionRequests, setDeletionRequests] = useState([]);
+  const [delFilter, setDelFilter] = useState('pending');
+  // 帖子访问数据
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  // 超管修改 UID / 用户名 / 标签
+  const [userEdit, setUserEdit] = useState({ uid: null, newUid: '', username: '', custom_tag: '', tag_color: '', reason: '' });
+  // 超级通知
+  const [notifyImage, setNotifyImage] = useState('');
+  const [notifyBadge, setNotifyBadge] = useState('');
+  const [notifyBadgeColor, setNotifyBadgeColor] = useState('#ff3b30');
+  // 表情包库审核
+  const [stickerPacks, setStickerPacks] = useState([]);
+  const [stickerFilter, setStickerFilter] = useState('pending');
+  const [stickerLoading, setStickerLoading] = useState(false);
+  // 鹏币提现审核
+  const [withdrawals, setWithdrawals] = useState([]);
+  const [voucher, setVoucher] = useState(null);
+  const [withdrawFilter, setWithdrawFilter] = useState('pending');
+  // 群聊管理
+  const [adminGroups, setAdminGroups] = useState([]);
+  const [groupSearch, setGroupSearch] = useState('');
+  const [groupDetail, setGroupDetail] = useState(null);
+  const [groupDetailLoading, setGroupDetailLoading] = useState(false);
+  const [groupSaving, setGroupSaving] = useState(false);
+  const [groupEdit, setGroupEdit] = useState({ name: '', uid: '', avatar: '', joinApproval: false, ownerUid: '' });
+  const [groupAvatarBusy, setGroupAvatarBusy] = useState(false);
+  const [userAvatarBusy, setUserAvatarBusy] = useState(false);
+  const load = async () => {
+    if (tab === 'posts') {
+      setLoading(true);
+      try {
+        await loadAdminCached(`posts:${filter}:${role}`, setPosts, async () => (await api.getAdminPosts(filter)).posts);
+      } catch (e) {
+        alert(e.message);
+        api.adminLogout();
+        setLoggedIn(false);
+      } finally { setLoading(false); }
+    } else if (tab === 'reports') {
+      try { setReports(await api.getReports(reportStatus)); } catch (e) { alert(e.message); }
+    } else if (tab === 'categories') {
+      try { await loadAdminCached(`categories:${role}`, setCategories, () => api.getAdminCategories()); } catch (e) { alert(e.message); }
+    } else if (tab === 'logs') {
+      try { setLogs(await api.getAdminLogs()); } catch (e) { alert(e.message); }
+    } else if (tab === 'deletion') {
+      try { setDeletionRequests(await api.getDeletionRequests(delFilter)); } catch (e) { alert(e.message); }
+    } else if (tab === 'users') {
+      try { setUsers(await api.getUsers()); } catch (e) { alert(e.message); }
+    } else if (tab === 'alerts') {
+      try { setAlerts(await api.adminAlerts()); } catch (e) { alert(e.message); }
+    } else if (tab === 'bans') {
+      try { setBans(await api.adminBans()); } catch (e) { alert(e.message); }
+    } else if (tab === 'identity') {
+      try { setIdentities(await api.getIdentityList()); } catch (e) { alert(e.message); }
+    } else if (tab === 'coins') {
+      try { setCoinStats(await api.getAdminCoinStats()); } catch (e) { alert(e.message); }
+    } else if (tab === 'applications') {
+      setAppLoading(true);
+      try { setApplications(await api.getAdminApplications(appFilter)); } catch (e) { alert(e.message); }
+      finally { setAppLoading(false); }
+    } else if (tab === 'stickers') {
+      setStickerLoading(true);
+      try { setStickerPacks(await api.adminGetStickerPacks(stickerFilter)); } catch (e) { alert(e.message); }
+      finally { setStickerLoading(false); }
+    } else if (tab === 'withdrawals') {
+      try { setWithdrawals(await api.adminGetWithdrawals(withdrawFilter)); } catch (e) { alert(e.message); }
+    } else if (tab === 'groups') {
+      try { setAdminGroups(await api.adminGetGroups(groupSearch)); } catch (e) { alert(e.message); }
+    } else if (tab === 'chatlogs') {
+      try { setChatUsers(await api.getUsers()); } catch (e) { alert(e.message); }
+    } else if (tab === 'notify') {
+      try {
+        await loadAdminCached(`announcements:${role}`, setAnnouncements, () => api.getAdminAnnouncements());
+      } catch (e) { alert(e.message); }
+    } else if (tab === 'activity') {
+      try {
+        await Promise.all([
+          loadAdminCached(`categories:${role}`, setCategories, () => api.getAdminCategories()),
+          loadAdminCached(`activity-posts:${role}`, setActivityPosts, async () => ((await api.getAdminPosts('all')).posts || []).filter((p) => p.category === '活动').slice(0, 20)),
+        ]);
+      } catch (e) { alert(e.message); }
+    }
+  };
+
+  useEffect(() => {
+    if (!loggedIn) return;
+    api.adminWhoami().then((r) => {
+      setRole(r.role);
+      sessionStorage.setItem('admin_role', r.role);
+    }).catch(() => {
+      api.adminLogout();
+      setLoggedIn(false);
+    });
+  }, [loggedIn]);
+
+  useEffect(() => {
+    if (loggedIn) {
+      load();
+      loadAdminCached(`stats:${role}`, setStats, () => api.getAdminStats()).catch(() => {});
+    }
+  }, [loggedIn, filter, tab, appFilter, reportStatus, delFilter, stickerFilter, withdrawFilter]);
+
+  const login = async (e) => {
+    e.preventDefault();
+    try {
+      await loginUser(email.trim(), password);
+      const r = await api.adminWhoami();
+      api.adminLogin();
+      setRole(r.role);
+      sessionStorage.setItem('admin_role', r.role);
+      setTab('posts');
+      setLoggedIn(true);
+      setPassword('');
+    } catch (err) {
+      api.adminLogout();
+      setLoggedIn(false);
+      alert(err?.message || '邮箱/密码错误，或该账号没有管理员权限');
+    }
+  };
+
+  const logout = () => { api.adminLogout(); clearAdminCache(); setLoggedIn(false); setEmail(''); setPassword(''); setRole(''); setTab('posts'); };
+
+  useEffect(() => {
+    if (loggedIn) api.getAdminCategories().then(setCategories).catch(() => {});
+  }, [loggedIn]);
+
+  // 审核时由管理员设置帖子板块
+  const changePostCategory = async (post, category) => {
+    if (!category || category === post.category) return;
+    try {
+      await api.setPostCategory(post.id, category);
+      setDetail((d) => d ? { ...d, post: { ...d.post, category } } : d);
+      setPosts((prev) => prev.map((p) => p.id === post.id ? { ...p, category } : p));
+    } catch (e) { alert(e.message); }
+  };
+
+  const updateStatus = async (id, status) => {
+    const input = status === 'rejected'
+      ? await appPrompt('请填写驳回理由（用户会在通知与「我的帖子」中看到）', '')
+      : await appPrompt('可填写审核备注（留空则不带理由，选填）', '');
+    if (input === null) return;
+    const note = input.trim();
+    if (status === 'rejected' && !note) { alert('驳回必须填写处理理由'); return; }
+    try {
+      await api.updatePostStatus(id, status, note);
+      setPosts((prev) => prev.filter((p) => p.id !== id));
+      setDetail((d) => (d && d.post.id === id ? { ...d, post: { ...d.post, status, review_note: note || d.post.review_note } } : d));
+    } catch (e) { alert(e.message); }
+  };
+
+  // 设置 / 取消热门帖（管理员与超管均可用）
+  const toggleHot = async (post) => {
+    try {
+      const next = !post.is_hot;
+      await api.setPostHot(post.id, next);
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, is_hot: next } : p)));
+      setDetail((d) => (d && d.post.id === post.id ? { ...d, post: { ...d.post, is_hot: next } } : d));
+    } catch (e) { alert(e.message); }
+  };
+
+  // 超管置顶 / 取消置顶（多个置顶帖会在首页轮播位循环播放）
+  const togglePin = async (post) => {
+    try {
+      const next = !post.is_pinned;
+      await api.setPostPin(post.id, next);
+      setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, is_pinned: next } : p)));
+      setDetail((d) => (d && d.post.id === post.id ? { ...d, post: { ...d.post, is_pinned: next } } : d));
+    } catch (e) { alert(e.message); }
+  };
+
+  // 超管发放 / 收回鹏币
+  const adjustCoins = async (uid, rawAmount, reason, sign = 1) => {
+    const amount = Number(rawAmount);
+    if (!uid) { alert('请输入用户 UID'); return; }
+    if (!Number.isInteger(amount) || amount <= 0) { alert('请输入正整数数量'); return; }
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    setCoinBusy(true);
+    try {
+      const r = await api.adminAdjustCoins(uid.trim(), sign * amount, reason.trim());
+      alert(`操作成功，${sign > 0 ? '发放' : '收回'} ${Math.abs(r.delta)} 鹏币，当前余额 ${r.coins}`);
+      setCoinForm({ uid: '', amount: '', reason: '' });
+      if (tab === 'coins') setCoinStats(await api.getAdminCoinStats());
+      if (userDetail && userDetail.user.uid === uid.trim()) await openUserDetail(uid.trim());
+    } catch (e) { alert(e.message); }
+    finally { setCoinBusy(false); }
+  };
+  const deleteCommentAdmin = async (cid) => {
+    if (!await appConfirm('确定删除该评论吗？')) return;
+    try {
+      await api.adminDeleteComment(cid);
+      setDetail((d) => (d ? {
+        ...d,
+        comments: (d.comments || []).filter((c) => c.id !== cid && c.parent_id !== cid),
+        stats: { ...d.stats, comments: Math.max(0, d.stats.comments - 1) },
+      } : d));
+    } catch (e) { alert(e.message); }
+  };
+
+  // 超管在用户详情中删除该用户的任意评论
+  const deleteUserComment = async (cid) => {
+    if (!await appConfirm('确定删除该评论吗？')) return;
+    try {
+      await api.adminDeleteComment(cid);
+      setUserDetail((d) => (d ? { ...d, comments: (d.comments || []).filter((c) => c.id !== cid) } : d));
+    } catch (e) { alert(e.message); }
+  };
+
+  const openDetail = async (id) => {
+    setDetailLoading(true);
+    try {
+      const data = await api.getPostAdmin(id);
+      setDetail(data);
+    } catch (e) { alert(e.message); }
+    finally { setDetailLoading(false); }
+  };
+
+  const forceDelete = async (id) => {
+    const input = await appPrompt('请填写删除理由（用户会在通知中看到）', '违反社区规范');
+    if (input === null) return;
+    const reason = input.trim() || '违反社区规范';
+    const rawPenalty = await appPrompt('设置本次删除扣除的信誉分（0-100，输入 0 表示不扣分）', '10');
+    if (rawPenalty === null) return;
+    const penaltyPoints = Number(rawPenalty);
+    if (!Number.isInteger(penaltyPoints) || penaltyPoints < 0 || penaltyPoints > 100) { alert('信誉分扣除数量必须是 0-100 的整数'); return; }
+    if (!await appConfirm(`确定强制删除该帖子？本次将扣除作者 ${penaltyPoints} 点信誉分。此操作不可恢复。`)) return;
+    try {
+      await api.adminDeletePost(id, reason, penaltyPoints);
+      setDetail(null);
+      await load();
+      api.getAdminStats().then(setStats).catch(() => {});
+    } catch (e) { alert(e.message); }
+  };
+
+  const delUser = async (id) => {
+    const reason = await appPrompt('删除该用户需要填写理由（不可恢复）');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写删除理由'); return; }
+    if (!await appConfirm('确定删除该用户？此操作不可恢复。')) return;
+    try { await api.deleteUser(id, reason.trim()); setUsers((prev) => prev.filter((u) => u.uid !== id)); }
+    catch (e) { alert(e.message); }
+  };
+
+  const setUserRole = async (id, role) => {
+    const input = await appPrompt(`请输入将用户身份调整为「${role}」的理由`);
+    if (input === null) return;
+    const reason = input.trim();
+    if (!reason) { alert('必须填写理由'); return; }
+    try {
+      await api.updateUserRole(id, role, reason);
+      setUsers((prev) => prev.map((u) => u.uid === id ? { ...u, role } : u));
+    }
+    catch (e) { alert(e.message); }
+  };
+
+  const banUser = async (uid) => {
+    const input = await appPrompt('请输入封禁原因', '违反社区规范');
+    if (input === null) return;
+    const reason = input.trim() || '违反社区规范';
+    try {
+      await api.adminBanUser(uid, reason);
+      await load();
+    } catch (e) { alert(e.message); }
+  };
+
+  const unbanUser = async (uid) => {
+    const input = await appPrompt('请输入解封理由');
+    if (input === null) return;
+    const reason = input.trim();
+    if (!reason) { alert('必须填写解封理由'); return; }
+    try {
+      await api.adminUnbanUser(uid, reason);
+      await load();
+    } catch (e) { alert(e.message); }
+  };
+
+  const copyText = async (text) => {
+    const copied = await copyToClipboard(text);
+    alert(copied ? '已复制到剪贴板' : '复制失败，请检查应用的剪贴板权限后重试。');
+  };
+
+  // 超管一键复制用户全部信息
+  const copyUserInfo = (d) => {
+    const u = d.user;
+    const text = [
+      `UID：${u.uid}`,
+      `用户名：@${u.username}`,
+      `昵称：${u.nickname || '—'}`,
+      `登录密码：${d.user.password_configured ? '已设置（不可查看原文）' : '未设置'}`,
+      `支付密码：${d.user.pay_password_configured ? '已设置（不可查看原文）' : '未设置'}`,
+      `提现绑定邮箱：${u.bound_email || '未绑定'}`,
+      `角色：${u.role === 'super' ? '超级管理员' : u.role === 'admin' ? '管理员' : '普通用户'}`,
+      `信誉分：${u.reputation ?? '—'}`,
+      `封禁状态：${u.banned ? `已封禁（${u.banned_reason || '无原因'}）` : '正常'}`,
+      `注册时间：${u.created_at || '—'}`,
+      `真实姓名：${u.real_name || '—'}`,
+      `班级：${u.class_name || '—'}`,
+      `定位反查地址：${u.location_address || '暂无定位或反查失败'}`,
+      `邮箱：${u.email || '—'}`,
+      `微信：${u.wechat || '—'}`,
+      `QQ：${u.qq || '—'}`,
+      `手机号：${u.phone || '—'}`,
+      `个性签名：${u.bio || '—'}`,
+      `入学年份：${u.grade != null ? `${u.grade}级` : '—'}`,
+      `身份标签：${u.tag === 'graduate' ? '毕业生' : u.tag === 'student' ? '在校生' : '—'}`,
+      `经纬度：${u.latitude ?? '—'}, ${u.longitude ?? '—'}`,
+      `定位历史：${(u.location_history || []).map((p) => `${p.captured_at || '时间未知'} ${p.address || '地址未记录'} 纬度${p.latitude} 经度${p.longitude}`).join('；') || '暂无'}`,
+      `帖子数：${d.posts.length}`,
+    ].join('\n');
+    copyText(text);
+  };
+  const openUserDetail = async (uid) => {
+    // 每次打开都先清空上一个用户，避免旧详情闪现；请求序号阻止快速切换时旧请求覆盖新用户。
+    const requestId = ++userDetailRequestRef.current;
+    setUserDetailTab('overview');
+    setUserDetail(null);
+    setUserProfileHistory([]);
+    setUserEdit({});
+    setProfileHistoryLoading(true);
+    setUserDetailLoading(true);
+    try {
+      const d = await api.getUserDetail(uid);
+      if (requestId !== userDetailRequestRef.current) return;
+      setUserDetail(d);
+      setUserEdit({
+        uid: d.user.uid,
+        newUid: d.user.uid || '',
+        username: d.user.username || '',
+        custom_tag: d.user.custom_tag || '',
+        tag_color: d.user.tag_color || '#ff3b30',
+        department: d.user.department || '',
+        grade: d.user.grade != null ? String(d.user.grade) : '',
+        nickname: d.user.nickname || '',
+        avatar: d.user.avatar || '',
+        real_name: d.user.real_name || '',
+        class_name: d.user.class_name || '',
+        email: d.user.email || '',
+        wechat: d.user.wechat || '',
+        qq: d.user.qq || '',
+        phone: d.user.phone || '',
+        bio: d.user.bio || '',
+        editReason: '',
+        coinAmount: '',
+        coinReason: '',
+      });
+      setUserDetailLoading(false);
+
+      // 资料历史不阻塞主详情显示，避免超管详情长时间卡在旧弹窗或加载层。
+      api.getUserProfileHistory(uid)
+        .then((history) => {
+          if (requestId === userDetailRequestRef.current) setUserProfileHistory(history || []);
+        })
+        .catch((historyError) => {
+          if (requestId === userDetailRequestRef.current) {
+            setUserProfileHistory([]);
+            alert(`资料历史加载失败：${historyError.message}`);
+          }
+        })
+        .finally(() => {
+          if (requestId === userDetailRequestRef.current) setProfileHistoryLoading(false);
+        });
+    } catch (e) {
+      if (requestId === userDetailRequestRef.current) {
+        setUserDetail(null);
+        setProfileHistoryLoading(false);
+        alert(e.message);
+      }
+    } finally {
+      if (requestId === userDetailRequestRef.current) setUserDetailLoading(false);
+    }
+  };
+  const closeUserDetail = () => {
+    userDetailRequestRef.current += 1;
+    setUserDetail(null);
+    setUserDetailLoading(false);
+    setProfileHistoryLoading(false);
+  };
+
+  const restoreReputation = async (uid, current) => {
+    const input = await appPrompt('请输入要恢复的信誉分（满分 100）', '100');
+    if (input === null) return;
+    const reason = await appPrompt('请输入修改信誉分的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    const value = Number(input);
+    if (!Number.isFinite(value)) { alert('请输入有效数字'); return; }
+    try {
+      const r = await api.restoreReputation(uid, value, reason.trim());
+      alert(`已恢复该用户信誉分为 ${r.reputation}${r.unbanned ? '，并已自动解封' : ''}`);
+      await load();
+      if (userDetail && userDetail.user.uid === uid) await openUserDetail(uid);
+    } catch (e) { alert(e.message); }
+  };
+
+  const resetUserCredential = async (type) => {
+    const isLogin = type === 'login';
+    const label = isLogin ? '登录密码' : '支付密码';
+    const value = await appPrompt(isLogin ? '请输入新的登录密码（8–128 位）' : '请输入新的支付密码（6 位数字）');
+    if (value === null) return;
+    if (isLogin ? (value.length < 8 || value.length > 128) : !/^\d{6}$/.test(value)) {
+      alert(isLogin ? '登录密码长度需为 8–128 位' : '支付密码必须为 6 位数字');
+      return;
+    }
+    const reason = await appPrompt(`请输入重置${label}的原因`);
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写操作原因'); return; }
+    if (!confirm(`确定重置该用户的${label}吗？旧密码将立即失效。`)) return;
+    try {
+      const result = await api.adminResetCredential(userDetail.user.uid, type, value, reason.trim());
+      alert(result.message || `${label}已重置`);
+      await openUserDetail(userDetail.user.uid);
+    } catch (e) { alert(e.message); }
+  };
+
+  const openMessages = async (u) => {
+    setMsgTarget(u);
+    setMsgPeer(null);
+    setMsgList([]);
+    setMsgConvs([]);
+    try { setMsgConvs(await api.adminConversations(u.uid)); }
+    catch (e) { alert(e.message); }
+  };
+
+  const openPeer = async (peerUid) => {
+    if (!msgTarget) return;
+    setMsgPeer(peerUid);
+    setMsgLoading(true);
+    try { setMsgList(await api.adminMessages(msgTarget.uid, peerUid)); }
+    catch (e) { alert(e.message); }
+    finally { setMsgLoading(false); }
+  };
+
+  const openGroupDetail = async (g) => {
+    setGroupDetailLoading(true);
+    setGroupDetail(null);
+    try {
+      const data = await api.adminGetGroup(g.id);
+      setGroupDetail(data);
+      setGroupEdit({
+        name: data.group.name || '',
+        uid: data.group.uid || '',
+        avatar: data.group.avatar || '',
+        joinApproval: !!data.group.join_approval,
+        ownerUid: data.group.owner_uid || '',
+      });
+    } catch (e) { alert(e.message); }
+    finally { setGroupDetailLoading(false); }
+  };
+
+  const saveGroup = async () => {
+    if (!groupDetail) return;
+    setGroupSaving(true);
+    try {
+      await api.adminUpdateGroup(groupDetail.group.id, {
+        name: groupEdit.name.trim(),
+        uid: groupEdit.uid.trim(),
+        avatar: groupEdit.avatar.trim(),
+        joinApproval: !!groupEdit.joinApproval,
+        ownerUid: groupEdit.ownerUid.trim(),
+      });
+      alert('群聊信息已更新');
+      const data = await api.adminGetGroup(groupDetail.group.id);
+      setGroupDetail(data);
+      setGroupEdit({
+        name: data.group.name || '',
+        uid: data.group.uid || '',
+        avatar: data.group.avatar || '',
+        joinApproval: !!data.group.join_approval,
+        ownerUid: data.group.owner_uid || '',
+      });
+      setAdminGroups(await api.adminGetGroups(groupSearch));
+    } catch (e) { alert(e.message); }
+    finally { setGroupSaving(false); }
+  };
+
+  const uploadGroupAvatar = async (file) => {
+    if (!file) return;
+    setGroupAvatarBusy(true);
+    try {
+      const up = await api.uploadMedia([file]);
+      const item = up.files?.[0];
+      if (!item) throw new Error('上传失败');
+      setGroupEdit((prev) => ({ ...prev, avatar: item.url }));
+    } catch (e) { alert(e.message); }
+    finally { setGroupAvatarBusy(false); }
+  };
+
+  const uploadUserAvatar = async (file) => {
+    if (!file) return;
+    setUserAvatarBusy(true);
+    try {
+      const up = await api.uploadMedia([file]);
+      const item = up.files?.[0];
+      if (!item) throw new Error('上传失败');
+      setUserEdit((prev) => ({ ...prev, avatar: item.url }));
+    } catch (e) { alert(e.message); }
+    finally { setUserAvatarBusy(false); }
+  };
+
+  const selectChatUser = async (uid) => {
+    setChatSelectedUid(uid);
+    setChatPeerUid('');
+    setChatPeerMessages([]);
+    setChatPeers([]);
+    if (!uid) return;
+    try { setChatPeers(await api.adminConversations(uid)); }
+    catch (err) { alert(err.message); }
+  };
+
+  const selectChatPeer = async (peerUid) => {
+    setChatPeerUid(peerUid);
+    setChatPeerMessages([]);
+    if (!peerUid || !chatSelectedUid) return;
+    setChatPeerLoading(true);
+    try { setChatPeerMessages(await api.adminMessages(chatSelectedUid, peerUid)); }
+    catch (err) { alert(err.message); }
+    finally { setChatPeerLoading(false); }
+  };
+
+  const uploadActivityImage = async (file) => { if (!file) return; setActivityBusy(true); try { const up = await api.uploadAdminImage(file); setActivityImage(up.url); } catch (err) { alert(err.message); } finally { setActivityBusy(false); } };
+
+  const publishActivity = async (e) => {
+    e.preventDefault();
+    if (!activityForm.title.trim()) { alert('请填写活动标题'); return; }
+    if (!activityForm.description.trim()) { alert('请填写活动介绍'); return; }
+    if (activityForm.signupRequired && !activityForm.signupDeadline) { alert('开启报名后，请设置报名截止时间'); return; }
+    setActivityBusy(true);
+    try {
+      const signupRequirements = activityForm.signupRequirementsText.split(/[，,\n]/).map(v => v.trim()).filter(Boolean);
+      const result = await api.createAdminActivity({ ...activityForm, signupRequirements, image: activityImage || null });
+      alert('活动已发布，活动编号：' + result.id);
+      setActivityForm({ title: '', startAt: '', location: '', description: '', signupRequired: true, signupDeadline: '', signupRequirementsText: '' });
+      setActivityImage('');
+      const data = await api.getAdminPosts('all');
+      setActivityPosts((data.posts || []).filter((p) => p.category === '活动').slice(0, 20));
+    } catch (err) { alert(err.message); }
+    finally { setActivityBusy(false); }
+  };
+
+  const markAlertsRead = async () => {
+    try {
+      await api.adminReadAlerts();
+      setAlerts((prev) => prev.map((a) => ({ ...a, read: true })));
+    } catch (e) { alert(e.message); }
+  };
+
+  const sendNotify = async (e) => {
+    e.preventDefault();
+    if (!announcementTitle.trim() || !notifyContent.trim()) { alert('请填写公告标题和内容'); return; }
+    setNotifySending(true);
+    try {
+      await api.createAnnouncement({ title: announcementTitle.trim(), content: notifyContent.trim(), image: notifyImage || null });
+      setNotifyResult('公告已发布，首页将循环展示，并在用户首次看到时弹窗一次。');
+      setAnnouncementTitle('');
+      setNotifyContent('');
+      setNotifyImage('');
+      setAnnouncements(await api.getAdminAnnouncements());
+    } catch (err) { alert(err.message); }
+    finally { setNotifySending(false); }
+  };
+  const handleReport = async (id, status) => {
+    const labels = { resolved: '已处理', valid: '举报有效', invalid: '举报无效', ignored: '已忽略' };
+    const input = await appPrompt(`请填写处理理由（${labels[status] || status}，举报人可见；忽略可留空）`, '');
+    if (input === null) return;
+    const note = input.trim();
+    if (status !== 'ignored' && !note) { alert('请填写处理理由'); return; }
+    try {
+      await api.updateReport(id, status, note);
+      setReports((prev) => prev.filter((r) => r.id !== id));
+    } catch (e) { alert(e.message); }
+  };
+
+  // ---------- 板块管理 ----------
+  const addCategory = async (e) => {
+    e.preventDefault();
+    if (!catForm.name.trim()) { alert('请输入板块名称'); return; }
+    try {
+      await api.createCategory(catForm);
+      setCatForm({ name: '', icon: '📝', sort_order: 0, is_activity: false });
+      await load();
+    } catch (err) { alert(err.message); }
+  };
+
+  const renameCategory = async (c) => {
+    const name = await appPrompt('新的板块名称', c.name);
+    if (name === null) return;
+    const icon = await appPrompt('板块图标（emoji）', c.icon);
+    if (icon === null) return;
+    try {
+      await api.updateCategory(c.id, { name: name.trim(), icon: icon.trim() || '📝' });
+      await load();
+    } catch (err) { alert(err.message); }
+  };
+
+  const moveCategory = async (c, dir) => {
+    const idx = categories.findIndex((x) => x.id === c.id);
+    const swapIdx = idx + dir;
+    if (idx < 0 || swapIdx < 0 || swapIdx >= categories.length) return;
+    const next = [...categories];
+    [next[idx], next[swapIdx]] = [next[swapIdx], next[idx]];
+    try {
+      await Promise.all(next.map((cat, i) => api.updateCategory(cat.id, { sort_order: (i + 1) * 10 })));
+      setCategories(await api.getAdminCategories());
+    } catch (e) { alert(e.message); }
+  };
+
+  const removeCategory = async (c) => {
+    if (!await appConfirm(`确定删除板块「${c.name}」？该板块下 ${c.post_count} 篇帖子将迁移到其他板块，此操作不可恢复。`)) return;
+    try {
+      const r = await api.deleteCategory(c.id);
+      alert(`板块已删除，帖子已迁移至「${r.moved_to}」`);
+      await load();
+    } catch (err) { alert(err.message); }
+  };
+
+  // ---------- 注销审批 ----------
+  const handleDeletion = async (r, status) => {
+    const input = await appPrompt(
+      status === 'approved'
+        ? '确认同意注销？该用户账号及关联数据将被永久删除。可填写备注（仅记录在操作日志）'
+        : '请填写驳回理由（用户会在通知中看到）',
+      ''
+    );
+    if (input === null) return;
+    const note = input.trim();
+    if (status === 'rejected' && !note) { alert('驳回必须填写理由'); return; }
+    if (status === 'approved' && !await appConfirm(`确定永久删除用户 @${r.username} 的账号？`)) return;
+    try {
+      await api.updateDeletionRequest(r.id, status, note);
+      alert(status === 'approved' ? '已同意注销并删除账号' : '已驳回注销申请');
+      await load();
+    } catch (e) { alert(e.message); }
+  };
+
+  // ---------- 帖子访问数据 ----------
+  const openAnalytics = async (id) => {
+    setAnalyticsLoading(true);
+    try { setAnalytics(await api.getPostAnalytics(id)); }
+    catch (e) { alert(e.message); }
+    finally { setAnalyticsLoading(false); }
+  };
+
+  // ---------- 超管 UID / 用户名 / 标签 ----------
+  const saveUid = async () => {
+    if (!userDetail) return;
+    const oldUid = userDetail.user.uid;
+    const newUid = String(userEdit.newUid || '').trim();
+    if (!/^[A-Za-z0-9]{6,20}$/.test(newUid)) { alert('新 UID 需为 6-20 位字母或数字'); return; }
+    if (newUid === oldUid) { alert('新 UID 与当前 UID 相同'); return; }
+    const reason = await appPrompt('请输入修改 UID 的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    if (!await appConfirm(`确定将 UID ${oldUid} 修改为 ${newUid}？旧 UID 将不能再次使用。`)) return;
+    try {
+      const r = await api.updateUid(oldUid, newUid, reason.trim());
+      await load();
+      await openUserDetail(r.uid);
+      alert('UID 已修改，相关数据已同步，用户已收到通知');
+    } catch (e) { alert(e.message); }
+  };
+
+  const saveUsername = async () => {
+    if (!userDetail) return;
+    const reason = await appPrompt('请输入修改用户名的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    if (!await appConfirm('确定修改该用户的用户名？用户会收到系统通知。')) return;
+    try {
+      const r = await api.updateUsername(userDetail.user.uid, userEdit.username.trim(), reason.trim());
+      setUserDetail((d) => ({ ...d, user: { ...d.user, username: r.username } }));
+      alert('用户名已修改，用户已收到通知');
+      await load();
+    } catch (e) { alert(e.message); }
+  };
+
+  const saveUserTags = async () => {
+    if (!userDetail) return;
+    const reason = await appPrompt('请输入修改标签的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    try {
+      const r = await api.updateUserTags(userDetail.user.uid, userEdit.custom_tag, userEdit.tag_color, reason.trim());
+      setUserDetail((d) => ({ ...d, user: { ...d.user, custom_tag: r.custom_tag, tag_color: r.tag_color } }));
+      await load();
+      alert('标签已更新，用户已收到通知');
+    } catch (e) { alert(e.message); }
+  };
+
+  // 超管编辑用户个人资料（必须填写理由，用户会收到通知）
+  const saveAdminProfile = async () => {
+    if (!userDetail) return;
+    const reason = await appPrompt('请输入修改该用户个人资料的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    try {
+      await api.adminUpdateUserProfile(userDetail.user.uid, {
+        nickname: userEdit.nickname,
+        avatar: userEdit.avatar || '',
+        real_name: userEdit.real_name,
+        class_name: userEdit.class_name,
+        email: userEdit.email,
+        wechat: userEdit.wechat,
+        qq: userEdit.qq,
+        phone: userEdit.phone,
+        bio: userEdit.bio,
+        reason: reason.trim(),
+      });
+      await openUserDetail(userDetail.user.uid);
+      await load();
+      alert('个人资料已保存，用户已收到通知');
+    } catch (e) { alert(e.message); }
+  };
+
+  // 超管确认学部与入学年份（小学部满 6 年、初中部满 3 年自动获得毕业生称号）
+  const saveUserGrade = async () => {
+    if (!userDetail) return;
+    if (!userEdit.department) { alert('请先选择学部'); return; }
+    if (!userEdit.grade) { alert('请输入入学年份'); return; }
+    const reason = await appPrompt('请填写确认学部与入学年份的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    try {
+      await api.adminUpdateUserProfile(userDetail.user.uid, {
+        department: userEdit.department,
+        grade: Number(userEdit.grade),
+        reason: reason.trim(),
+      });
+      await openUserDetail(userDetail.user.uid);
+      await load();
+      alert('学部与入学年份已确认，毕业生称号将按规则自动判定');
+    } catch (e) { alert(e.message); }
+  };
+
+  // ---------- 超级通知图片 ----------
+  const onNotifyImage = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const r = await api.uploadAdminImage(file);
+      setNotifyImage(r.url);
+    } catch (err) { alert(err.message); }
+  };
+
+  // 打开申请者资料编辑
+  const openEditApplicant = (app) => {
+    setEditingApp(app);
+    setEditForm({
+      nickname: app.nickname || '',
+      real_name: app.real_name || '',
+      class_name: app.class_name || '',
+      email: app.email || '',
+      wechat: app.wechat || '',
+      qq: app.qq || '',
+      phone: app.phone || '',
+      bio: app.bio || '',
+    });
+    setEditGrade(app.grade != null ? String(app.grade) : '');
+    setEditTag(app.tag || '');
+    setAppNote(app.admin_note || '');
+  };
+
+  const saveApplicantProfile = async () => {
+    if (!editingApp) return;
+    const reason = await appPrompt('请输入修改申请人资料的理由');
+    if (reason === null) return;
+    if (!reason.trim()) { alert('必须填写理由'); return; }
+    setEditSaving(true);
+    try {
+      const payload = { ...editForm, reason: reason.trim() };
+      if (editGrade.trim() !== '') payload.grade = Number(editGrade);
+      else payload.grade = null;
+      if (editTag) payload.tag = editTag;
+      await api.adminUpdateUserProfile(editingApp.uid, payload);
+      alert('资料已更新');
+      // 刷新列表
+      const list = await api.getAdminApplications(appFilter);
+      setApplications(list);
+      const updated = list.find((a) => a.id === editingApp.id);
+      if (updated) setEditingApp(updated);
+    } catch (e) { alert(e.message); }
+    finally { setEditSaving(false); }
+  };
+
+  const processApplication = async (app, status) => {
+    try {
+      await api.updateApplication(app.id, { status, admin_note: appNote });
+      alert(status === 'approved' ? '已通过申请' : '已驳回申请');
+      setEditingApp(null);
+      load();
+    } catch (e) { alert(e.message); }
+  };
+
+  // 表情包库审核：通过后上架可被下载，拒绝需填写理由（用户会收到通知）
+  const reviewWithdrawal = async (row, status) => {
+    const label = status === 'paid' ? '打款备注（可选，如微信转账单号）' : '拒绝理由（用户可见，可选）';
+    const input = await appPrompt(label, '');
+    if (input === null) return;
+    try {
+      await api.adminUpdateWithdrawal(row.id, status, input.trim());
+      alert(status === 'paid' ? '已标记为已打款' : '已拒绝并退回鹏币');
+      setWithdrawals(await api.adminGetWithdrawals(withdrawFilter));
+    } catch (e) { alert(e.message); }
+  };
+
+  const reviewStickerPack = async (pack, status) => {
+    let note = '';
+    if (status === 'rejected') {
+      const input = await appPrompt(`请填写拒绝理由（用户可见）`, '');
+      if (input === null) return;
+      note = input.trim();
+      if (!note) { alert('拒绝时需要填写理由'); return; }
+    } else {
+      const input = await appPrompt('审核备注（可选，用户可见）', '');
+      if (input === null) return;
+      note = input.trim();
+    }
+    try {
+      await api.adminReviewStickerPack(pack.id, status, note);
+      alert(status === 'approved' ? '已通过并上架' : '已拒绝');
+      setStickerPacks(await api.adminGetStickerPacks(stickerFilter));
+    } catch (e) { alert(e.message); }
+  };
+
+  const userQuery = userSearch.trim().toLowerCase();
+  const filteredUsers = userQuery
+    ? users.filter((u) =>
+        (u.username || '').toLowerCase().includes(userQuery) ||
+        (u.nickname || '').toLowerCase().includes(userQuery) ||
+        (u.uid || '').toLowerCase().includes(userQuery))
+    : users;
+
+  if (!loggedIn) {
+    return (
+      <div className="page">
+        <div className="container" style={{ maxWidth: 380, marginTop: 60 }}>
+          <div className="detail-card">
+            <h2 style={{ textAlign: 'center', marginBottom: 20 }}>🔐 管理员登录</h2>
+            <form onSubmit={login}>
+              <div className="form-group">
+                <input type="email" className="form-input" placeholder="管理员邮箱" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus />
+              </div>
+              <div className="form-group">
+                <input type="password" className="form-input" placeholder="该邮箱的登录密码" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+              </div>
+              <button type="submit" className="btn btn-primary btn-block">验证并登录</button>
+            </form>
+            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 16 }}>管理员邮箱需通过 Supabase 验证；授权成功后自动进入管理后台。</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page admin-page">
+      <div className="container admin-container">
+        <div className="admin-dashboard-head">
+          <div><span className="page-eyebrow">CAMPUS WALL · CONTROL CENTER</span><h1 className="page-title" style={{ margin: 0 }}>管理后台{isSuper ? ' · 超级管理员' : ''}</h1><p>审核内容、处理反馈并维护校园社区。</p></div>
+          <button className="btn btn-secondary admin-logout" onClick={logout}>退出登录</button>
+        </div>
+
+        {isSuper && stats && (
+          <div className="admin-stat-cards">
+            <div className="stat-card"><div className="stat-num">{stats.totalPosts}</div><div className="stat-label">总帖子</div></div>
+            <div className="stat-card"><div className="stat-num" style={{ color: 'var(--warning)' }}>{stats.pendingPosts}</div><div className="stat-label">待审核</div></div>
+            <div className="stat-card"><div className="stat-num" style={{ color: 'var(--success)' }}>{stats.approvedPosts}</div><div className="stat-label">已通过</div></div>
+            <div className="stat-card"><div className="stat-num">{stats.totalUsers}</div><div className="stat-label">用户数</div></div>
+            <div className="stat-card"><div className="stat-num">{stats.totalComments}</div><div className="stat-label">评论数</div></div>
+            <div className="stat-card"><div className="stat-num" style={{ color: 'var(--danger)' }}>{stats.pendingReports}</div><div className="stat-label">待处理举报</div></div>
+          </div>
+        )}
+
         <div className="cat-tabs" style={{ paddingTop: 0 }}>
           {[
             { k: 'posts', l: '📝 帖子审核' },
