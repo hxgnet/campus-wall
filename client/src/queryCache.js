@@ -10,6 +10,7 @@ const memory = new Map();
 const DB_NAME = 'campus-wall-local';
 const DB_STORE = 'queries';
 const CACHE_PREFS_KEY = 'campus-wall:cache-preferences';
+const MEDIA_CACHE_NAME = MEDIA_CACHE_NAME;
 const DEFAULT_CACHE_PREFS = { posts: true, profiles: true, messages: true, groups: true, media: true, activities: true, store: true, notifications: true, friends: true };
 let dbPromise;
 function openCacheDB() {
@@ -130,7 +131,7 @@ export async function getLocalCacheInfo() {
   let mediaItems = 0, mediaBytes = 0;
   if (typeof caches !== 'undefined') {
     try {
-      const cache = await caches.open('campus-wall-media-v4');
+      const cache = await caches.open(MEDIA_CACHE_NAME);
       const keys = await cache.keys();
       mediaItems = keys.length;
       for (const request of keys) {
@@ -173,7 +174,22 @@ export async function clearLocalCache(category = 'all') {
     keys.forEach((key) => localStorage.removeItem(key));
   } catch {}
   if (category === 'all' || category === 'media') {
-    if (typeof caches !== 'undefined') await caches.delete('campus-wall-media-v4').catch(() => {});
+    if (typeof caches !== 'undefined') {
+      try {
+        const names = await caches.keys();
+        const targets = names.filter((name) => {
+          const owned = name.startsWith('campus-wall-') || name.startsWith('szxyq-');
+          return owned && (category === 'all' || /-media-/.test(name));
+        });
+        await Promise.all(targets.map((name) => caches.delete(name)));
+      } catch {}
+    }
+    if (category === 'all' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      try {
+        const registrations = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(registrations.map((registration) => registration.unregister()));
+      } catch {}
+    }
   }
   try { window.dispatchEvent(new CustomEvent(SESSION_EVENT)); } catch {}
 }
