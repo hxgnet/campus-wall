@@ -50,7 +50,7 @@ export default class AppErrorBoundary extends React.Component {
     try {
       if ('caches' in window) {
         const keys = await caches.keys();
-        await Promise.all(keys.filter((key) => key.startsWith('campus-wall-')).map((key) => caches.delete(key)));
+        await Promise.all(keys.filter((key) => key.startsWith('campus-wall-') || key.startsWith('szxyq-')).map((key) => caches.delete(key)));
       }
     } catch (error) {
       console.warn('清理应用缓存失败：', error);
