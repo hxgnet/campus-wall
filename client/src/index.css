@@ -1637,3 +1637,46 @@ a::before,a::after,
 button:disabled,[role="button"][aria-disabled="true"]{
   cursor:not-allowed;
 }
+
+
+/* 全站滚动基线：页面使用文档纵向滚动，弹窗/聊天/编辑器面板各自保留内部滚动。 */
+html {
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: auto;
+}
+#root,
+.app-frame,
+.app-main {
+  min-height: 100%;
+}
+.app-frame,
+.app-main {
+  overflow: visible;
+}
+.page {
+  touch-action: pan-y;
+}
+.modal-overlay,
+.app-dialog-overlay,
+.modal-card,
+.modal-box,
+.app-dialog,
+.action-sheet,
+.chat-box {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.modal-overlay,
+.app-dialog-overlay {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
