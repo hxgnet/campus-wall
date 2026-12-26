@@ -226,6 +226,13 @@ async function readLegacyQueryEntries(uid) {
       let request;
       try { request = indexedDB.open(LEGACY_CACHE_DB, 1); }
       catch { resolve(); return; }
+      request.onupgradeneeded = () => {
+        // Match the old queryCache schema so this recovery scan never creates an incompatible DB.
+        const db = request.result;
+        if (!db.objectStoreNames.contains(LEGACY_CACHE_STORE)) {
+          db.createObjectStore(LEGACY_CACHE_STORE, { keyPath: 'key' });
+        }
+      };
       request.onsuccess = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(LEGACY_CACHE_STORE)) {
@@ -251,24 +258,31 @@ async function readLegacyQueryEntries(uid) {
   return found;
 }
 
-export async function migrateLegacyChatCache(uid) {
-  if (!uid) return { conversations: 0, messages: 0 };
-  const entries = await readLegacyQueryEntries(uid);
-  const grouped = new Map();
-  for (const entry of entries) {
-    const key = entry.kind + ':' + entry.threadId;
-    if (!grouped.has(key)) grouped.set(key, { kind: entry.kind, threadId: entry.threadId, messages: [] });
-    grouped.get(key).messages.push(...entry.messages);
-  }
-  let messagesSaved = 0;
-  for (const group of grouped.values()) {
-    const existing = await loadChatMessages(uid, group.kind, group.threadId);
-    const merged = mergeChatMessages(existing, group.messages);
-    if (await saveChatMessages(uid, group.kind, group.threadId, merged)) {
-      messagesSaved += merged.length;
+const legacyMigrationPromises = new Map();
+export function migrateLegacyChatCache(uid) {
+  if (!uid) return Promise.resolve({ conversations: 0, messages: 0 });
+  const userKey = String(uid);
+  if (legacyMigrationPromises.has(userKey)) return legacyMigrationPromises.get(userKey);
+  const task = (async () => {
+    const entries = await readLegacyQueryEntries(userKey);
+    const grouped = new Map();
+    for (const entry of entries) {
+      const key = entry.kind + ':' + entry.threadId;
+      if (!grouped.has(key)) grouped.set(key, { kind: entry.kind, threadId: entry.threadId, messages: [] });
+      grouped.get(key).messages.push(...entry.messages);
     }
-  }
-  return { conversations: grouped.size, messages: messagesSaved };
+    let messagesSaved = 0;
+    for (const group of grouped.values()) {
+      const existing = await loadChatMessages(userKey, group.kind, group.threadId);
+      const merged = mergeChatMessages(existing, group.messages);
+      if (await saveChatMessages(userKey, group.kind, group.threadId, merged)) {
+        messagesSaved += merged.length;
+      }
+    }
+    return { conversations: grouped.size, messages: messagesSaved };
+  })();
+  legacyMigrationPromises.set(userKey, task);
+  return task;
 }
 
 export async function getChatHistoryCount(uid) {
