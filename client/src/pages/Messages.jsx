@@ -83,7 +83,7 @@ export default function Messages() {
       try { await loadMessages(); } catch { /* 弱网下保留 IndexedDB 历史 */ }
     }, 8000);
     return () => clearInterval(timer);
-  }, [uid, user, conversationQuery.data, conversationQuery.updateData]);
+  }, [uid, user?.uid]);
 
   useEffect(() => { const box = chatBoxRef.current; if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'auto' }); }, [messages]);
 
