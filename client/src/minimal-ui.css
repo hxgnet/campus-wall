@@ -445,3 +445,21 @@ body.simple-ui .skeleton-card {
   body.simple-ui .app-dialog,
   body.simple-ui .action-sheet { padding: 13px !important; }
 }
+
+
+body.simple-ui .chat-backup-block {
+  padding: 12px 0;
+  margin: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+body.simple-ui .chat-backup-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+body.simple-ui .chat-restore-hint {
+  padding: 3px 0;
+  color: var(--muted);
+  font-size: 11px;
+}
