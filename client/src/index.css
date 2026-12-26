@@ -953,7 +953,7 @@ body.dark input[type="file"]::file-selector-button{color:var(--ink);background:l
 }
 /* 唯一导航：底部胶囊固定为屏幕宽度一半 */
 @media(max-width:700px){
-  .bottom-nav{width:50vw!important;max-width:50vw!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  .bottom-nav{width:min(560px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;pointer-events:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
     bottom:calc(8px + env(safe-area-inset-bottom))!important;border-radius:999px!important;
     background:linear-gradient(135deg,rgba(255,255,255,.32),rgba(255,255,255,.08)),rgba(35,45,65,.58)!important;
     -webkit-backdrop-filter:blur(28px) saturate(220%)!important;backdrop-filter:blur(28px) saturate(220%)!important;
