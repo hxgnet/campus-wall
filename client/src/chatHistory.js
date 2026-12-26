@@ -173,6 +173,104 @@ export async function importChatHistoryFile(uid, file) {
   return saved;
 }
 
+
+const LEGACY_CACHE_DB = 'campus-wall-local';
+const LEGACY_CACHE_STORE = 'queries';
+const LEGACY_CACHE_PREFIX = 'campus-wall:query:v1:';
+
+function parseLegacyChatKey(fullKey, uid) {
+  const scopePrefix = LEGACY_CACHE_PREFIX + 'user:' + String(uid) + ':';
+  if (typeof fullKey !== 'string' || !fullKey.startsWith(scopePrefix)) return null;
+  const resourceKey = fullKey.slice(scopePrefix.length);
+  const splitAt = resourceKey.indexOf(':');
+  if (splitAt < 0) return null;
+  const resource = resourceKey.slice(0, splitAt);
+  const query = resourceKey.slice(splitAt + 1);
+  const params = new URLSearchParams(query);
+  if (resource === 'conversation') {
+    const threadId = params.get('uid');
+    return threadId ? { kind: 'dm', threadId } : null;
+  }
+  if (resource === 'group-messages') {
+    const threadId = params.get('id');
+    return threadId ? { kind: 'group', threadId } : null;
+  }
+  return null;
+}
+
+async function readLegacyQueryEntries(uid) {
+  const found = [];
+  const add = (key, entry) => {
+    const target = parseLegacyChatKey(key, uid);
+    if (!target || !Array.isArray(entry?.data)) return;
+    const messages = entry.data.filter((message) => message && message.id != null);
+    if (messages.length) found.push({ ...target, messages });
+  };
+
+  // First read localStorage; it is synchronous and may hold full conversations.
+  try {
+    const prefix = LEGACY_CACHE_PREFIX + 'user:' + String(uid) + ':';
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key || !key.startsWith(prefix)) continue;
+      try {
+        const entry = JSON.parse(localStorage.getItem(key) || 'null');
+        add(key, entry);
+      } catch { /* keep scanning other cache entries */ }
+    }
+  } catch { /* localStorage may be unavailable in private mode */ }
+
+  // Then scan the previous app-wide IndexedDB cache, where oversized entries lived.
+  if (typeof indexedDB !== 'undefined') {
+    await new Promise((resolve) => {
+      let request;
+      try { request = indexedDB.open(LEGACY_CACHE_DB, 1); }
+      catch { resolve(); return; }
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(LEGACY_CACHE_STORE)) {
+          db.close();
+          resolve();
+          return;
+        }
+        try {
+          const read = db.transaction(LEGACY_CACHE_STORE, 'readonly')
+            .objectStore(LEGACY_CACHE_STORE).getAll();
+          read.onsuccess = () => {
+            for (const row of read.result || []) add(row?.key, row?.entry);
+            db.close();
+            resolve();
+          };
+          read.onerror = () => { db.close(); resolve(); };
+        } catch { db.close(); resolve(); }
+      };
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+    });
+  }
+  return found;
+}
+
+export async function migrateLegacyChatCache(uid) {
+  if (!uid) return { conversations: 0, messages: 0 };
+  const entries = await readLegacyQueryEntries(uid);
+  const grouped = new Map();
+  for (const entry of entries) {
+    const key = entry.kind + ':' + entry.threadId;
+    if (!grouped.has(key)) grouped.set(key, { kind: entry.kind, threadId: entry.threadId, messages: [] });
+    grouped.get(key).messages.push(...entry.messages);
+  }
+  let messagesSaved = 0;
+  for (const group of grouped.values()) {
+    const existing = await loadChatMessages(uid, group.kind, group.threadId);
+    const merged = mergeChatMessages(existing, group.messages);
+    if (await saveChatMessages(uid, group.kind, group.threadId, merged)) {
+      messagesSaved += merged.length;
+    }
+  }
+  return { conversations: grouped.size, messages: messagesSaved };
+}
+
 export async function getChatHistoryCount(uid) {
   return (await allUserRecords(uid)).length;
 }
