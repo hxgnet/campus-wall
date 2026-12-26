@@ -1992,7 +1992,7 @@ app.post('/api/messages/:uid/restore', auth, async (req, res) => {
     const id = Number(row?.id);
     if (!Number.isInteger(id) || id <= 0) continue;
     const msg = await db.prepare(
-      `SELECT id, from_uid, to_uid, body_hash, body_pruned_at
+      `SELECT id, from_uid, to_uid, body_hash, body_pruned_at, recalled
        FROM messages WHERE id = ? AND ((from_uid = ? AND to_uid = ?) OR (from_uid = ? AND to_uid = ?))`
     ).get(id, req.user.uid, peerUid, peerUid, req.user.uid);
     if (!msg || !msg.body_pruned_at || !msg.body_hash || msg.recalled) continue;
