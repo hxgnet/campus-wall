@@ -1479,3 +1479,145 @@ body.dark .settings-tab.active,body.dark .wallet-tab.active{
 .nav-drawer-scrim{z-index:0;pointer-events:auto!important}
 .nav-drawer{z-index:1;pointer-events:auto!important;touch-action:pan-y}
 .nav-drawer .site-nav-link,.nav-drawer-close,.site-account-link{pointer-events:auto!important;touch-action:manipulation}
+
+
+/* 界面风格选择：简约模式使用纯色表面，去除玻璃滤镜和装饰层 */
+.settings-style-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.settings-style-options{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.settings-style-options button{
+  min-height:32px;padding:6px 11px;border:1px solid var(--line);border-radius:999px;
+  background:var(--canvas);color:var(--ink);font-size:11px;font-weight:750;
+  cursor:pointer;touch-action:manipulation;
+}
+.settings-style-options button.active{
+  color:var(--primary);border-color:var(--primary);
+  background:color-mix(in srgb,var(--primary) 10%,var(--paper));
+}
+body.simple-ui{
+  --glass-blur:0px;
+}
+body.simple-ui .topbar,
+body.simple-ui .bottom-nav,
+body.simple-ui .nav-drawer,
+body.simple-ui .post-card,
+body.simple-ui .detail-card,
+body.simple-ui .settings-section,
+body.simple-ui .modal-card,
+body.simple-ui .modal-box,
+body.simple-ui .app-dialog,
+body.simple-ui .action-sheet,
+body.simple-ui .wallet-hero,
+body.simple-ui .settings-hero,
+body.simple-ui .hero-card,
+body.simple-ui .wallet-card,
+body.simple-ui .hub-item,
+body.simple-ui .stat-card,
+body.simple-ui .admin-post,
+body.simple-ui .feed-highlights-toggle,
+body.simple-ui .feed-highlights-content,
+body.simple-ui .create-option-panel,
+body.simple-ui .admin-module-picker,
+body.simple-ui .bottom-nav-inner{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+  background-image:none!important;
+}
+body.simple-ui .topbar,
+body.simple-ui .bottom-nav,
+body.simple-ui .nav-drawer,
+body.simple-ui .post-card,
+body.simple-ui .detail-card,
+body.simple-ui .settings-section,
+body.simple-ui .modal-card,
+body.simple-ui .modal-box,
+body.simple-ui .app-dialog,
+body.simple-ui .action-sheet,
+body.simple-ui .wallet-hero,
+body.simple-ui .settings-hero,
+body.simple-ui .hero-card,
+body.simple-ui .wallet-card,
+body.simple-ui .hub-item,
+body.simple-ui .stat-card,
+body.simple-ui .admin-post,
+body.simple-ui .feed-highlights-toggle,
+body.simple-ui .feed-highlights-content,
+body.simple-ui .create-option-panel,
+body.simple-ui .admin-module-picker{
+  background-color:var(--paper)!important;
+  border-color:var(--line)!important;
+}
+body.simple-ui .btn,
+body.simple-ui .button,
+body.simple-ui .post-action,
+body.simple-ui .cat-tab,
+body.simple-ui .filter-chip,
+body.simple-ui .tab-button,
+body.simple-ui .icon-button,
+body.simple-ui .site-search-shortcut,
+body.simple-ui .bottom-nav-item,
+body.simple-ui .nav-drawer-close,
+body.simple-ui .settings-tab,
+body.simple-ui .wallet-tab,
+body.simple-ui .friends-tab,
+body.simple-ui .notification-tab,
+body.simple-ui .messages-tab,
+body.simple-ui .feed-layout-switch>button{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+  background-image:none!important;
+}
+body.simple-ui .btn:not(.btn-primary):not(.btn-danger):not(.btn-success):not(.btn-warning),
+body.simple-ui .button:not(.btn-primary):not(.btn-danger):not(.btn-success):not(.btn-warning),
+body.simple-ui .post-action,
+body.simple-ui .cat-tab,
+body.simple-ui .filter-chip,
+body.simple-ui .tab-button,
+body.simple-ui .icon-button,
+body.simple-ui .site-search-shortcut,
+body.simple-ui .bottom-nav-item,
+body.simple-ui .nav-drawer-close{
+  background-color:var(--canvas)!important;
+  border:1px solid var(--line)!important;
+  color:var(--ink)!important;
+}
+body.simple-ui .btn-primary,
+body.simple-ui .btn-danger,
+body.simple-ui .btn-success,
+body.simple-ui .btn-warning{
+  box-shadow:none!important;
+  background-image:none!important;
+}
+body.simple-ui button::before,
+body.simple-ui button::after,
+body.simple-ui .btn::before,
+body.simple-ui .btn::after,
+body.simple-ui .button::before,
+body.simple-ui .button::after{
+  box-shadow:none!important;
+  background-image:none!important;
+}
+body.simple-ui button,
+body.simple-ui a,
+body.simple-ui [role="button"],
+body.simple-ui summary,
+body.simple-ui select,
+body.simple-ui input[type="checkbox"],
+body.simple-ui input[type="radio"]{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+body.simple-ui .settings-tabs,
+body.simple-ui .wallet-tabs,
+body.simple-ui .friends-tabs,
+body.simple-ui .notification-tabs,
+body.simple-ui .messages-tabs{
+  background:var(--canvas)!important;
+  box-shadow:none!important;
+}
+@media(max-width:700px){
+  .settings-style-row{align-items:flex-start}
+  .settings-style-options{width:100%;margin-left:0}
+  .settings-style-options button{flex:1}
+}
