@@ -9,73 +9,45 @@
     <link rel="alternate icon" type="image/png" href="/logo.png" />
     <title>鹏山校园墙 · 石狮市鹏山实验学校</title>
     <script>
-      // APK/WebView 启动前检查线上 HTML 版本，避免旧入口引用已失效的 JS chunk。
+      // 在 Vite 正式入口启动前检查版本；更新时先清理旧运行缓存，再跳转到新 HTML。
       window.__APP_VERSION__ = %%APP_VERSION%%;
-      (async () => {
+      window.__APP_UPDATE_CHECK__ = (async function () {
+        var current = String(window.__APP_VERSION__ || '');
         try {
-          const response = await fetch("/?__version_check=" + Date.now(), { cache: "no-store" });
-          if (!response.ok) return;
-          const html = await response.text();
-          const match = html.match(/APP_VERSION__.*?"([^"]+)"/);
-          const remote = match && match[1];
-          if (!remote || remote === window.__APP_VERSION__) return;
-          const url = new URL(window.location.href);
-          if (url.searchParams.get("__app_refresh") === remote) return;
-          url.searchParams.set("__app_refresh", remote);
+          var response = await Promise.race([
+            fetch('/?__version_check=' + Date.now(), { cache: 'no-store' }),
+            new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 4000); })
+          ]);
+          if (!response || !response.ok) return true;
+          var source = await response.text();
+          var match = source.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
+          var remote = match ? match[1] : '';
+          if (!remote || !current || remote === current) return true;
+          var url = new URL(window.location.href);
+          if (url.searchParams.get('__app_refresh') === remote) return true;
+          try {
+            if ('serviceWorker' in navigator) {
+              var registrations = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(registrations.map(function (item) { return item.unregister(); }));
+            }
+          } catch (_) {}
+          try {
+            if ('caches' in window) {
+              var keys = await caches.keys();
+              await Promise.all(keys.map(function (key) { return caches.delete(key); }));
+            }
+          } catch (_) {}
+          url.searchParams.set('__app_refresh', remote);
           window.location.replace(url.toString());
-        } catch (_) { /* 离线时继续尝试打开页面 */ }
+          return false;
+        } catch (_) { return true; }
       })();
     </script>
 
   </head>
   <body>
     <div id="root"><div id="app-startup-fallback" style="min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;color:#25364a;text-align:center"><div><div style="font-size:32px;margin-bottom:12px">鹏山校园墙</div><div>正在启动，请稍候…</div></div></div></div>
-    <script>
-      // 每次构建都有独立版本号。发现线上版本变化时，先清理旧网页缓存，再加载 React 入口。
-      window.__APP_VERSION__ = %%APP_VERSION%%;
-      (async function () {
-        var current = String(window.__APP_VERSION__ || '');
-        var remote = '';
-        try {
-          var response = await Promise.race([
-            fetch('/?__version_check=' + Date.now(), { cache: 'no-store' }),
-            new Promise(function (_, reject) { setTimeout(function () { reject(new Error('version check timeout')); }, 3500); })
-          ]);
-          if (response && response.ok) {
-            var text = await response.text();
-            var match = text.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
-            remote = match ? match[1] : '';
-          }
-        } catch (_) { /* 网络不可用时继续尝试加载当前版本 */ }
-
-        if (remote && current && remote !== current) {
-          var url = new URL(window.location.href);
-          if (url.searchParams.get('__app_refresh') !== remote) {
-            try {
-              if ('serviceWorker' in navigator) {
-                var registrations = await navigator.serviceWorker.getRegistrations();
-                await Promise.all(registrations.map(function (registration) { return registration.unregister(); }));
-              }
-            } catch (_) {}
-            try {
-              if ('caches' in window) {
-                var keys = await caches.keys();
-                await Promise.all(keys.map(function (key) { return caches.delete(key); }));
-              }
-            } catch (_) {}
-            url.searchParams.set('__app_refresh', remote);
-            window.location.replace(url.toString());
-            return;
-          }
-        }
-
-        // 确认版本后才执行入口模块，避免旧 HTML 先加载已被替换的懒加载 chunk。
-        var entry = document.createElement('script');
-        entry.type = 'module';
-        entry.src = '/src/main.jsx';
-        document.body.appendChild(entry);
-      })();
-    </script>
+    
     <script>
       (function () {
         var timer = setTimeout(function () {
@@ -86,5 +58,6 @@
         window.addEventListener('error', function () { var root=document.getElementById('root'); if(root && !root.querySelector('#app-startup-fallback')) clearTimeout(timer); });
       })();
     </script>
+      <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
