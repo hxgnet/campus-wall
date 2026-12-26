@@ -31,11 +31,18 @@ function applyAccent(color) {
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark');
   const [motion, setMotion] = useState(() => localStorage.getItem('motion') !== 'off');
+  const [visualStyle, setVisualStyleState] = useState(() => localStorage.getItem('ui-style') === 'simple' ? 'simple' : 'glass');
   const [accent, setAccentState] = useState(() => localStorage.getItem('theme-accent') || null);
   const [uiScale, setUiScaleState] = useState(() => {
     const saved = Number(localStorage.getItem('ui-scale') || 1);
     return Number.isFinite(saved) ? Math.min(1.2, Math.max(0.5, saved)) : 1;
   });
+
+  const setVisualStyle = (value) => {
+    const next = value === 'simple' ? 'simple' : 'glass';
+    setVisualStyleState(next);
+    localStorage.setItem('ui-style', next);
+  };
 
   const setUiScale = (value) => {
     const next = Math.min(1.2, Math.max(0.5, Number(value) || 1));
@@ -55,6 +62,11 @@ export function ThemeProvider({ children }) {
     document.body.classList.toggle('dark', dark);
     localStorage.setItem('theme', dark ? 'dark' : 'light');
   }, [dark]);
+
+  useEffect(() => {
+    document.body.classList.toggle('simple-ui', visualStyle === 'simple');
+    localStorage.setItem('ui-style', visualStyle);
+  }, [visualStyle]);
 
   useEffect(() => {
     document.body.classList.toggle('reduce-motion', !motion);
@@ -81,7 +93,7 @@ export function ThemeProvider({ children }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), accent, setAccent, uiScale, setUiScale }}>
+    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), visualStyle, setVisualStyle, accent, setAccent, uiScale, setUiScale }}>
       {children}
     </ThemeContext.Provider>
   );
