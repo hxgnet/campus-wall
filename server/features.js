@@ -1604,12 +1604,11 @@ module.exports.register = function register(ctx) {
         `SELECT stored_at FROM group_message_delivery_receipts WHERE message_id = ? AND user_uid = ?`
       ).get(id, req.user.uid);
       if (!receipt?.stored_at) continue;
-      const awaiting = await db.prepare(
-        `SELECT user_uid FROM group_message_delivery_receipts
-         WHERE message_id = ? AND stored_at IS NULL AND user_uid <> ?`
-      ).all(id, req.user.uid);
+      const otherMembers = await db.prepare(
+        `SELECT user_uid FROM chat_group_members WHERE group_id = ? AND user_uid <> ?`
+      ).all(req.params.id, req.user.uid);
       let targetOnline = false;
-      for (const target of awaiting) {
+      for (const target of otherMembers) {
         const online = await db.prepare(
           `SELECT user_uid FROM chat_presence WHERE user_uid = ?
            AND last_seen_at::timestamp >= (now() AT TIME ZONE 'Asia/Shanghai') - interval '2 minutes' LIMIT 1`
