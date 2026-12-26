@@ -8,7 +8,7 @@ import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { makeQueryKey, useCachedQuery, getCachedQueryData } from '../queryCache.js';
-import { loadChatMessages, saveChatMessages, mergeChatMessages } from '../chatHistory.js';
+import { loadChatMessages, saveChatMessages, mergeChatMessages, migrateLegacyChatCache } from '../chatHistory.js';
 
 export default function Messages() {
   const { uid } = useParams();
@@ -36,7 +36,7 @@ export default function Messages() {
   const conversationQuery = useCachedQuery(
     makeQueryKey('conversation', { uid }),
     () => api.getConversation(uid),
-    { enabled: !!user }
+    { enabled: !!user, persist: false }
   );
   const legacyCachedMessagesRef = useRef(getCachedQueryData(makeQueryKey('conversation', { uid })));
   const peer = peerQuery.data || null;
@@ -53,6 +53,7 @@ export default function Messages() {
   useEffect(() => { setBlocked(!!peer?.blocked_by_me); }, [peer]);
 
   const loadMessages = async () => {
+    await migrateLegacyChatCache(user?.uid).catch(() => {});
     const indexedLocal = await loadChatMessages(user?.uid, 'dm', uid);
     // 迁移旧版本 useCachedQuery(localStorage) 中仍存在的消息，防止升级后只读空的 IndexedDB。
     const legacyCached = Array.isArray(legacyCachedMessagesRef.current) ? legacyCachedMessagesRef.current : cachedMessagesRef.current;
