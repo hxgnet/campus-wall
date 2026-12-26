@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useTheme } from '../ThemeContext.jsx';
@@ -8,6 +8,7 @@ import { api } from '../api.js';
 import {
   clearLocalCache, getCachePreferences, setCachePreference, getLocalCacheInfo,
 } from '../queryCache.js';
+import { exportChatHistoryFile, importChatHistoryFile, getChatHistoryCount } from '../chatHistory.js';
 
 const CACHE_ITEMS = [
   { key: 'posts', icon: '📰', title: '帖子与内容', desc: '首页、各板块、帖子详情和相关内容' },
@@ -52,6 +53,9 @@ export default function Settings() {
   const [cacheInfo, setCacheInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
+  const [chatBackupBusy, setChatBackupBusy] = useState(false);
+  const [chatHistoryCount, setChatHistoryCount] = useState(0);
+  const chatBackupInputRef = useRef(null);
   const [savedAccounts, setSavedAccounts] = useState(() => getSavedAccounts());
   const [switchingUid, setSwitchingUid] = useState('');
   const [themeCoins, setThemeCoins] = useState(null);
@@ -65,6 +69,12 @@ export default function Settings() {
     setCacheInfo(await getLocalCacheInfo());
   };
   useEffect(() => { refreshCache(); }, []);
+  useEffect(() => {
+    let active = true;
+    if (!user?.uid) { setChatHistoryCount(0); return () => { active = false; }; }
+    getChatHistoryCount(user.uid).then((count) => { if (active) setChatHistoryCount(count); }).catch(() => {});
+    return () => { active = false; };
+  }, [user?.uid]);
   useEffect(() => {
     let active = true;
     if (!user) { setThemeCoins(null); setAccent(null); return () => { active = false; }; }
@@ -111,6 +121,28 @@ export default function Settings() {
     await refreshCache();
     setBusy(false);
   };
+  const exportChatBackup = async () => {
+    if (!user?.uid) { alert('请先登录后再导出聊天记录'); return; }
+    setChatBackupBusy(true);
+    try {
+      const count = await exportChatHistoryFile(user.uid);
+      alert(`已导出本设备保存的 ${count} 条聊天记录。请妥善保管备份文件。`);
+    } catch (e) { alert(e.message || '聊天记录导出失败'); }
+    finally { setChatBackupBusy(false); }
+  };
+  const importChatBackup = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !user?.uid) return;
+    setChatBackupBusy(true);
+    try {
+      const count = await importChatHistoryFile(user.uid, file);
+      setChatHistoryCount(await getChatHistoryCount(user.uid));
+      alert(`已导入 ${count} 条聊天记录。重新打开私聊或群聊后会与本地记录合并。`);
+    } catch (e) { alert(e.message || '聊天记录导入失败'); }
+    finally { setChatBackupBusy(false); }
+  };
+
   const changeAccount = async (uid) => {
     if (String(uid) === String(user?.uid)) return;
     setSwitchingUid(String(uid));
@@ -239,6 +271,21 @@ export default function Settings() {
             <div className="settings-cache-stat"><strong>{(cacheInfo?.queryItems || 0) + (cacheInfo?.mediaItems || 0)}</strong><small>缓存条目数量</small></div>
             <div className="settings-cache-stat"><strong>{formatBytes(cacheInfo?.queryBytes || 0)}</strong><small>帖子与资料数据</small></div>
             <div className="settings-cache-stat"><strong>{formatBytes(cacheInfo?.mediaBytes || 0)}</strong><small>图片媒体文件</small></div>
+          </div>
+          <div className="settings-section" style={{ margin: '14px 0', padding: 14 }}>
+            <div className="settings-section-title">聊天记录 · 本地备份与换机迁移</div>
+            <p className="settings-row-desc" style={{ margin: '8px 0 12px' }}>
+              本设备已保存约 {chatHistoryCount} 条消息。导出文件只包含当前设备已保存的私聊与群聊记录；在新设备登录同一 UID 后导入即可合并。备份文件未加密，请勿发送给他人或上传到公开网盘。
+            </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-primary" disabled={chatBackupBusy || !user} onClick={exportChatBackup}>
+                {chatBackupBusy ? '正在处理…' : '导出聊天记录'}
+              </button>
+              <button type="button" className="btn btn-secondary" disabled={chatBackupBusy || !user} onClick={() => chatBackupInputRef.current?.click()}>
+                导入备份 / 换机恢复
+              </button>
+              <input ref={chatBackupInputRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={importChatBackup} />
+            </div>
           </div>
           {CACHE_ITEMS.map((item) => (
             <div className="settings-row" key={item.key}>
