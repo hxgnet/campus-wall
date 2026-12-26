@@ -9,7 +9,7 @@ import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appConfirm } from '../components/AppDialog.jsx';
 import { makeQueryKey, useCachedQuery, getCachedQueryData } from '../queryCache.js';
-import { loadChatMessages, saveChatMessages, mergeChatMessages } from '../chatHistory.js';
+import { loadChatMessages, saveChatMessages, mergeChatMessages, migrateLegacyChatCache } from '../chatHistory.js';
 
 export default function GroupChat() {
   const { id } = useParams();
@@ -50,7 +50,7 @@ export default function GroupChat() {
   const messagesQuery = useCachedQuery(
     makeQueryKey('group-messages', { id }),
     () => api.getGroupMessages(id),
-    { enabled: !!user }
+    { enabled: !!user, persist: false }
   );
   const legacyCachedMessagesRef = useRef(getCachedQueryData(makeQueryKey('group-messages', { id })));
   const group = groupQuery.data?.group || null;
@@ -64,6 +64,7 @@ export default function GroupChat() {
   const joinStatus = groupQuery.data?.joinStatus || null;
 
   const loadMessages = async () => {
+    await migrateLegacyChatCache(user?.uid).catch(() => {});
     const indexedLocal = await loadChatMessages(user?.uid, 'group', id);
     // 迁移旧版本 useCachedQuery(localStorage) 中仍存在的群消息，避免升级后出现空历史。
     const legacyCached = Array.isArray(legacyCachedMessagesRef.current) ? legacyCachedMessagesRef.current : cachedMessagesRef.current;
