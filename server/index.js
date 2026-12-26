@@ -1965,7 +1965,6 @@ app.post('/api/messages/:uid/stored', auth, async (req, res) => {
 });
 
 // 本地仍有副本的会话参与者可以随时把消息补回服务器，不要求对端同时在线。
-// 30 天兜底：未能完成全员保存确认的旧消息也只清正文，保留必要元数据。
 app.post('/api/messages/:uid/restore', auth, async (req, res) => {
   const peerUid = String(req.params.uid || '');
   const peer = await db.prepare(`SELECT uid FROM users WHERE uid = ?`).get(peerUid);
