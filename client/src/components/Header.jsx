@@ -54,7 +54,7 @@ export default function Header() {
     <>
       <header className="topbar">
         <div className="topbar-left">
-          <button type="button" className="topbar-brand-button" aria-label="打开左侧导航栏" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+          <button type="button" className="topbar-brand-button" aria-label="打开左侧导航栏" aria-expanded={drawerOpen} onClick={() => setDrawerOpen((open) => !open)}>
             <span className="site-brand-mark"><BrandMark /></span>
           </button>
           <div className="topbar-heading">
@@ -67,7 +67,7 @@ export default function Header() {
       {drawerOpen && createPortal(
         <div className="nav-drawer-layer" role="presentation" onKeyDown={(event) => { if (event.key === 'Escape') setDrawerOpen(false); }}>
           <button type="button" className="nav-drawer-scrim" aria-label="关闭导航栏" onClick={() => setDrawerOpen(false)} />
-          <aside className="nav-drawer" role="dialog" aria-modal="true" aria-label="主导航">
+          <aside className="nav-drawer" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="主导航">
             <div className="nav-drawer-head">
               <span className="site-brand-mark"><BrandMark /></span>
               <div className="site-brand-copy"><strong>鹏墙</strong><small>石狮市鹏山实验学校</small></div>
