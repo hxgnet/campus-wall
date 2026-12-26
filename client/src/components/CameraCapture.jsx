@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { lockBodyScroll } from '../utils/scrollLock.js';
 import { createPortal } from 'react-dom';
 
 const FILTERS = [
@@ -26,7 +27,7 @@ export default function CameraCapture({ onClose, onCapture }) {
   const activeFilter=FILTERS.find(x=>x.id===filter)?.css||'none';
   const videoFilter=useMemo(()=>[activeFilter, 'brightness('+brightness+'%)','contrast('+contrast+'%)','saturate('+saturation+'%)','sepia('+warmth+'%)'].join(' '),[activeFilter,brightness,contrast,saturation,warmth]);
 
-  useEffect(()=>{document.body.classList.add('camera-open');const old=document.body.style.overflow;document.body.style.overflow='hidden';window.__appBusy=(window.__appBusy||0)+1;return()=>{document.body.classList.remove('camera-open');document.body.style.overflow=old;window.__appBusy=Math.max(0,(window.__appBusy||1)-1);};},[]);
+  useEffect(()=>{const unlockScroll=lockBodyScroll();document.body.classList.add('camera-open');window.__appBusy=(window.__appBusy||0)+1;return()=>{document.body.classList.remove('camera-open');unlockScroll();window.__appBusy=Math.max(0,(window.__appBusy||1)-1);};},[]);
   const stopStream=()=>{if(streamRef.current)streamRef.current.getTracks().forEach(t=>t.stop());streamRef.current=null;};
   useEffect(()=>{
     let cancelled=false;
