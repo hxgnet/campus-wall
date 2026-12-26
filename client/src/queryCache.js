@@ -71,6 +71,11 @@ const inflight = new Map();
 let generation = 0;
 let writesSincePrune = 0;
 
+export function getCachedQueryData(key) {
+  const entry = readEntry(currentScope(), key);
+  return entry ? entry.data : null;
+}
+
 export function makeQueryKey(resource, params = {}) {
   const query = new URLSearchParams(
     Object.entries(params)
