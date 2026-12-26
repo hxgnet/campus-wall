@@ -1496,7 +1496,6 @@ module.exports.register = function register(ctx) {
     await db.prepare(
       `UPDATE chat_group_members SET last_read_at = ${NOW_TEXT} WHERE group_id = ? AND user_uid = ?`
     ).run(req.params.id, req.user.uid);
-    await db.prepare(`UPDATE group_messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND body_hash IS NOT NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
     const list = await db.prepare(
       `SELECT gm.id, gm.group_id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id, gm.body_pruned_at,
               gm.recalled, gm.quote_id, gm.created_at,
@@ -1554,13 +1553,12 @@ module.exports.register = function register(ctx) {
     res.json({ id: r.lastInsertRowid });
   });
 
-  // 仅在客户端把逐条消息写入 IndexedDB 后，才确认该成员已保存。
+  // 仅在客户端把逐条消息写入 IndexedDB 后，才确认该成员已保存；当前不自动清除服务器正文。
   router.post('/groups/:id/messages/stored', auth, async (req, res) => {
     const member = await assertMember(req.params.id, req.user.uid);
     if (!member) return res.status(403).json({ error: '你不在该群聊中' });
     const ids = [...new Set((Array.isArray(req.body.ids) ? req.body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 300);
     let acknowledged = 0;
-    let pruned = 0;
     for (const id of ids) {
       const msg = await db.prepare(
         `SELECT id FROM group_messages WHERE id = ? AND group_id = ?`
@@ -1572,22 +1570,11 @@ module.exports.register = function register(ctx) {
          DO UPDATE SET stored_at = COALESCE(group_message_delivery_receipts.stored_at, EXCLUDED.stored_at)`
       ).run(id, req.params.id, req.user.uid);
       acknowledged += 1;
-      const result = await db.prepare(
-        `UPDATE group_messages SET content = '', media = NULL, share_type = NULL, share_id = NULL,
-           original_content = NULL, original_media = NULL, original_share_type = NULL,
-           original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT})
-         WHERE id = ? AND group_id = ?
-           AND NOT EXISTS (SELECT 1 FROM group_message_delivery_receipts r WHERE r.message_id = group_messages.id AND r.stored_at IS NULL)
-           AND (SELECT COUNT(*) FROM group_message_delivery_receipts r WHERE r.message_id = group_messages.id) > 0
-           AND body_hash IS NOT NULL
-           AND body_pruned_at IS NULL`
-      ).run(id, req.params.id);
-      pruned += result.changes || 0;
     }
-    res.json({ ok: true, acknowledged, pruned });
+    res.json({ ok: true, acknowledged, pruned: 0 });
   });
 
-  // 对端成员在线时，允许已确认保存的成员把本地副本临时送回服务器中转。
+  // 群成员本地仍有副本时，可以随时提交恢复，不要求其他成员同时在线。
   router.post('/groups/:id/messages/restore', auth, async (req, res) => {
     const member = await assertMember(req.params.id, req.user.uid);
     if (!member) return res.status(403).json({ error: '你不在该群聊中' });
@@ -1605,18 +1592,6 @@ module.exports.register = function register(ctx) {
         `SELECT stored_at FROM group_message_delivery_receipts WHERE message_id = ? AND user_uid = ?`
       ).get(id, req.user.uid);
       if (!receipt?.stored_at) continue;
-      const otherMembers = await db.prepare(
-        `SELECT user_uid FROM chat_group_members WHERE group_id = ? AND user_uid <> ?`
-      ).all(req.params.id, req.user.uid);
-      let targetOnline = false;
-      for (const target of otherMembers) {
-        const online = await db.prepare(
-          `SELECT user_uid FROM chat_presence WHERE user_uid = ?
-           AND last_seen_at::timestamp >= (now() AT TIME ZONE 'Asia/Shanghai') - interval '2 minutes' LIMIT 1`
-        ).get(target.user_uid);
-        if (online) { targetOnline = true; break; }
-      }
-      if (!targetOnline) continue;
       const content = String(row.content || '').slice(0, 2000);
       const media = parseMedia(row.media);
       const shareType = row.share_type ? String(row.share_type).slice(0, 40) : null;
