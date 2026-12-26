@@ -8,6 +8,7 @@ import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
+import { loadChatMessages, saveChatMessages, mergeChatMessages } from '../chatHistory.js';
 
 export default function Messages() {
   const { uid } = useParams();
@@ -49,23 +50,37 @@ export default function Messages() {
   useEffect(() => { setBlocked(!!peer?.blocked_by_me); }, [peer]);
 
   const loadMessages = async () => {
-    const list = await api.getConversation(uid);
-    conversationQuery.updateData(list);
-    return list;
+    const local = await loadChatMessages(user?.uid, 'dm', uid);
+    let remote = await api.getConversation(uid);
+    const localById = new Map(local.map((m) => [String(m.id), m]));
+    const recoverable = remote.filter((m) => {
+      const cached = localById.get(String(m.id));
+      return m.body_pruned_at && !m.recalled && cached &&
+        ((cached.content || '') || (Array.isArray(cached.media) && cached.media.length) || cached.share_type);
+    });
+    if (recoverable.length) {
+      const restored = await api.restoreMessages(uid, recoverable.map((m) => {
+        const cached = localById.get(String(m.id));
+        return { id: m.id, content: cached.content || '', media: cached.media || [],
+          share_type: cached.share_type || null, share_id: cached.share_id || null };
+      })).catch(() => ({ restored: 0 }));
+      if (restored?.restored > 0) remote = await api.getConversation(uid);
+    }
+    const merged = mergeChatMessages(remote, local);
+    const saved = await saveChatMessages(user?.uid, 'dm', uid, merged);
+    if (saved) {
+      const ids = remote.filter((m) => !m.body_pruned_at).map((m) => m.id);
+      if (ids.length) api.ackMessageStorage(uid, ids).catch(() => {});
+    }
+    conversationQuery.updateData(merged);
+    return merged;
   };
 
   useEffect(() => {
     if (!user) return undefined;
+    loadMessages().catch(() => {});
     const timer = setInterval(async () => {
-      try {
-        const list = await api.getConversation(uid);
-        const prev = conversationQuery.data || [];
-        const last = list[list.length - 1];
-        const prevLast = prev[prev.length - 1];
-        if (list.length !== prev.length || !last || !prevLast || last.id !== prevLast.id) {
-          conversationQuery.updateData(list);
-        }
-      } catch { /* 弱网下保留本地缓存 */ }
+      try { await loadMessages(); } catch { /* 弱网下保留 IndexedDB 历史 */ }
     }, 8000);
     return () => clearInterval(timer);
   }, [uid, user, conversationQuery.data, conversationQuery.updateData]);
