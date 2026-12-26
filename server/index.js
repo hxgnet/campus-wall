@@ -28,6 +28,13 @@ const SUPER_ADMIN_EMAILS = new Set([
 ]);
 const NOW_TEXT = `to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD HH24:MI:SS')`;
 
+function hashChatBody(content, media, shareType, shareId) {
+  return crypto.createHash('sha256').update(JSON.stringify([
+    String(content || ''), Array.isArray(media) ? media : [], shareType || null, shareId || null,
+  ])).digest('hex');
+}
+
+
 // ---------- 明文密码可逆加密（AES-256-GCM）----------
 // bcrypt 哈希不可逆，因此注册时额外保存一份加密后的明文，仅超级管理员可解密查看。
 // 密钥优先取 PASSWORD_ENC_KEY，未配置时由 JWT_SECRET 派生。
@@ -1918,8 +1925,9 @@ app.get('/api/messages/:uid', auth, async (req, res) => {
   const peer = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(peerUid);
   if (!peer) return res.status(404).json({ error: '用户不存在' });
   await db.prepare(`UPDATE messages SET read = TRUE WHERE from_uid = ? AND to_uid = ? AND read = FALSE`).run(peerUid, req.user.uid);
+  await db.prepare(`UPDATE messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
   const list = await db.prepare(
-    `SELECT m.id, m.from_uid, m.to_uid, m.content, m.media, m.share_type, m.share_id, m.read,
+    `SELECT m.id, m.from_uid, m.to_uid, m.content, m.media, m.share_type, m.share_id, m.body_pruned_at, m.read,
             m.recalled, m.quote_id, m.created_at,
             q.content AS quote_content, q.from_uid AS quote_from_uid, q.recalled AS quote_recalled,
             (SELECT nickname FROM users qu WHERE qu.uid = q.from_uid) AS quote_from_nickname
@@ -1936,6 +1944,74 @@ app.post('/api/messages/read/:uid', auth, async (req, res) => {
   await db.prepare(`UPDATE messages SET read = TRUE WHERE from_uid = ? AND to_uid = ? AND read = FALSE`)
     .run(req.params.uid, req.user.uid);
   res.json({ ok: true });
+});
+
+// 客户端先写入独立 IndexedDB，再提交逐条保存回执；只有双方均确认才清除服务端正文。
+app.post('/api/messages/:uid/stored', auth, async (req, res) => {
+  const ids = [...new Set((Array.isArray(req.body.ids) ? req.body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 300);
+  let acknowledged = 0;
+  let pruned = 0;
+  for (const id of ids) {
+    const msg = await db.prepare(
+      `SELECT id FROM messages WHERE id = ? AND (from_uid = ? OR to_uid = ?)`
+    ).get(id, req.user.uid, req.user.uid);
+    if (!msg) continue;
+    await db.prepare(
+      `INSERT INTO message_delivery_receipts (message_id, user_uid, stored_at)
+       VALUES (?, ?, ${NOW_TEXT}) ON CONFLICT (message_id, user_uid)
+       DO UPDATE SET stored_at = COALESCE(message_delivery_receipts.stored_at, EXCLUDED.stored_at)`
+    ).run(id, req.user.uid);
+    acknowledged += 1;
+    const result = await db.prepare(
+      `UPDATE messages SET content = '', media = NULL, share_type = NULL, share_id = NULL,
+         original_content = NULL, original_media = NULL, original_share_type = NULL,
+         original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT})
+       WHERE id = ?
+         AND (SELECT COUNT(*) FROM message_delivery_receipts r WHERE r.message_id = messages.id) >= 2
+         AND NOT EXISTS (SELECT 1 FROM message_delivery_receipts r WHERE r.message_id = messages.id AND r.stored_at IS NULL)
+         AND body_pruned_at IS NULL`
+    ).run(id);
+    pruned += result.changes || 0;
+  }
+  res.json({ ok: true, acknowledged, pruned });
+});
+
+// 30 天兜底：未能完成全员保存确认的旧消息也只清正文，保留必要元数据。
+app.post('/api/messages/:uid/restore', auth, async (req, res) => {
+  const peerUid = String(req.params.uid || '');
+  const peer = await db.prepare(`SELECT uid FROM users WHERE uid = ?`).get(peerUid);
+  if (!peer || peerUid === req.user.uid) return res.status(404).json({ error: '会话不存在' });
+  const online = await db.prepare(
+    `SELECT user_uid FROM chat_presence WHERE user_uid = ?
+     AND last_seen_at::timestamp >= (now() AT TIME ZONE 'Asia/Shanghai') - interval '2 minutes' LIMIT 1`
+  ).get(peerUid);
+  if (!online) return res.json({ ok: true, restored: 0, peerOnline: false });
+  const rows = Array.isArray(req.body.messages) ? req.body.messages.slice(0, 50) : [];
+  let restored = 0;
+  for (const row of rows) {
+    const id = Number(row?.id);
+    if (!Number.isInteger(id) || id <= 0) continue;
+    const msg = await db.prepare(
+      `SELECT id, from_uid, to_uid, body_hash, body_pruned_at
+       FROM messages WHERE id = ? AND ((from_uid = ? AND to_uid = ?) OR (from_uid = ? AND to_uid = ?))`
+    ).get(id, req.user.uid, peerUid, peerUid, req.user.uid);
+    if (!msg || !msg.body_pruned_at || !msg.body_hash || msg.recalled) continue;
+    const receipt = await db.prepare(
+      `SELECT stored_at FROM message_delivery_receipts WHERE message_id = ? AND user_uid = ?`
+    ).get(id, req.user.uid);
+    if (!receipt?.stored_at) continue;
+    const content = String(row.content || '').slice(0, 3000);
+    const media = parseMedia(row.media);
+    const shareType = row.share_type ? String(row.share_type).slice(0, 40) : null;
+    const shareId = row.share_id ? String(row.share_id).slice(0, 120) : null;
+    if (hashChatBody(content, media, shareType, shareId) !== msg.body_hash) continue;
+    const result = await db.prepare(
+      `UPDATE messages SET content = ?, media = ?, share_type = ?, share_id = ?, body_pruned_at = NULL
+       WHERE id = ? AND body_pruned_at IS NOT NULL AND body_hash = ?`
+    ).run(content, JSON.stringify(media), shareType, shareId, id, msg.body_hash);
+    restored += result.changes || 0;
+  }
+  res.json({ ok: true, restored, peerOnline: true });
 });
 
 app.post('/api/messages', auth, async (req, res) => {
@@ -1972,9 +2048,13 @@ app.post('/api/messages', auth, async (req, res) => {
      LIMIT 1`
   ).get(req.user.uid, to, text, JSON.stringify(media));
   if (duplicate) return res.status(429).json({ error: '请勿重复发送相同内容' });
+  const shareTypeValue = share ? share.type : null;
+  const shareIdValue = share ? share.id : null;
+  const bodyHash = hashChatBody(text, media, shareTypeValue, shareIdValue);
   const result = await db.prepare(
-    `INSERT INTO messages (from_uid, to_uid, content, media, share_type, share_id, quote_id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
-  ).run(req.user.uid, to, text, JSON.stringify(media), share ? share.type : null, share ? share.id : null, quote ? quote.id : null);
+    `INSERT INTO messages (from_uid, to_uid, content, media, share_type, share_id, quote_id, body_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+  ).run(req.user.uid, to, text, JSON.stringify(media), shareTypeValue, shareIdValue, quote ? quote.id : null, bodyHash);
+  await db.prepare(`INSERT INTO message_delivery_receipts (message_id, user_uid) VALUES (?, ?), (?, ?) ON CONFLICT DO NOTHING`).run(result.lastInsertRowid, req.user.uid, result.lastInsertRowid, to);
   const stickerOnly = media.length > 0 && media.every((m) => m.type === 'sticker');
   const notifyText = text || (share ? (share.type === 'post' ? '分享了一个帖子' : '分享了主页') : stickerOnly ? '[表情包]' : '[图片/视频/语音]');
   await notify(peer.id, 'message', req.user.uid, share && share.type === 'post' ? Number(share.id) : null, notifyText.slice(0, 60));
@@ -2735,6 +2815,28 @@ app.get('/api/admin/messages/:uid', superAuth, async (req, res) => {
   const messages = await adminConversationMessages(user.uid, peer.uid);
   await logAdminAction(req, 'view_private_messages', 'user', user.uid, '查看私信内容', `peer=${peer.uid}; messages=${messages.length}`);
   res.json(messages);
+});
+
+// 轻量在线心跳：仅保存账号、设备随机标识和最近活动时间，不记录聊天正文。
+app.post('/api/presence/heartbeat', auth, async (req, res) => {
+  const deviceId = String(req.body.deviceId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (!deviceId) return res.status(400).json({ error: '设备标识无效' });
+  await db.prepare(
+    `INSERT INTO chat_presence (user_uid, device_id, last_seen_at) VALUES (?, ?, ${NOW_TEXT})
+     ON CONFLICT (user_uid, device_id) DO UPDATE SET last_seen_at = EXCLUDED.last_seen_at`
+  ).run(req.user.uid, deviceId);
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/online-users', superAuth, async (req, res) => {
+  const rows = await db.prepare(
+    `SELECT u.uid, u.nickname, u.username, MAX(p.last_seen_at) AS last_seen_at
+     FROM chat_presence p JOIN users u ON u.uid = p.user_uid
+     WHERE p.last_seen_at::timestamp >= (now() AT TIME ZONE 'Asia/Shanghai') - interval '2 minutes'
+     GROUP BY u.uid, u.nickname, u.username
+     ORDER BY MAX(p.last_seen_at) DESC`
+  ).all();
+  res.json(rows);
 });
 
 // ---------- Health check ----------
