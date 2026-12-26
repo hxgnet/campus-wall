@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
-import { AuthProvider } from './AuthContext.jsx';
+import { AuthProvider, useAuth } from './AuthContext.jsx';
+import { api } from './api.js';
 import { ThemeProvider } from './ThemeContext.jsx';
 import Header from './components/Header.jsx';
 import BottomNav from './components/BottomNav.jsx';
@@ -70,6 +71,35 @@ async function clearAppRuntimeCaches() {
   } catch { /* cache storage may be unavailable in some WebViews */ }
 }
 
+function PresencePulse() {
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!user?.uid) return undefined;
+    const key = 'campus-wall:presence-device:' + String(user.uid);
+    let deviceId = '';
+    try {
+      deviceId = localStorage.getItem(key) || '';
+      if (!deviceId) {
+        deviceId = globalThis.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2));
+        localStorage.setItem(key, deviceId);
+      }
+    } catch {
+      deviceId = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    }
+    const heartbeat = () => {
+      if (document.visibilityState === 'visible') api.heartbeatPresence(deviceId).catch(() => {});
+    };
+    heartbeat();
+    const timer = setInterval(heartbeat, 45000);
+    document.addEventListener('visibilitychange', heartbeat);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', heartbeat);
+    };
+  }, [user?.uid]);
+  return null;
+}
+
 export default function App() {
   // 版本检测：WebIntoApp 打包的 APP 打开后若线上已更新，自动刷新。
   // 策略：比对构建期注入的 __APP_VERSION__（与 index.html 启动检测共用同一信号），
@@ -123,6 +153,7 @@ export default function App() {
     <AppErrorBoundary>
     <ThemeProvider>
       <AuthProvider>
+        <PresencePulse />
         <div className="app-frame">
         <Header />
         <main className="app-main">
