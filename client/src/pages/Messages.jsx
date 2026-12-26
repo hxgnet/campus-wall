@@ -7,7 +7,7 @@ import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
-import { makeQueryKey, useCachedQuery } from '../queryCache.js';
+import { makeQueryKey, useCachedQuery, getCachedQueryData } from '../queryCache.js';
 import { loadChatMessages, saveChatMessages, mergeChatMessages } from '../chatHistory.js';
 
 export default function Messages() {
@@ -38,6 +38,7 @@ export default function Messages() {
     () => api.getConversation(uid),
     { enabled: !!user }
   );
+  const legacyCachedMessagesRef = useRef(getCachedQueryData(makeQueryKey('conversation', { uid })));
   const peer = peerQuery.data || null;
   const messages = conversationQuery.data || [];
   const cachedMessagesRef = useRef(Array.isArray(conversationQuery.data) ? conversationQuery.data : []);
@@ -54,7 +55,8 @@ export default function Messages() {
   const loadMessages = async () => {
     const indexedLocal = await loadChatMessages(user?.uid, 'dm', uid);
     // 迁移旧版本 useCachedQuery(localStorage) 中仍存在的消息，防止升级后只读空的 IndexedDB。
-    const local = mergeChatMessages(indexedLocal, cachedMessagesRef.current);
+    const legacyCached = Array.isArray(legacyCachedMessagesRef.current) ? legacyCachedMessagesRef.current : cachedMessagesRef.current;
+    const local = mergeChatMessages(indexedLocal, legacyCached);
     if (local.length) await saveChatMessages(user?.uid, 'dm', uid, local);
     let remote = await api.getConversation(uid);
     const localById = new Map(local.map((m) => [String(m.id), m]));
