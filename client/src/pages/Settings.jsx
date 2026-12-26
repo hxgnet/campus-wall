@@ -272,17 +272,17 @@ export default function Settings() {
             <div className="settings-cache-stat"><strong>{formatBytes(cacheInfo?.queryBytes || 0)}</strong><small>帖子与资料数据</small></div>
             <div className="settings-cache-stat"><strong>{formatBytes(cacheInfo?.mediaBytes || 0)}</strong><small>图片媒体文件</small></div>
           </div>
-          <div className="settings-section" style={{ margin: '14px 0', padding: 14 }}>
-            <div className="settings-section-title">聊天记录 · 本地备份与换机迁移</div>
-            <p className="settings-row-desc" style={{ margin: '8px 0 12px' }}>
-              本设备已保存约 {chatHistoryCount} 条消息。导出文件只包含当前设备已保存的私聊与群聊记录；在新设备登录同一 UID 后导入即可合并。备份文件未加密，请勿发送给他人或上传到公开网盘。
+          <div className="chat-backup-block">
+            <div className="settings-section-title">聊天记录备份</div>
+            <p className="settings-row-desc" style={{ margin: '4px 0 10px' }}>
+              已保存 {chatHistoryCount} 条消息。换机时先导出，在新设备登录同一账号后导入。备份文件未加密，请妥善保管。
             </p>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <div className="chat-backup-actions">
               <button type="button" className="btn btn-primary" disabled={chatBackupBusy || !user} onClick={exportChatBackup}>
-                {chatBackupBusy ? '正在处理…' : '导出聊天记录'}
+                {chatBackupBusy ? '正在处理…' : '导出'}
               </button>
               <button type="button" className="btn btn-secondary" disabled={chatBackupBusy || !user} onClick={() => chatBackupInputRef.current?.click()}>
-                导入备份 / 换机恢复
+                导入 / 换机恢复
               </button>
               <input ref={chatBackupInputRef} type="file" accept="application/json,.json" style={{ display: 'none' }} onChange={importChatBackup} />
             </div>
