@@ -102,7 +102,7 @@ export default function GroupChat() {
       catch (pollErr) { setPollError(pollErr?.message || '群聊消息刷新失败，请检查网络后重试'); }
     }, 8000);
     return () => clearInterval(timer);
-  }, [id, user, messages.length, messagesQuery.data, messagesQuery.updateData]);
+  }, [id, user?.uid]);
 
   useEffect(() => { const box = chatBoxRef.current; if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'auto' }); }, [messages]);
 
