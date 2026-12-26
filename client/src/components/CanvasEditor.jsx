@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '../api.js';
+import { lockBodyScroll } from '../utils/scrollLock.js';
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
 const COLOR_GROUPS=[
  {id:'basic',label:'基础',colors:['#111827','#FFFFFF','#64748B','#94A3B8','#EF4444','#FACC15']},
@@ -12,7 +13,7 @@ const MAX_ZOOM=25;
 export default function CanvasEditor({mode='avatar',onClose,onSaved}){
  const isAvatar=mode==='avatar', canvasRef=useRef(null), drawing=useRef(false), panning=useRef(false), panStart=useRef(null), pointers=useRef(new Map()), pinch=useRef(null), history=useRef([]), redoStack=useRef([]), shapeStart=useRef(null), shapeBase=useRef(null);
  const [pan,setPan]=useState({x:0,y:0}),[zoom,setZoom]=useState(1),[brush,setBrush]=useState('pen'),[color,setColor]=useState('#2563EB'),[width,setWidth]=useState(16),[opacity,setOpacity]=useState(100),[tool,setTool]=useState('pen'),[name,setName]=useState(''),[busy,setBusy]=useState(false),[version,setVersion]=useState(0),[frames,setFrames]=useState([]),[frameIndex,setFrameIndex]=useState(0),[fps,setFps]=useState(8),[playing,setPlaying]=useState(false),[paletteOpen,setPaletteOpen]=useState(false),[paletteGroup,setPaletteGroup]=useState('basic');
- useEffect(()=>{const old=document.body.style.overflow;document.body.style.overflow='hidden';document.body.classList.add('camera-open');window.__appBusy=(window.__appBusy||0)+1;const c=canvasRef.current;if(c){const blank=c.toDataURL('image/png');history.current=[blank];setFrames([blank]);}return()=>{document.body.style.overflow=old;document.body.classList.remove('camera-open');window.__appBusy=Math.max(0,(window.__appBusy||1)-1);};},[]);
+ useEffect(()=>{const unlockScroll=lockBodyScroll();document.body.classList.add('camera-open');window.__appBusy=(window.__appBusy||0)+1;const c=canvasRef.current;if(c){const blank=c.toDataURL('image/png');history.current=[blank];setFrames([blank]);}return()=>{unlockScroll();document.body.classList.remove('camera-open');window.__appBusy=Math.max(0,(window.__appBusy||1)-1);};},[]);
  const point=e=>{const c=canvasRef.current,r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/Math.max(1,r.width),y:(e.clientY-r.top)*c.height/Math.max(1,r.height)};};
  const remember=()=>{const c=canvasRef.current;if(!c)return;const shot=c.toDataURL('image/png');history.current.push(shot);if(history.current.length>40)history.current.shift();redoStack.current=[];if(!isAvatar)setFrames(old=>old.map((v,i)=>i===frameIndex?shot:v));setVersion(v=>v+1);};
  const restore=data=>new Promise(resolve=>{const im=new Image();im.onload=()=>{const c=canvasRef.current;if(c){const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.shadowBlur=0;x.drawImage(im,0,0,c.width,c.height);}resolve();};im.onerror=resolve;im.src=data;});
