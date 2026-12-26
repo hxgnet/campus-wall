@@ -9,6 +9,7 @@ import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appConfirm } from '../components/AppDialog.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
+import { loadChatMessages, saveChatMessages, mergeChatMessages } from '../chatHistory.js';
 
 export default function GroupChat() {
   const { id } = useParams();
@@ -60,9 +61,31 @@ export default function GroupChat() {
   const joinStatus = groupQuery.data?.joinStatus || null;
 
   const loadMessages = async () => {
-    const list = await api.getGroupMessages(id);
-    messagesQuery.updateData(list);
+    const local = await loadChatMessages(user?.uid, 'group', id);
+    let remote = await api.getGroupMessages(id);
+    const localById = new Map(local.map((m) => [String(m.id), m]));
+    const recoverable = remote.filter((m) => {
+      const cached = localById.get(String(m.id));
+      return m.body_pruned_at && !m.recalled && cached &&
+        ((cached.content || '') || (Array.isArray(cached.media) && cached.media.length) || cached.share_type);
+    });
+    if (recoverable.length) {
+      const restored = await api.restoreGroupMessages(id, recoverable.map((m) => {
+        const cached = localById.get(String(m.id));
+        return { id: m.id, content: cached.content || '', media: cached.media || [],
+          share_type: cached.share_type || null, share_id: cached.share_id || null };
+      })).catch(() => ({ restored: 0 }));
+      if (restored?.restored > 0) remote = await api.getGroupMessages(id);
+    }
+    const merged = mergeChatMessages(remote, local);
+    const saved = await saveChatMessages(user?.uid, 'group', id, merged);
+    if (saved) {
+      const ids = remote.filter((m) => !m.body_pruned_at).map((m) => m.id);
+      if (ids.length) api.ackGroupMessageStorage(id, ids).catch(() => {});
+    }
+    messagesQuery.updateData(merged);
     api.markGroupRead(id).catch(() => {});
+    return merged;
   };
 
   useEffect(() => {
@@ -73,22 +96,10 @@ export default function GroupChat() {
 
   useEffect(() => {
     if (!user) return undefined;
-    if (messages.length > 0) api.markGroupRead(id).catch(() => {});
+    loadMessages().catch(() => {});
     const timer = setInterval(async () => {
-      try {
-        const list = await api.getGroupMessages(id);
-        const prev = messagesQuery.data || [];
-        const last = list[list.length - 1];
-        const prevLast = prev[prev.length - 1];
-        const changed = list.length !== prev.length || (last && prevLast && last.id !== prevLast.id);
-        setPollError('');
-        if (changed) {
-          messagesQuery.updateData(list);
-          api.markGroupRead(id).catch(() => {});
-        }
-      } catch (pollErr) {
-        setPollError(pollErr?.message || '群聊消息刷新失败，请检查网络后重试');
-      }
+      try { await loadMessages(); setPollError(''); }
+      catch (pollErr) { setPollError(pollErr?.message || '群聊消息刷新失败，请检查网络后重试'); }
     }, 8000);
     return () => clearInterval(timer);
   }, [id, user, messages.length, messagesQuery.data, messagesQuery.updateData]);
