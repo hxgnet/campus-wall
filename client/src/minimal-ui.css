@@ -1,0 +1,447 @@
+/* Minimal UI v2 — structural simplification, not just a palette swap. */
+body.simple-ui {
+  --radius: 12px;
+  --shadow: none;
+}
+body.simple-ui .app-main {
+  padding: 22px clamp(14px, 3vw, 34px) 34px;
+}
+body.simple-ui .page {
+  max-width: 980px;
+  padding-bottom: 28px;
+  animation: none;
+}
+body.simple-ui .page-title {
+  margin: 0 0 14px;
+  font-size: clamp(21px, 2.5vw, 27px);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+  font-weight: 720;
+}
+body.simple-ui .section-title,
+body.simple-ui .hub-section-title {
+  margin: 18px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+body.simple-ui .page-eyebrow,
+body.simple-ui .feed-eyebrow,
+body.simple-ui .compose-eyebrow,
+body.simple-ui .hub-eyebrow {
+  display: none !important;
+}
+
+/* Remove the repeated card-within-card treatment. */
+body.simple-ui .post-card,
+body.simple-ui .detail-card,
+body.simple-ui .admin-post,
+body.simple-ui .stat-card,
+body.simple-ui .settings-section,
+body.simple-ui .hub-item,
+body.simple-ui .wallet-row,
+body.simple-ui .follow-item,
+body.simple-ui .profile-header,
+body.simple-ui .profile-field,
+body.simple-ui .weekly-checkin-card,
+body.simple-ui .group-join-card,
+body.simple-ui .activity-card,
+body.simple-ui .about-card,
+body.simple-ui .form-card,
+body.simple-ui .comment-card,
+body.simple-ui .profile-card,
+body.simple-ui .wallet-card,
+body.simple-ui .settings-card,
+body.simple-ui .message-card {
+  box-shadow: none !important;
+  background-image: none !important;
+}
+body.simple-ui .feed-list {
+  gap: 0 !important;
+}
+body.simple-ui .post-card {
+  margin: 0 !important;
+  padding: 15px 2px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body.simple-ui .post-card:hover {
+  transform: none !important;
+  box-shadow: none !important;
+  border-color: var(--line) !important;
+}
+body.simple-ui .detail-card,
+body.simple-ui .profile-header,
+body.simple-ui .profile-field,
+body.simple-ui .weekly-checkin-card,
+body.simple-ui .group-join-card,
+body.simple-ui .about-card,
+body.simple-ui .form-card,
+body.simple-ui .comment-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 12px 0 !important;
+}
+body.simple-ui .admin-post {
+  margin: 0 !important;
+  padding: 12px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body.simple-ui .stat-card {
+  padding: 10px 6px !important;
+  border: 0 !important;
+  border-right: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body.simple-ui .stat-card:last-child { border-right: 0 !important; }
+body.simple-ui .settings-section {
+  margin: 8px 0 !important;
+  padding: 13px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body.simple-ui .settings-section-title {
+  margin-bottom: 8px !important;
+  font-size: 13px !important;
+  font-weight: 720 !important;
+}
+body.simple-ui .settings-row {
+  gap: 10px !important;
+  padding: 10px 0 !important;
+}
+body.simple-ui .settings-row-icon {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  font-size: 17px !important;
+}
+body.simple-ui .settings-row-title { font-size: 13px !important; font-weight: 650 !important; }
+body.simple-ui .settings-row-desc { font-size: 11px !important; line-height: 1.45 !important; }
+body.simple-ui .profile-stats,
+body.simple-ui .admin-stat-cards { gap: 0 !important; }
+body.simple-ui .profile-quick-links { gap: 0 !important; }
+body.simple-ui .profile-quick-links a,
+body.simple-ui .profile-quick-links .settings-action {
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 11px 0 !important;
+}
+
+/* Smaller, consistent controls. Keep touch targets usable. */
+body.simple-ui .btn,
+body.simple-ui .button,
+body.simple-ui .btn-secondary,
+body.simple-ui .btn-primary,
+body.simple-ui .btn-danger,
+body.simple-ui .btn-success,
+body.simple-ui .btn-warning,
+body.simple-ui .button-primary,
+body.simple-ui .filter-chip,
+body.simple-ui .cat-tab,
+body.simple-ui .tab-button,
+body.simple-ui .icon-button,
+body.simple-ui .feed-mode-tab,
+body.simple-ui .settings-tab,
+body.simple-ui .wallet-tab {
+  min-height: 34px !important;
+  padding: 7px 12px !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  background-image: none !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  transform: none !important;
+}
+body.simple-ui .btn:active,
+body.simple-ui .button:active {
+  transform: scale(.985) !important;
+}
+body.simple-ui .form-input,
+body.simple-ui .form-select,
+body.simple-ui .form-textarea,
+body.simple-ui .comment-form input,
+body.simple-ui input:not([type=checkbox]):not([type=radio]):not([type=file]),
+body.simple-ui select,
+body.simple-ui textarea {
+  min-height: 38px;
+  padding: 9px 11px !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+}
+body.simple-ui .form-textarea,
+body.simple-ui textarea { min-height: 92px; }
+body.simple-ui .form-group { gap: 5px; margin-bottom: 12px; }
+body.simple-ui .form-label { font-size: 11px; font-weight: 650; }
+body.simple-ui .upload-btn {
+  min-height: 34px !important;
+  border-radius: 999px !important;
+  padding: 7px 12px !important;
+  background: transparent !important;
+}
+body.simple-ui .post-footer {
+  gap: 14px;
+  padding-top: 9px;
+  margin-top: 9px;
+}
+body.simple-ui .post-action {
+  padding: 3px 0 !important;
+  min-height: 30px !important;
+  border: 0 !important;
+  background: transparent !important;
+  font-size: 11px !important;
+}
+body.simple-ui .post-content {
+  margin: 9px 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+body.simple-ui .post-avatar,
+body.simple-ui .avatar,
+body.simple-ui .hub-avatar,
+body.simple-ui .follow-avatar {
+  box-shadow: none !important;
+}
+
+/* Simplified page headers and promotional blocks without removing their content. */
+body.simple-ui .settings-hero,
+body.simple-ui .wallet-hero,
+body.simple-ui .hero-card,
+body.simple-ui .login-hero,
+body.simple-ui .withdraw-hero {
+  margin: 0 0 12px !important;
+  padding: 14px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+}
+body.simple-ui .settings-hero-title,
+body.simple-ui .hero-title,
+body.simple-ui .login-hero h1 {
+  font-size: 21px !important;
+  font-weight: 720 !important;
+}
+body.simple-ui .settings-hero-sub,
+body.simple-ui .hero-slogan,
+body.simple-ui .wallet-sub,
+body.simple-ui .login-hero p {
+  color: var(--muted) !important;
+  opacity: 1 !important;
+}
+body.simple-ui .wallet-amount {
+  color: var(--ink) !important;
+  font-size: 30px !important;
+}
+body.simple-ui .activity-carousel {
+  min-height: 125px !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+body.simple-ui .brand-slide {
+  min-height: 125px !important;
+  padding: 17px !important;
+}
+body.simple-ui .brand-slide:before { display: none !important; }
+body.simple-ui .brand-slide-title { font-size: 21px !important; }
+
+/* Tabs become quiet text navigation instead of large rounded containers. */
+body.simple-ui .settings-tabs,
+body.simple-ui .wallet-tabs,
+body.simple-ui .friends-tabs,
+body.simple-ui .notification-tabs,
+body.simple-ui .messages-tabs,
+body.simple-ui .profile-interaction-tabs {
+  gap: 12px !important;
+  margin: 0 0 12px !important;
+  padding: 0 0 7px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.simple-ui .settings-tab,
+body.simple-ui .wallet-tab,
+body.simple-ui .friends-tab,
+body.simple-ui .notification-tab,
+body.simple-ui .messages-tab {
+  min-height: 32px !important;
+  padding: 6px 2px !important;
+  border: 0 !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  box-shadow: none !important;
+}
+body.simple-ui .settings-tab.active,
+body.simple-ui .wallet-tab.active,
+body.simple-ui .friends-tab.active,
+body.simple-ui .notification-tab.active,
+body.simple-ui .messages-tab.active {
+  color: var(--ink) !important;
+  border-bottom-color: var(--primary) !important;
+  background: transparent !important;
+}
+
+/* Chat is a clean message stream with light bubbles and a compact composer. */
+body.simple-ui .chat-box {
+  gap: 8px !important;
+  padding: 10px 0 !important;
+}
+body.simple-ui .chat-bubble {
+  padding: 9px 12px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+  line-height: 1.6 !important;
+  font-size: 13px !important;
+}
+body.simple-ui .chat-bubble.mine {
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--line)) !important;
+}
+body.simple-ui .chat-form-rich {
+  padding: 6px !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+body.simple-ui .chat-composer-area {
+  padding-top: 8px !important;
+}
+body.simple-ui .chat-restore-hint {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Remove glass, blur, and layered shadows from overlays without changing their behavior. */
+body.simple-ui .modal-overlay,
+body.simple-ui .app-dialog-overlay {
+  background: rgba(12, 18, 28, .42) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.simple-ui .modal-card,
+body.simple-ui .modal-box,
+body.simple-ui .app-dialog,
+body.simple-ui .action-sheet {
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 10px 32px rgba(0,0,0,.12) !important;
+  padding: 15px !important;
+}
+body.simple-ui .modal-card h2,
+body.simple-ui .modal-box h2,
+body.simple-ui .app-dialog-title {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+
+/* Navigation is thin and quiet; keep every existing destination available. */
+body.simple-ui .site-header {
+  padding: 18px 13px 12px !important;
+  box-shadow: none !important;
+  border-right: 1px solid var(--line) !important;
+}
+body.simple-ui .site-brand { padding: 0 5px 18px !important; }
+body.simple-ui .site-brand-mark {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+}
+body.simple-ui .site-brand-copy strong { font-size: 16px !important; }
+body.simple-ui .site-nav { gap: 2px !important; }
+body.simple-ui .site-nav-link {
+  min-height: 40px !important;
+  padding: 0 10px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+body.simple-ui .site-nav-link.is-active {
+  background: transparent !important;
+  color: var(--primary) !important;
+  box-shadow: inset 2px 0 0 var(--primary) !important;
+}
+body.simple-ui .topbar {
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+body.simple-ui .bottom-nav {
+  box-shadow: none !important;
+  border-top: 1px solid var(--line) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.simple-ui .bottom-nav-inner { box-shadow: none !important; }
+body.simple-ui .bottom-nav-item {
+  min-height: 43px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+/* Dense pages and dialogs retain scrollability; this only reduces visual weight. */
+body.simple-ui .admin-actions { gap: 6px !important; margin-top: 9px !important; }
+body.simple-ui .admin-detail-grid { gap: 7px !important; }
+body.simple-ui .admin-detail-item {
+  padding: 8px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body.simple-ui .profile-editor-v2-section {
+  padding: 10px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+body.simple-ui .admin-module-picker {
+  padding: 8px 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body.simple-ui .empty {
+  padding: 30px 12px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+body.simple-ui .skeleton-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+@media (max-width: 700px) {
+  body.simple-ui .app-main { padding: 14px 13px 76px !important; }
+  body.simple-ui .page-title { font-size: 20px !important; margin-bottom: 11px !important; }
+  body.simple-ui .page { padding-bottom: 18px !important; }
+  body.simple-ui .settings-section { padding: 11px 0 !important; }
+  body.simple-ui .post-card { padding: 13px 0 !important; }
+  body.simple-ui .chat-box { min-height: 38vh !important; }
+  body.simple-ui .bottom-nav-item { min-height: 40px !important; }
+  body.simple-ui .modal-overlay,
+  body.simple-ui .app-dialog-overlay { padding: 10px !important; }
+  body.simple-ui .modal-card,
+  body.simple-ui .modal-box,
+  body.simple-ui .app-dialog,
+  body.simple-ui .action-sheet { padding: 13px !important; }
+}
