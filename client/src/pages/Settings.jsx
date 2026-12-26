@@ -208,7 +208,7 @@ export default function Settings() {
           <div className="settings-row settings-style-row">
             <span className="settings-row-main">
               <span className="settings-row-title">简约 UI</span>
-              <span className="settings-row-desc">关闭液态玻璃、渐变、高光与模糊，改用单色界面；只影响当前设备</span>
+              <span className="settings-row-desc">减少卡片套卡片、装饰渐变和阴影；压缩留白与按钮尺寸，保留全部功能；只影响当前设备</span>
             </span>
             <div className="settings-style-options" role="group" aria-label="界面风格">
               <button type="button" className={visualStyle === 'glass' ? 'active' : ''} aria-pressed={visualStyle === 'glass'} onClick={() => setVisualStyle('glass')}>液态玻璃</button>
