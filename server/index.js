@@ -1925,7 +1925,6 @@ app.get('/api/messages/:uid', auth, async (req, res) => {
   const peer = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(peerUid);
   if (!peer) return res.status(404).json({ error: '用户不存在' });
   await db.prepare(`UPDATE messages SET read = TRUE WHERE from_uid = ? AND to_uid = ? AND read = FALSE`).run(peerUid, req.user.uid);
-  await db.prepare(`UPDATE messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND body_hash IS NOT NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
   const list = await db.prepare(
     `SELECT m.id, m.from_uid, m.to_uid, m.content, m.media, m.share_type, m.share_id, m.body_pruned_at, m.read,
             m.recalled, m.quote_id, m.created_at,
@@ -1946,11 +1945,10 @@ app.post('/api/messages/read/:uid', auth, async (req, res) => {
   res.json({ ok: true });
 });
 
-// 客户端先写入独立 IndexedDB，再提交逐条保存回执；只有双方均确认才清除服务端正文。
+// 客户端先写入独立 IndexedDB，再提交逐条保存回执。当前阶段只记录回执，不自动清除服务端正文。
 app.post('/api/messages/:uid/stored', auth, async (req, res) => {
   const ids = [...new Set((Array.isArray(req.body.ids) ? req.body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 300);
   let acknowledged = 0;
-  let pruned = 0;
   for (const id of ids) {
     const msg = await db.prepare(
       `SELECT id FROM messages WHERE id = ? AND (from_uid = ? OR to_uid = ?)`
@@ -1962,31 +1960,16 @@ app.post('/api/messages/:uid/stored', auth, async (req, res) => {
        DO UPDATE SET stored_at = COALESCE(message_delivery_receipts.stored_at, EXCLUDED.stored_at)`
     ).run(id, req.user.uid);
     acknowledged += 1;
-    const result = await db.prepare(
-      `UPDATE messages SET content = '', media = NULL, share_type = NULL, share_id = NULL,
-         original_content = NULL, original_media = NULL, original_share_type = NULL,
-         original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT})
-       WHERE id = ?
-         AND (SELECT COUNT(*) FROM message_delivery_receipts r WHERE r.message_id = messages.id) >= 2
-         AND NOT EXISTS (SELECT 1 FROM message_delivery_receipts r WHERE r.message_id = messages.id AND r.stored_at IS NULL)
-         AND body_hash IS NOT NULL
-         AND body_pruned_at IS NULL`
-    ).run(id);
-    pruned += result.changes || 0;
   }
-  res.json({ ok: true, acknowledged, pruned });
+  res.json({ ok: true, acknowledged, pruned: 0 });
 });
 
+// 本地仍有副本的会话参与者可以随时把消息补回服务器，不要求对端同时在线。
 // 30 天兜底：未能完成全员保存确认的旧消息也只清正文，保留必要元数据。
 app.post('/api/messages/:uid/restore', auth, async (req, res) => {
   const peerUid = String(req.params.uid || '');
   const peer = await db.prepare(`SELECT uid FROM users WHERE uid = ?`).get(peerUid);
   if (!peer || peerUid === req.user.uid) return res.status(404).json({ error: '会话不存在' });
-  const online = await db.prepare(
-    `SELECT user_uid FROM chat_presence WHERE user_uid = ?
-     AND last_seen_at::timestamp >= (now() AT TIME ZONE 'Asia/Shanghai') - interval '2 minutes' LIMIT 1`
-  ).get(peerUid);
-  if (!online) return res.json({ ok: true, restored: 0, peerOnline: false });
   const rows = Array.isArray(req.body.messages) ? req.body.messages.slice(0, 50) : [];
   let restored = 0;
   for (const row of rows) {
@@ -2012,7 +1995,7 @@ app.post('/api/messages/:uid/restore', auth, async (req, res) => {
     ).run(content, JSON.stringify(media), shareType, shareId, id, msg.body_hash);
     restored += result.changes || 0;
   }
-  res.json({ ok: true, restored, peerOnline: true });
+  res.json({ ok: true, restored, peerOnline: null });
 });
 
 app.post('/api/messages', auth, async (req, res) => {
