@@ -55,6 +55,21 @@ const PageFallback = () => (
   </div>
 );
 
+async function clearAppRuntimeCaches() {
+  try {
+    if ('serviceWorker' in navigator) {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+    }
+  } catch { /* continue with cache cleanup */ }
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch { /* cache storage may be unavailable in some WebViews */ }
+}
+
 export default function App() {
   // 版本检测：WebIntoApp 打包的 APP 打开后若线上已更新，自动刷新。
   // 策略：比对构建期注入的 __APP_VERSION__（与 index.html 启动检测共用同一信号），
@@ -80,7 +95,10 @@ export default function App() {
         if (Date.now() - last < 120000) return;
         sessionStorage.setItem('__last_auto_reload__', String(Date.now()));
       } catch { /* sessionStorage 不可用时忽略 */ }
-      window.location.reload();
+      await clearAppRuntimeCaches();
+      const nextUrl = new URL(window.location.href);
+      nextUrl.searchParams.set('__app_refresh', remote);
+      window.location.replace(nextUrl.toString());
     } catch { /* 忽略网络异常 */ }
   };
 
