@@ -1496,7 +1496,7 @@ module.exports.register = function register(ctx) {
     await db.prepare(
       `UPDATE chat_group_members SET last_read_at = ${NOW_TEXT} WHERE group_id = ? AND user_uid = ?`
     ).run(req.params.id, req.user.uid);
-    await db.prepare(`UPDATE group_messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
+    await db.prepare(`UPDATE group_messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND body_hash IS NOT NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
     const list = await db.prepare(
       `SELECT gm.id, gm.group_id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id, gm.body_pruned_at,
               gm.recalled, gm.quote_id, gm.created_at,
@@ -1579,6 +1579,7 @@ module.exports.register = function register(ctx) {
          WHERE id = ? AND group_id = ?
            AND NOT EXISTS (SELECT 1 FROM group_message_delivery_receipts r WHERE r.message_id = group_messages.id AND r.stored_at IS NULL)
            AND (SELECT COUNT(*) FROM group_message_delivery_receipts r WHERE r.message_id = group_messages.id) > 0
+           AND body_hash IS NOT NULL
            AND body_pruned_at IS NULL`
       ).run(id, req.params.id);
       pruned += result.changes || 0;
