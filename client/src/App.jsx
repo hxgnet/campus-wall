@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 import { api } from './api.js';
+import { migrateLegacyChatCache } from './chatHistory.js';
 import { ThemeProvider } from './ThemeContext.jsx';
 import Header from './components/Header.jsx';
 import BottomNav from './components/BottomNav.jsx';
@@ -86,6 +87,7 @@ function PresencePulse() {
     } catch {
       deviceId = Date.now().toString(36) + Math.random().toString(36).slice(2);
     }
+    migrateLegacyChatCache(user.uid).catch(() => {});
     const heartbeat = () => {
       if (document.visibilityState === 'visible') api.heartbeatPresence(deviceId).catch(() => {});
     };
