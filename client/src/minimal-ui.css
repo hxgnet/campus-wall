@@ -28,7 +28,13 @@ body.simple-ui .page-eyebrow,
 body.simple-ui .feed-eyebrow,
 body.simple-ui .compose-eyebrow,
 body.simple-ui .hub-eyebrow {
-  display: none !important;
+  display: block !important;
+  margin: 0 0 4px !important;
+  color: var(--muted) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: .04em !important;
+  text-transform: none !important;
 }
 
 /* Remove the repeated card-within-card treatment. */
