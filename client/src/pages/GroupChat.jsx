@@ -55,13 +55,18 @@ export default function GroupChat() {
   const group = groupQuery.data?.group || null;
   const members = groupQuery.data?.members || [];
   const messages = messagesQuery.data || [];
+  const cachedMessagesRef = useRef(Array.isArray(messagesQuery.data) ? messagesQuery.data : []);
+  cachedMessagesRef.current = Array.isArray(messagesQuery.data) ? messagesQuery.data : [];
   const loading = authLoading || groupQuery.loading || messagesQuery.loading;
   const isOwner = !!group && !group.is_all && group.owner_uid === user?.uid;
   const isMember = groupQuery.data?.isMember !== false;
   const joinStatus = groupQuery.data?.joinStatus || null;
 
   const loadMessages = async () => {
-    const local = await loadChatMessages(user?.uid, 'group', id);
+    const indexedLocal = await loadChatMessages(user?.uid, 'group', id);
+    // 迁移旧版本 useCachedQuery(localStorage) 中仍存在的群消息，避免升级后出现空历史。
+    const local = mergeChatMessages(indexedLocal, cachedMessagesRef.current);
+    if (local.length) await saveChatMessages(user?.uid, 'group', id, local);
     let remote = await api.getGroupMessages(id);
     const localById = new Map(local.map((m) => [String(m.id), m]));
     const recoverable = remote.filter((m) => {
@@ -408,6 +413,9 @@ export default function GroupChat() {
                             <strong>@{m.quote_from_nickname || m.quote_from_uid}</strong>
                             <span>{quoteText(m)}</span>
                           </div>
+                        )}
+                        {m.body_pruned_at && !m.content && !(m.media && m.media.length) && !m.share && (
+                          <div className="chat-restore-hint">此条历史消息在当前设备没有副本，请使用曾保存过它的设备打开该群聊以恢复。</div>
                         )}
                         {m.content && m.share_type !== 'redpacket' && <div>{m.content}</div>}
                         {m.media && m.media.length > 0 && <MediaView media={m.media} small />}
