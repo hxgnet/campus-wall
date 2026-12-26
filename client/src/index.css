@@ -1621,3 +1621,19 @@ body.simple-ui .messages-tabs{
   .settings-style-options{width:100%;margin-left:0}
   .settings-style-options button{flex:1}
 }
+
+
+/* 全站交互可点击性基线：装饰伪元素不得覆盖真实控件 */
+button,a,[role="button"],summary,select,
+input[type="checkbox"],input[type="radio"]{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+button::before,button::after,
+a::before,a::after,
+[role="button"]::before,[role="button"]::after{
+  pointer-events:none!important;
+}
+button:disabled,[role="button"][aria-disabled="true"]{
+  cursor:not-allowed;
+}
