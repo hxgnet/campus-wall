@@ -46,7 +46,7 @@ const formatBytes = (bytes) => {
 export default function Settings() {
   const navigate = useNavigate();
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
-  const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale } = useTheme();
+  const { dark, toggle, motion, toggleMotion, visualStyle, setVisualStyle, accent, setAccent, uiScale, setUiScale } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
   const [settingsTab, setSettingsTab] = useState('display');
   const [cacheInfo, setCacheInfo] = useState(null);
@@ -168,6 +168,20 @@ export default function Settings() {
             </div>
             <div className="ui-scale-actions"><span>最小 50%</span><button type="button" className="btn btn-secondary" onClick={() => setUiScale(1)}>恢复默认</button><span>最大 120%</span></div>
             <div className="ui-scale-preview">实时预览：鹏山校园墙 Aa 123</div>
+          </div>
+        </div>
+
+        <div className="settings-section">
+          <div className="settings-section-title">界面风格</div>
+          <div className="settings-row settings-style-row">
+            <span className="settings-row-main">
+              <span className="settings-row-title">简约 UI</span>
+              <span className="settings-row-desc">关闭液态玻璃、渐变、高光与模糊，改用单色界面；只影响当前设备</span>
+            </span>
+            <div className="settings-style-options" role="group" aria-label="界面风格">
+              <button type="button" className={visualStyle === 'glass' ? 'active' : ''} aria-pressed={visualStyle === 'glass'} onClick={() => setVisualStyle('glass')}>液态玻璃</button>
+              <button type="button" className={visualStyle === 'simple' ? 'active' : ''} aria-pressed={visualStyle === 'simple'} onClick={() => setVisualStyle('simple')}>简约单色</button>
+            </div>
           </div>
         </div>
 
