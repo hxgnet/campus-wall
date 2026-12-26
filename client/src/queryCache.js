@@ -10,7 +10,7 @@ const memory = new Map();
 const DB_NAME = 'campus-wall-local';
 const DB_STORE = 'queries';
 const CACHE_PREFS_KEY = 'campus-wall:cache-preferences';
-const MEDIA_CACHE_NAME = MEDIA_CACHE_NAME;
+const MEDIA_CACHE_NAME = 'campus-wall-media-v4';
 const DEFAULT_CACHE_PREFS = { posts: true, profiles: true, messages: true, groups: true, media: true, activities: true, store: true, notifications: true, friends: true };
 let dbPromise;
 function openCacheDB() {
