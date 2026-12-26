@@ -1979,10 +1979,6 @@ app.post('/api/messages/:uid/restore', auth, async (req, res) => {
        FROM messages WHERE id = ? AND ((from_uid = ? AND to_uid = ?) OR (from_uid = ? AND to_uid = ?))`
     ).get(id, req.user.uid, peerUid, peerUid, req.user.uid);
     if (!msg || !msg.body_pruned_at || !msg.body_hash || msg.recalled) continue;
-    const receipt = await db.prepare(
-      `SELECT stored_at FROM message_delivery_receipts WHERE message_id = ? AND user_uid = ?`
-    ).get(id, req.user.uid);
-    if (!receipt?.stored_at) continue;
     const content = String(row.content || '').slice(0, 3000);
     const media = parseMedia(row.media);
     const shareType = row.share_type ? String(row.share_type).slice(0, 40) : null;
