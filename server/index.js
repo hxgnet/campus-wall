@@ -1925,7 +1925,7 @@ app.get('/api/messages/:uid', auth, async (req, res) => {
   const peer = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(peerUid);
   if (!peer) return res.status(404).json({ error: '用户不存在' });
   await db.prepare(`UPDATE messages SET read = TRUE WHERE from_uid = ? AND to_uid = ? AND read = FALSE`).run(peerUid, req.user.uid);
-  await db.prepare(`UPDATE messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
+  await db.prepare(`UPDATE messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND body_hash IS NOT NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
   const list = await db.prepare(
     `SELECT m.id, m.from_uid, m.to_uid, m.content, m.media, m.share_type, m.share_id, m.body_pruned_at, m.read,
             m.recalled, m.quote_id, m.created_at,
@@ -1969,6 +1969,7 @@ app.post('/api/messages/:uid/stored', auth, async (req, res) => {
        WHERE id = ?
          AND (SELECT COUNT(*) FROM message_delivery_receipts r WHERE r.message_id = messages.id) >= 2
          AND NOT EXISTS (SELECT 1 FROM message_delivery_receipts r WHERE r.message_id = messages.id AND r.stored_at IS NULL)
+         AND body_hash IS NOT NULL
          AND body_pruned_at IS NULL`
     ).run(id);
     pruned += result.changes || 0;
