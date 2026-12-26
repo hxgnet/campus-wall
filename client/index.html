@@ -29,7 +29,62 @@
 
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root"><div id="app-startup-fallback" style="min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;color:#25364a;text-align:center"><div><div style="font-size:32px;margin-bottom:12px">鹏山校园墙</div><div>正在启动，请稍候…</div></div></div></div>
+    <script>
+      // 每次构建都有独立版本号。发现线上版本变化时，先清理旧网页缓存，再加载 React 入口。
+      window.__APP_VERSION__ = %%APP_VERSION%%;
+      (async function () {
+        var current = String(window.__APP_VERSION__ || '');
+        var remote = '';
+        try {
+          var response = await Promise.race([
+            fetch('/?__version_check=' + Date.now(), { cache: 'no-store' }),
+            new Promise(function (_, reject) { setTimeout(function () { reject(new Error('version check timeout')); }, 3500); })
+          ]);
+          if (response && response.ok) {
+            var text = await response.text();
+            var match = text.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
+            remote = match ? match[1] : '';
+          }
+        } catch (_) { /* 网络不可用时继续尝试加载当前版本 */ }
+
+        if (remote && current && remote !== current) {
+          var url = new URL(window.location.href);
+          if (url.searchParams.get('__app_refresh') !== remote) {
+            try {
+              if ('serviceWorker' in navigator) {
+                var registrations = await navigator.serviceWorker.getRegistrations();
+                await Promise.all(registrations.map(function (registration) { return registration.unregister(); }));
+              }
+            } catch (_) {}
+            try {
+              if ('caches' in window) {
+                var keys = await caches.keys();
+                await Promise.all(keys.map(function (key) { return caches.delete(key); }));
+              }
+            } catch (_) {}
+            url.searchParams.set('__app_refresh', remote);
+            window.location.replace(url.toString());
+            return;
+          }
+        }
+
+        // 确认版本后才执行入口模块，避免旧 HTML 先加载已被替换的懒加载 chunk。
+        var entry = document.createElement('script');
+        entry.type = 'module';
+        entry.src = '/src/main.jsx';
+        document.body.appendChild(entry);
+      })();
+    </script>
+    <script>
+      (function () {
+        var timer = setTimeout(function () {
+          var root = document.getElementById('root');
+          if (!root || !root.querySelector('#app-startup-fallback')) return;
+          root.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;text-align:center;color:#25364a"><section><div style="font-size:32px;margin-bottom:12px">鹏山校园墙</div><h2 style="font-size:18px">页面启动超时</h2><p style="line-height:1.7;color:#64748b">新版本正在加载，或当前网络暂时无法连接。</p><button onclick="location.reload()" style="border:0;border-radius:12px;padding:12px 22px;background:#0e5a6b;color:white;font-size:15px">重新加载</button></section></main>';
+        }, 18000);
+        window.addEventListener('error', function () { var root=document.getElementById('root'); if(root && !root.querySelector('#app-startup-fallback')) clearTimeout(timer); });
+      })();
+    </script>
   </body>
 </html>
