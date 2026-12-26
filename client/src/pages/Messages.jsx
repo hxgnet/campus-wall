@@ -40,6 +40,8 @@ export default function Messages() {
   );
   const peer = peerQuery.data || null;
   const messages = conversationQuery.data || [];
+  const cachedMessagesRef = useRef(Array.isArray(conversationQuery.data) ? conversationQuery.data : []);
+  cachedMessagesRef.current = Array.isArray(conversationQuery.data) ? conversationQuery.data : [];
   const loading = authLoading || peerQuery.loading || conversationQuery.loading;
 
   useEffect(() => {
@@ -50,7 +52,10 @@ export default function Messages() {
   useEffect(() => { setBlocked(!!peer?.blocked_by_me); }, [peer]);
 
   const loadMessages = async () => {
-    const local = await loadChatMessages(user?.uid, 'dm', uid);
+    const indexedLocal = await loadChatMessages(user?.uid, 'dm', uid);
+    // 迁移旧版本 useCachedQuery(localStorage) 中仍存在的消息，防止升级后只读空的 IndexedDB。
+    const local = mergeChatMessages(indexedLocal, cachedMessagesRef.current);
+    if (local.length) await saveChatMessages(user?.uid, 'dm', uid, local);
     let remote = await api.getConversation(uid);
     const localById = new Map(local.map((m) => [String(m.id), m]));
     const recoverable = remote.filter((m) => {
@@ -226,6 +231,9 @@ export default function Messages() {
                           <strong>@{m.quote_from_nickname || m.quote_from_uid}</strong>
                           <span>{quoteText(m)}</span>
                         </div>
+                      )}
+                      {m.body_pruned_at && !m.content && !(m.media && m.media.length) && !m.share && (
+                        <div className="chat-restore-hint">此条历史消息在当前设备没有副本，请使用曾保存过它的设备打开该会话以恢复。</div>
                       )}
                       {m.content && <div>{m.content}</div>}
                       {m.media && m.media.length > 0 && <MediaView media={m.media} small />}
