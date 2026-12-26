@@ -274,6 +274,10 @@ export const api = {
   },
   recallMessage: (id) => request(`/messages/${id}`, { method: 'DELETE' }),
   markMessageRead: (uid) => request(`/messages/read/${uid}`, { method: 'POST' }),
+  ackMessageStorage: (uid, ids) => request(`/messages/${encodeURIComponent(uid)}/stored`, { method: 'POST', body: JSON.stringify({ ids }) }),
+  restoreMessages: (uid, messages) => request(`/messages/${encodeURIComponent(uid)}/restore`, { method: 'POST', body: JSON.stringify({ messages }) }),
+  heartbeatPresence: (deviceId) => request('/presence/heartbeat', { method: 'POST', body: JSON.stringify({ deviceId }) }),
+  getOnlineUsers: () => request('/admin/online-users', { headers: adminHeaders() }),
 
   // Upload（图片 / 视频 / 语音 / GIF）
   uploadMedia: (files) => {
@@ -406,6 +410,8 @@ export const api = {
   recallGroupMessage: (groupId, msgId) =>
     request(`/groups/${groupId}/messages/${msgId}`, { method: 'DELETE' }),
   markGroupRead: (id) => request(`/groups/${id}/read`, { method: 'POST' }),
+  ackGroupMessageStorage: (id, ids) => request(`/groups/${id}/messages/stored`, { method: 'POST', body: JSON.stringify({ ids }) }),
+  restoreGroupMessages: (id, messages) => request(`/groups/${id}/messages/restore`, { method: 'POST', body: JSON.stringify({ messages }) }),
   createRedPacket: (groupId, total, count, note = '', payPassword = '') =>
     request(`/groups/${groupId}/redpacket`, {
       method: 'POST',
