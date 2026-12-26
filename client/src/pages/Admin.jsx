@@ -86,6 +86,7 @@ export default function Admin() {
   const [stats, setStats] = useState(null);
   const [reports, setReports] = useState([]);
   const [users, setUsers] = useState([]);
+  const [onlineUsers, setOnlineUsers] = useState([]);
   const [userSearch, setUserSearch] = useState('');
   const [identities, setIdentities] = useState([]);
   const [idRevealed, setIdRevealed] = useState({}); // 按 uid 记录是否展开明文身份证
@@ -195,7 +196,10 @@ export default function Admin() {
     } else if (tab === 'deletion') {
       try { setDeletionRequests(await api.getDeletionRequests(delFilter)); } catch (e) { alert(e.message); }
     } else if (tab === 'users') {
-      try { setUsers(await api.getUsers()); } catch (e) { alert(e.message); }
+      try {
+        setUsers(await api.getUsers());
+        if (isSuper) setOnlineUsers(await api.getOnlineUsers());
+      } catch (e) { alert(e.message); }
     } else if (tab === 'alerts') {
       try { setAlerts(await api.adminAlerts()); } catch (e) { alert(e.message); }
     } else if (tab === 'bans') {
@@ -1537,6 +1541,21 @@ export default function Admin() {
 
         {tab === 'users' && isSuper && (
           <>
+            <div className="admin-post" style={{ marginBottom: 12 }}>
+              <div className="admin-post-head">
+                <strong>🟢 当前在线用户（{onlineUsers.length}）</strong>
+                <button type="button" className="btn-secondary" onClick={async () => {
+                  try { setOnlineUsers(await api.getOnlineUsers()); } catch (e) { alert(e.message); }
+                }}>刷新</button>
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 8 }}>最近 2 分钟内有活动心跳的账号；只显示在线状态，不读取聊天内容。</div>
+              {onlineUsers.length ? onlineUsers.map((online) => (
+                <div key={online.uid} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '5px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
+                  <span>{online.nickname || online.username || online.uid} · UID {online.uid}</span>
+                  <span style={{ color: 'var(--text-light)' }}>{online.last_seen_at || ''}</span>
+                </div>
+              )) : <div className="post-time">暂未检测到在线用户</div>}
+            </div>
             <div className="form-group">
               <input className="form-input" placeholder="搜索昵称 / 用户名 / UID" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} />
             </div>
