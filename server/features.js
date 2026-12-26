@@ -2,6 +2,13 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 
+function hashChatBody(content, media, shareType, shareId) {
+  return crypto.createHash('sha256').update(JSON.stringify([
+    String(content || ''), Array.isArray(media) ? media : [], shareType || null, shareId || null,
+  ])).digest('hex');
+}
+
+
 // 扩展功能路由：板块管理、操作审计、群聊、红包、金币转账、表情包、
 // 注销审批、超级管理员改名 / 标签、帖子访问数据、媒体上传、版本信息。
 module.exports.register = function register(ctx) {
@@ -1489,8 +1496,9 @@ module.exports.register = function register(ctx) {
     await db.prepare(
       `UPDATE chat_group_members SET last_read_at = ${NOW_TEXT} WHERE group_id = ? AND user_uid = ?`
     ).run(req.params.id, req.user.uid);
+    await db.prepare(`UPDATE group_messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, original_content = NULL, original_media = NULL, original_share_type = NULL, original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT}) WHERE body_pruned_at IS NULL AND created_at::timestamp < (now() AT TIME ZONE 'Asia/Shanghai') - interval '30 days'`).run();
     const list = await db.prepare(
-      `SELECT gm.id, gm.group_id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id,
+      `SELECT gm.id, gm.group_id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id, gm.body_pruned_at,
               gm.recalled, gm.quote_id, gm.created_at,
               u.nickname, u.avatar, u.custom_tag, u.tag_color,
               q.content AS quote_content, q.from_uid AS quote_from_uid, q.recalled AS quote_recalled,
@@ -1534,11 +1542,93 @@ module.exports.register = function register(ctx) {
        LIMIT 1`
     ).get(req.params.id, req.user.uid, content, JSON.stringify(media), shareType || '', shareId || '');
     if (duplicate) return res.status(429).json({ error: '请勿重复发送相同内容' });
+    const bodyHash = hashChatBody(content, media, shareType, shareId);
     const r = await db.prepare(
-      `INSERT INTO group_messages (group_id, from_uid, content, media, share_type, share_id, quote_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
-    ).run(req.params.id, req.user.uid, content, JSON.stringify(media), shareType, shareId, quote ? quote.id : null);
+      `INSERT INTO group_messages (group_id, from_uid, content, media, share_type, share_id, quote_id, body_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    ).run(req.params.id, req.user.uid, content, JSON.stringify(media), shareType, shareId, quote ? quote.id : null, bodyHash);
+    const recipients = await db.prepare(`SELECT user_uid FROM chat_group_members WHERE group_id = ?`).all(req.params.id);
+    for (const recipient of recipients) {
+      await db.prepare(`INSERT INTO group_message_delivery_receipts (message_id, group_id, user_uid) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`).run(r.lastInsertRowid, req.params.id, recipient.user_uid);
+    }
     res.json({ id: r.lastInsertRowid });
+  });
+
+  // 仅在客户端把逐条消息写入 IndexedDB 后，才确认该成员已保存。
+  router.post('/groups/:id/messages/stored', auth, async (req, res) => {
+    const member = await assertMember(req.params.id, req.user.uid);
+    if (!member) return res.status(403).json({ error: '你不在该群聊中' });
+    const ids = [...new Set((Array.isArray(req.body.ids) ? req.body.ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 300);
+    let acknowledged = 0;
+    let pruned = 0;
+    for (const id of ids) {
+      const msg = await db.prepare(
+        `SELECT id FROM group_messages WHERE id = ? AND group_id = ?`
+      ).get(id, req.params.id);
+      if (!msg) continue;
+      await db.prepare(
+        `INSERT INTO group_message_delivery_receipts (message_id, group_id, user_uid, stored_at)
+         VALUES (?, ?, ?, ${NOW_TEXT}) ON CONFLICT (message_id, user_uid)
+         DO UPDATE SET stored_at = COALESCE(group_message_delivery_receipts.stored_at, EXCLUDED.stored_at)`
+      ).run(id, req.params.id, req.user.uid);
+      acknowledged += 1;
+      const result = await db.prepare(
+        `UPDATE group_messages SET content = '', media = NULL, share_type = NULL, share_id = NULL,
+           original_content = NULL, original_media = NULL, original_share_type = NULL,
+           original_share_id = NULL, body_pruned_at = COALESCE(body_pruned_at, ${NOW_TEXT})
+         WHERE id = ? AND group_id = ?
+           AND NOT EXISTS (SELECT 1 FROM group_message_delivery_receipts r WHERE r.message_id = group_messages.id AND r.stored_at IS NULL)
+           AND (SELECT COUNT(*) FROM group_message_delivery_receipts r WHERE r.message_id = group_messages.id) > 0
+           AND body_pruned_at IS NULL`
+      ).run(id, req.params.id);
+      pruned += result.changes || 0;
+    }
+    res.json({ ok: true, acknowledged, pruned });
+  });
+
+  // 对端成员在线时，允许已确认保存的成员把本地副本临时送回服务器中转。
+  router.post('/groups/:id/messages/restore', auth, async (req, res) => {
+    const member = await assertMember(req.params.id, req.user.uid);
+    if (!member) return res.status(403).json({ error: '你不在该群聊中' });
+    const rows = Array.isArray(req.body.messages) ? req.body.messages.slice(0, 50) : [];
+    let restored = 0;
+    for (const row of rows) {
+      const id = Number(row?.id);
+      if (!Number.isInteger(id) || id <= 0) continue;
+      const msg = await db.prepare(
+        `SELECT id, group_id, body_hash, body_pruned_at, recalled FROM group_messages
+         WHERE id = ? AND group_id = ?`
+      ).get(id, req.params.id);
+      if (!msg || !msg.body_pruned_at || !msg.body_hash || msg.recalled) continue;
+      const receipt = await db.prepare(
+        `SELECT stored_at FROM group_message_delivery_receipts WHERE message_id = ? AND user_uid = ?`
+      ).get(id, req.user.uid);
+      if (!receipt?.stored_at) continue;
+      const awaiting = await db.prepare(
+        `SELECT user_uid FROM group_message_delivery_receipts
+         WHERE message_id = ? AND stored_at IS NULL AND user_uid <> ?`
+      ).all(id, req.user.uid);
+      let targetOnline = false;
+      for (const target of awaiting) {
+        const online = await db.prepare(
+          `SELECT user_uid FROM chat_presence WHERE user_uid = ?
+           AND last_seen_at::timestamp >= (now() AT TIME ZONE 'Asia/Shanghai') - interval '2 minutes' LIMIT 1`
+        ).get(target.user_uid);
+        if (online) { targetOnline = true; break; }
+      }
+      if (!targetOnline) continue;
+      const content = String(row.content || '').slice(0, 2000);
+      const media = parseMedia(row.media);
+      const shareType = row.share_type ? String(row.share_type).slice(0, 40) : null;
+      const shareId = row.share_id ? String(row.share_id).slice(0, 120) : null;
+      if (hashChatBody(content, media, shareType, shareId) !== msg.body_hash) continue;
+      const result = await db.prepare(
+        `UPDATE group_messages SET content = ?, media = ?, share_type = ?, share_id = ?, body_pruned_at = NULL
+         WHERE id = ? AND group_id = ? AND body_pruned_at IS NOT NULL AND body_hash = ?`
+      ).run(content, JSON.stringify(media), shareType, shareId, id, req.params.id, msg.body_hash);
+      restored += result.changes || 0;
+    }
+    res.json({ ok: true, restored });
   });
 
   // 撤回自己发送的群消息（保留占位提示）
