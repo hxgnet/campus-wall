@@ -643,3 +643,23 @@ input:focus, textarea:focus, select:focus {
   .app-main { padding-bottom:calc(86px + env(safe-area-inset-bottom))!important; }
 }
 @media(min-width:701px) { .bottom-nav { display:none!important; } }
+
+/* Navigation and setting controls stay quiet and clearly tappable. */
+.nav-drawer .site-nav-link, .bottom-nav-item {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+}
+.nav-drawer .site-nav-link.is-active, .bottom-nav-item.active {
+  background:var(--primary-light)!important;
+  color:var(--primary)!important;
+}
+.settings-style-current {
+  flex:0 0 auto;
+  padding:5px 10px;
+  border-radius:8px;
+  color:var(--primary);
+  background:var(--primary-light);
+  font-size:11px;
+  font-weight:700;
+}
