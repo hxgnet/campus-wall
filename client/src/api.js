@@ -256,7 +256,7 @@ export const api = {
 
   // Messages
   getConversations: () => request('/messages/conversations'),
-  getConversation: (uid) => request(`/messages/${uid}`),
+  getConversation: (uid, afterId = 0) => request(`/messages/${encodeURIComponent(uid)}${Number(afterId) > 0 ? `?after_id=${encodeURIComponent(afterId)}` : ''}`),
   sendMessage: async (to, content, media = [], share = null, quoteId = null) => {
     const result = await request('/messages', {
       method: 'POST',
@@ -394,7 +394,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ action }),
     }),
-  getGroupMessages: (id) => request(`/groups/${id}/messages`),
+  getGroupMessages: (id, afterId = 0) => request(`/groups/${id}/messages${Number(afterId) > 0 ? `?after_id=${encodeURIComponent(afterId)}` : ''}`),
   sendGroupMessage: (id, content, media = [], share = null, quoteId = null) =>
     request(`/groups/${id}/messages`, {
       method: 'POST',
