@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Portal from '../components/Portal.jsx';
 import { useCachedQuery } from '../queryCache.js';
 
 export default function MessagesHub() {
-  const [messageTab, setMessageTab] = useState('groups');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [messageTab, setMessageTab] = useState(() => searchParams.get('tab') === 'direct' ? 'direct' : 'groups');
+  const changeMessageTab = (tab) => {
+    setMessageTab(tab);
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'direct') next.set('tab', 'direct');
+    else next.set('tab', 'groups');
+    setSearchParams(next, { replace: true });
+  };
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const groupsQuery = useCachedQuery('hub:groups', () => api.getGroups(), { enabled: !!user });
@@ -93,10 +101,10 @@ export default function MessagesHub() {
         <div className="messages-tabs" role="tablist" aria-label="消息类型">
           <button type="button" role="tab" aria-selected={messageTab === 'groups'}
             className={messageTab === 'groups' ? 'messages-tab active' : 'messages-tab'}
-            onClick={() => setMessageTab('groups')}>群聊<span>{groups.length}</span></button>
+            onClick={() => changeMessageTab('groups')}>群聊<span>{groups.length}</span></button>
           <button type="button" role="tab" aria-selected={messageTab === 'direct'}
             className={messageTab === 'direct' ? 'messages-tab active' : 'messages-tab'}
-            onClick={() => setMessageTab('direct')}>私信<span>{conversations.length}</span></button>
+            onClick={() => changeMessageTab('direct')}>私信<span>{conversations.length}</span></button>
         </div>
 
         {messageTab === 'groups' && <section className="hub-section hub-group-section">
