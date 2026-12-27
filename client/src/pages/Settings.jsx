@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useTheme } from '../ThemeContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
@@ -46,10 +46,17 @@ const formatBytes = (bytes) => {
 
 export default function Settings() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
   const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale, uiStyle, setUiStyle } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
-  const [settingsTab, setSettingsTab] = useState('display');
+  const [settingsTab, setSettingsTab] = useState(() => ['display','cache','account','about'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'display');
+  const changeSettingsTab = (tab) => {
+    setSettingsTab(tab);
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', tab);
+    setSearchParams(next, { replace: true });
+  };
   const [cacheInfo, setCacheInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
@@ -182,7 +189,7 @@ export default function Settings() {
           ].map((tab) => (
             <button key={tab.id} type="button" role="tab" aria-selected={settingsTab === tab.id}
               className={settingsTab === tab.id ? 'settings-tab active' : 'settings-tab'}
-              onClick={() => setSettingsTab(tab.id)}>
+              onClick={() => changeSettingsTab(tab.id)}>
               <span>{tab.icon}</span>{tab.label}
             </button>
           ))}
