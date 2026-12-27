@@ -92,7 +92,10 @@ export default function Settings() {
     if (themeCoins != null && themeCoins < cost) { alert('鹏币不足，需要 ' + cost + ' 鹏币'); return; }
     setThemeBusy(true);
     try {
-      const result = await api.purchaseTheme(mode, color);
+      const payPassword = await appPrompt(`购买主题色需要支付 ${cost} 鹏币，请输入 6 位支付密码`, '', { title: '确认付款', placeholder: '6 位数字支付密码', inputType: 'password', inputMode: 'numeric', maxLength: 6 });
+    if (payPassword === null) return;
+    if (!/^\\d{6}$/.test(payPassword)) { alert('请输入正确的 6 位数字支付密码'); return; }
+      const result = await api.purchaseTheme(mode, color, payPassword);
       setAccent(result.color);
       setThemeCoins(Number(result.coins || 0));
       alert('主题色已应用，扣除 ' + cost + ' 鹏币');
@@ -194,11 +197,11 @@ export default function Settings() {
               <div><strong>界面大小调试</strong><div className="settings-row-desc">实时调整整个校园墙的页面、文字、按钮和导航尺寸</div></div>
               <strong className="ui-scale-value">{Math.round(uiScale * 100)}%</strong>
             </div>
-            <input className="ui-scale-slider" aria-label="界面大小调试" type="range" min="0.5" max="1.2" step="0.05" value={uiScale} onChange={(e) => setUiScale(e.target.value)} />
+            <input className="ui-scale-slider" aria-label="界面大小调试" type="range" min="0.5" max="25" step="0.05" value={uiScale} onChange={(e) => setUiScale(e.target.value)} />
             <div className="ui-scale-presets">
-              {[0.5,0.6,0.7,0.8,0.9,1,1.1,1.2].map((value) => <button key={value} type="button" className={Math.abs(uiScale-value)<0.001?'active':''} onClick={() => setUiScale(value)}>{Math.round(value*100)}%</button>)}
+              {[0.5,0.75,1,1.25,1.5,2,2.5,3,4,5,10,15,20,25].map((value) => <button key={value} type="button" className={Math.abs(uiScale-value)<0.001?'active':''} onClick={() => setUiScale(value)}>{Math.round(value*100)}%</button>)}
             </div>
-            <div className="ui-scale-actions"><span>最小 50%</span><button type="button" className="btn btn-secondary" onClick={() => setUiScale(1)}>恢复默认</button><span>最大 120%</span></div>
+            <div className="ui-scale-actions"><span>最小 50%</span><button type="button" className="btn btn-secondary" onClick={() => setUiScale(1)}>恢复默认</button><span>最大 2500%</span></div>
             <div className="ui-scale-preview">实时预览：鹏山校园墙 Aa 123</div>
           </div>
         </div>
