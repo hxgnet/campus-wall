@@ -56,12 +56,21 @@ export function ThemeProvider({ children }) {
     localStorage.setItem('theme', dark ? 'dark' : 'light');
   }, [dark]);
 
+  const [uiStyle, setUiStyleState] = useState(() => {
+    const saved = localStorage.getItem('ui-style-v2') || localStorage.getItem('ui-style') || 'editorial';
+    return ['editorial', 'simple', 'glass', 'vibrant'].includes(saved) ? saved : 'editorial';
+  });
+  const setUiStyle = (style) => {
+    const next = ['editorial', 'simple', 'glass', 'vibrant'].includes(style) ? style : 'editorial';
+    setUiStyleState(next);
+    localStorage.setItem('ui-style-v2', next);
+    localStorage.setItem('ui-style', next);
+  };
+
   useEffect(() => {
-    document.body.classList.remove('simple-ui');
-    document.body.classList.add('editorial-ui');
-    localStorage.setItem('ui-style-v2', 'editorial');
-    localStorage.setItem('ui-style', 'editorial');
-  }, []);
+    document.body.classList.remove('simple-ui', 'editorial-ui', 'glass-ui', 'vibrant-ui');
+    document.body.classList.add(uiStyle === 'simple' ? 'simple-ui' : uiStyle === 'glass' ? 'glass-ui' : uiStyle === 'vibrant' ? 'vibrant-ui' : 'editorial-ui');
+  }, [uiStyle]);
 
   useEffect(() => {
     document.body.classList.toggle('reduce-motion', !motion);
@@ -88,7 +97,7 @@ export function ThemeProvider({ children }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), accent, setAccent, uiScale, setUiScale }}>
+    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), accent, setAccent, uiScale, setUiScale, uiStyle, setUiStyle }}>
       {children}
     </ThemeContext.Provider>
   );
