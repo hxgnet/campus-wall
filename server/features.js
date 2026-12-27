@@ -1506,7 +1506,7 @@ module.exports.register = function register(ctx) {
        FROM group_messages gm
        LEFT JOIN users u ON u.uid = gm.from_uid
        LEFT JOIN group_messages q ON q.id = gm.quote_id
-       WHERE gm.group_id = ? AND gm.id > ? ORDER BY gm.id ASC LIMIT 300`
+       WHERE gm.group_id = ? AND gm.id > ? ORDER BY gm.id ASC LIMIT 500`
     ).all(req.params.id, afterId);
     list.forEach((m) => { if (m.recalled) m.media = []; });
     await attachShares(list, req.user.uid);
