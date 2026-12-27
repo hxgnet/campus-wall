@@ -57,6 +57,7 @@ export default function GroupChat() {
   const members = groupQuery.data?.members || [];
   const messages = messagesQuery.data || [];
   const cachedMessagesRef = useRef(Array.isArray(messagesQuery.data) ? messagesQuery.data : []);
+  const lastSyncedMessageIdRef = useRef(0);
   cachedMessagesRef.current = Array.isArray(messagesQuery.data) ? messagesQuery.data : [];
   const loading = authLoading || groupQuery.loading || messagesQuery.loading;
   const isOwner = !!group && !group.is_all && group.owner_uid === user?.uid;
@@ -70,7 +71,9 @@ export default function GroupChat() {
     const legacyCached = Array.isArray(legacyCachedMessagesRef.current) ? legacyCachedMessagesRef.current : cachedMessagesRef.current;
     const local = mergeChatMessages(indexedLocal, legacyCached);
     if (local.length) await saveChatMessages(user?.uid, 'group', id, local);
-    let remote = await api.getGroupMessages(id);
+    const localMaxId = local.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+    const afterId = Math.max(lastSyncedMessageIdRef.current, localMaxId);
+    let remote = await api.getGroupMessages(id, afterId);
     const localById = new Map(local.map((m) => [String(m.id), m]));
     const recoverable = remote.filter((m) => {
       const cached = localById.get(String(m.id));
@@ -91,6 +94,7 @@ export default function GroupChat() {
       const ids = remote.filter((m) => !m.body_pruned_at).map((m) => m.id);
       if (ids.length) api.ackGroupMessageStorage(id, ids).catch(() => {});
     }
+    lastSyncedMessageIdRef.current = merged.reduce((max, message) => Math.max(max, Number(message.id) || 0), afterId);
     messagesQuery.updateData(merged);
     api.markGroupRead(id).catch(() => {});
     return merged;
@@ -106,9 +110,10 @@ export default function GroupChat() {
     if (!user) return undefined;
     loadMessages().catch(() => {});
     const timer = setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
       try { await loadMessages(); setPollError(''); }
       catch (pollErr) { setPollError(pollErr?.message || '群聊消息刷新失败，请检查网络后重试'); }
-    }, 8000);
+    }, 15000);
     return () => clearInterval(timer);
   }, [id, user?.uid]);
 
