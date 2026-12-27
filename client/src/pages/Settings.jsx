@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useTheme } from '../ThemeContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
-import { appConfirm } from '../components/AppDialog.jsx';
+import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
 import { api } from '../api.js';
 import {
   clearLocalCache, getCachePreferences, setCachePreference, getLocalCacheInfo,
