@@ -1653,3 +1653,12 @@ button[aria-selected="true"] > span{
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+/* Fix button text being covered by the glass highlight pseudo-layer.
+   Keep the decorative layer behind button content in its isolated stacking context. */
+button::after,.btn::after,.button::after,.post-action::after,
+.media-save::after,.media-open-video::after,.media-btn::after,
+.site-search-shortcut::after,.topbar-brand-button::after,
+.nav-drawer-close::after,.cat-tab::after{
+  z-index:-1!important;
+}
