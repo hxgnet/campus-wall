@@ -1572,7 +1572,22 @@ module.exports.register = function register(ctx) {
       ).run(id, req.params.id, req.user.uid);
       acknowledged += 1;
     }
-    res.json({ ok: true, acknowledged, pruned: 0 });
+    const pruned = await db.prepare(`
+      WITH candidates AS (
+        SELECT gm.id FROM group_messages gm
+        WHERE gm.group_id = ? AND gm.body_pruned_at IS NULL
+          AND gm.body_hash IS NOT NULL AND gm.recalled = FALSE
+          AND (
+            (EXISTS (SELECT 1 FROM group_message_delivery_receipts r WHERE r.message_id = gm.id)
+             AND NOT EXISTS (SELECT 1 FROM group_message_delivery_receipts r WHERE r.message_id = gm.id AND r.stored_at IS NULL))
+            OR gm.created_at < to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '30 days','YYYY-MM-DD HH24:MI:SS')
+          )
+        ORDER BY gm.id ASC LIMIT 100
+      )
+      UPDATE group_messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, body_pruned_at = ${NOW_TEXT}
+      WHERE id IN (SELECT id FROM candidates)
+    `).run(req.params.id);
+    res.json({ ok: true, acknowledged, pruned: pruned.changes || 0 });
   });
 
   // 群成员本地仍有副本时，可以随时提交恢复，不要求其他成员同时在线。
