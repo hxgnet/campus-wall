@@ -1,4 +1,4 @@
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from './BrandMark.jsx';
@@ -66,6 +66,7 @@ const drawerStyle = {
 export default function Header() {
   const { user } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const profileTo = user ? `/profile/${user.uid}` : '/login';
 
@@ -106,24 +107,28 @@ export default function Header() {
             </div>
             <nav className="site-nav" aria-label="主菜单"
               style={{ display:'grid', gap:4, flex:1, alignContent:'start' }}>
-              {MENU.map(([to, icon, label]) => (
-                <NavLink key={to} to={to} end={to === '/'}
-                  className={({isActive}) => `site-nav-link${isActive ? ' is-active' : ''}`}
-                  onClick={() => setDrawerOpen(false)}
-                  style={({isActive}) => ({
-                    display:'flex', alignItems:'center', gap:11, minHeight:43,
-                    padding:'0 11px', borderRadius:10,
-                    color:isActive ? 'var(--primary)' : 'var(--ink)',
-                    background:isActive ? 'var(--primary-light)' : 'transparent',
-                    textDecoration:'none', fontSize:13, fontWeight:isActive ? 700 : 600,
-                    touchAction:'manipulation',
-                  })}>
-                  <span className="site-nav-icon" style={{ width:22, flex:'0 0 22px', display:'grid', placeItems:'center' }}>
-                    <NavGlyph name={icon} />
-                  </span>
-                  <span>{label}</span>
-                </NavLink>
-              ))}
+              {MENU.map(([to, icon, label]) => {
+                const isActive = to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`);
+                return (
+                  <button key={to} type="button" className={`site-nav-link${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => { navigate(to); setDrawerOpen(false); }}
+                    style={{
+                      display:'flex', alignItems:'center', gap:11, minHeight:43, width:'100%',
+                      padding:'0 11px', border:0, borderRadius:10, textAlign:'left',
+                      color:isActive ? 'var(--primary)' : 'var(--ink)',
+                      background:isActive ? 'var(--primary-light)' : 'transparent',
+                      fontSize:13, fontWeight:isActive ? 700 : 600,
+                      cursor:'pointer', touchAction:'manipulation',
+                      transition:'background .16s ease, color .16s ease, transform .12s ease',
+                    }}>
+                    <span className="site-nav-icon" style={{ width:22, flex:'0 0 22px', display:'grid', placeItems:'center' }}>
+                      <NavGlyph name={icon} />
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </nav>
             <div className="site-sidebar-footer" style={{ marginTop:'auto', paddingTop:12, borderTop:'1px solid var(--line)' }}>
               <Link to={profileTo} className="site-account-link"
