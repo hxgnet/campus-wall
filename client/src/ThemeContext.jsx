@@ -31,19 +31,11 @@ function applyAccent(color) {
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(() => localStorage.getItem('theme') === 'dark');
   const [motion, setMotion] = useState(() => localStorage.getItem('motion') !== 'off');
-  const [visualStyle, setVisualStyleState] = useState(() => { const saved = localStorage.getItem('ui-style-v2') || localStorage.getItem('ui-style'); return saved === 'editorial' ? 'editorial' : 'simple'; });
   const [accent, setAccentState] = useState(() => localStorage.getItem('theme-accent') || null);
   const [uiScale, setUiScaleState] = useState(() => {
     const saved = Number(localStorage.getItem('ui-scale') || 1);
     return Number.isFinite(saved) ? Math.min(1.2, Math.max(0.5, saved)) : 1;
   });
-
-  const setVisualStyle = (style) => {
-    const next = style === 'editorial' ? 'editorial' : 'simple';
-    setVisualStyleState(next);
-    localStorage.setItem('ui-style-v2', next);
-    localStorage.setItem('ui-style', next);
-  };
 
   const setUiScale = (value) => {
     const next = Math.min(1.2, Math.max(0.5, Number(value) || 1));
@@ -65,11 +57,11 @@ export function ThemeProvider({ children }) {
   }, [dark]);
 
   useEffect(() => {
-    document.body.classList.toggle('simple-ui', visualStyle === 'simple');
-    document.body.classList.toggle('editorial-ui', visualStyle === 'editorial');
-    localStorage.setItem('ui-style-v2', visualStyle);
-    localStorage.setItem('ui-style', visualStyle);
-  }, [visualStyle]);
+    document.body.classList.remove('simple-ui');
+    document.body.classList.add('editorial-ui');
+    localStorage.setItem('ui-style-v2', 'editorial');
+    localStorage.setItem('ui-style', 'editorial');
+  }, []);
 
   useEffect(() => {
     document.body.classList.toggle('reduce-motion', !motion);
@@ -96,7 +88,7 @@ export function ThemeProvider({ children }) {
   }, []);
 
   return (
-    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), visualStyle, setVisualStyle, accent, setAccent, uiScale, setUiScale }}>
+    <ThemeContext.Provider value={{ dark, toggle: () => setDark((d) => !d), motion, toggleMotion: () => setMotion((m) => !m), accent, setAccent, uiScale, setUiScale }}>
       {children}
     </ThemeContext.Provider>
   );
