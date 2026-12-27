@@ -18,7 +18,7 @@ const CACHE_ITEMS = [
   { key: 'media', icon: '🖼️', title: '图片与媒体', desc: '帖子图片、头像和表情图片；视频不自动整段下载' },
   { key: 'activities', icon: '🎉', title: '活动内容', desc: '活动列表、活动详情及相关信息' },
   { key: 'store', icon: '🛍️', title: '商品与表情包', desc: '官方商品、表情包市场和商品详情' },
-  { key: 'notifications', icon: '🔔', title: '通知数据', desc: '通知列表和好友申请；余额等敏感数据不缓存' },
+  { key: 'notifications', icon: '🔔', title: '通知数据', desc: '通知记录保存在本机 IndexedDB 并按账号隔离；清理只删除本机副本，不删除服务器通知' },
   { key: 'friends', icon: '💞', title: '好友与亲密关系', desc: '好友列表、申请和亲密关系资料' },
 ];
 const THEME_PRESETS = [
@@ -185,7 +185,7 @@ export default function Settings() {
         <div className="settings-tabs" role="tablist" aria-label="设置分类">
           {[
             { id: 'display', label: '显示与主题', icon: '◐' },
-            { id: 'cache', label: '缓存', icon: '▤' },
+            { id: 'cache', label: '存储与缓存', icon: '▤' },
             { id: 'account', label: '账号', icon: '◎' },
             { id: 'about', label: '帮助', icon: 'ⓘ' },
           ].map((tab) => (
