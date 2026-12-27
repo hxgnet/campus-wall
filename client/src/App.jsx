@@ -58,6 +58,12 @@ function BackButtonGuard() {
   useEffect(() => {
     window.__campusWallCurrentUrl = location.pathname + location.search + location.hash;
 
+    const ua = navigator.userAgent || '';
+    const isAndroidWebView = /Android/i.test(ua) &&
+      (ua.includes('; wv') || ua.includes('Version/4.0') || /WebIntoApp/i.test(ua) ||
+       !!window.Android || !!window.android || !!window.WebIntoApp || !!window.webIntoApp);
+    if (!isAndroidWebView) return;
+
     // 首页始终保留一个同地址历史哨兵；系统返回时不会直接离开 APP。
     // 其他路由不插入哨兵，确保 React Router 能正常逐级返回。
     if (location.pathname === '/' && !window.history.state?.__campusWallBackGuard) {
