@@ -137,10 +137,10 @@ export default function Header() {
                     onClick={() => { navigate(to); setDrawerOpen(false); }}
                     style={{
                       display:'flex', alignItems:'center', gap:11, minHeight:43, width:'100%',
-                      padding:'0 11px', border:0, borderRadius:10, textAlign:'left',
-                      color:isActive ? 'var(--primary)' : 'var(--ink)',
+                      padding:'0 11px', border:0, borderRadius:13, textAlign:'left',
+                      color:isActive ? 'var(--primary)' : 'var(--muted)',
                       background:isActive ? 'var(--primary-light)' : 'transparent',
-                      fontSize:13, fontWeight:isActive ? 700 : 600,
+                      fontSize:13, fontWeight:isActive ? 750 : 600,
                       cursor:'pointer', touchAction:'manipulation',
                       transition:'background .16s ease, color .16s ease, transform .12s ease',
                     }}>
