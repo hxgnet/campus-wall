@@ -72,6 +72,8 @@ export default function Settings() {
   const [brightness, setBrightness] = useState(82);
   const customThemeColor = hsbToHex(hue, saturation, brightness);
 
+  useEffect(() => { setSettingsTab(['display','cache','account','about'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'display'); }, [searchParams]);
+
   const refreshCache = async () => {
     setCacheInfo(await getLocalCacheInfo());
   };
