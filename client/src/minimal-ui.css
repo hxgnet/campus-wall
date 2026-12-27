@@ -1120,3 +1120,63 @@ body.dark.vibrant-ui .form-card {
 .visual-style-preview-vibrant i:first-child { width: 58%; background: #fff !important; }
 .visual-style-preview-vibrant i:nth-child(2) { width: 82%; }
 .visual-style-preview-vibrant i:nth-child(3) { width: 45%; }
+
+
+/* Unified interaction feedback: persistent selected state + tactile tap motion.
+   Applied across pages without changing navigation or business logic. */
+:where(button, .btn, .button, [role="button"], .site-nav-link, .post-action,
+  .media-btn, .filter-chip, .cat-tab, .tab-button, .settings-tab, .wallet-tab,
+  .visual-style-card, .bottom-nav-item, .icon-button) {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color .18s ease,
+    color .18s ease,
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .16s cubic-bezier(.2,.8,.2,1),
+    filter .18s ease;
+  transform-origin: center;
+}
+:where(button, .btn, .button, [role="button"], .site-nav-link, .post-action,
+  .media-btn, .filter-chip, .cat-tab, .tab-button, .settings-tab, .wallet-tab,
+  .visual-style-card, .bottom-nav-item, .icon-button):active:not(:disabled) {
+  transform: scale(.965);
+  filter: brightness(.97);
+}
+:where(button, .btn, .button, [role="button"], .site-nav-link, .post-action,
+  .media-btn, .filter-chip, .cat-tab, .tab-button, .settings-tab, .wallet-tab,
+  .visual-style-card, .bottom-nav-item, .icon-button):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--primary) 62%, transparent);
+  outline-offset: 2px;
+}
+:where(button, .btn, .button, [role="button"], .site-nav-link, .post-action,
+  .media-btn, .filter-chip, .cat-tab, .tab-button, .settings-tab, .wallet-tab,
+  .visual-style-card, .icon-button).active,
+:where(button, .btn, .button, [role="button"], .post-action, .media-btn,
+  .filter-chip, .cat-tab, .tab-button, .settings-tab, .wallet-tab,
+  .visual-style-card, .icon-button)[aria-pressed="true"],
+:where(button, .btn, .button, [role="button"], .filter-chip, .cat-tab,
+  .tab-button, .settings-tab, .wallet-tab, .visual-style-card)[aria-selected="true"],
+:where(button, .btn, .button, [role="button"], .filter-chip, .cat-tab,
+  .tab-button, .settings-tab, .wallet-tab, .visual-style-card)[data-active="true"],
+:where(button, .btn, .button, [role="button"])[data-state="active"] {
+  color: var(--primary) !important;
+  background: var(--primary-light) !important;
+  border-color: color-mix(in srgb, var(--primary) 38%, var(--line)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 13%, transparent),
+    0 3px 10px color-mix(in srgb, var(--primary) 12%, transparent) !important;
+}
+:where(button, .btn, .button, [role="button"], .site-nav-link, .post-action,
+  .media-btn, .filter-chip, .cat-tab, .tab-button, .settings-tab, .wallet-tab,
+  .visual-style-card, .bottom-nav-item, .icon-button):disabled {
+  cursor: not-allowed;
+  transform: none !important;
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, .btn, .button, [role="button"], .site-nav-link, .post-action,
+    .media-btn, .filter-chip, .cat-tab, .tab-button, .settings-tab, .wallet-tab,
+    .visual-style-card, .bottom-nav-item, .icon-button) {
+    transition: none !important;
+  }
+}
