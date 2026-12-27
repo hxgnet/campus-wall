@@ -67,6 +67,9 @@ export default function Notifications() {
     if (results[0].status === 'fulfilled') {
       try {
         await api.markAllRead();
+        const readNotifications = (Array.isArray(results[0].value) ? results[0].value : []).map((item) => ({ ...item, is_read: true }));
+        setList(readNotifications);
+        if (user?.uid && isCacheEnabled('notifications')) void saveLocalNotifications(user.uid, readNotifications);
         window.dispatchEvent(new Event('notifications-read'));
       } catch (error) {
         errors.push(`标记已读失败：${error.message || '网络异常'}`);
