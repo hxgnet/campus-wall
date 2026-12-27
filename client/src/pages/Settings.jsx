@@ -94,7 +94,7 @@ export default function Settings() {
     try {
       const payPassword = await appPrompt(`购买主题色需要支付 ${cost} 鹏币，请输入 6 位支付密码`, '', { title: '确认付款', placeholder: '6 位数字支付密码', inputType: 'password', inputMode: 'numeric', maxLength: 6 });
     if (payPassword === null) return;
-    if (!/^\\d{6}$/.test(payPassword)) { alert('请输入正确的 6 位数字支付密码'); return; }
+    if (!/^\d{6}$/.test(payPassword)) { alert('请输入正确的 6 位数字支付密码'); return; }
       const result = await api.purchaseTheme(mode, color, payPassword);
       setAccent(result.color);
       setThemeCoins(Number(result.coins || 0));
