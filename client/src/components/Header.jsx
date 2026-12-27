@@ -30,24 +30,32 @@ function pageTitle(pathname, search = '') {
   return '鹏墙';
 }
 
-const MENU = [
-  ['/', 'home', '推荐', 'feed-recommended'],
-  ['/?feed=following', 'heart', '关注', 'feed-following'],
-  ['/store', 'shopping-bag', '校园商店', 'store'],
-  ['/activities', 'calendar', '校园活动', 'activities'],
-  ['/create', 'plus', '发布动态', 'create'],
-  ['/messages?tab=direct', 'message-circle', '私聊', 'direct'],
-  ['/messages?tab=groups', 'users', '群聊', 'groups'],
-  ['/friends', 'users', '好友', 'friends'],
-  ['/nearby', 'location', '附近的人', 'nearby'],
-  ['/wallet', 'wallet', '鹏币钱包', 'wallet'],
-  ['/favorites', 'bookmark', '我的收藏', 'favorites'],
-  ['/notifications', 'bell', '通知中心', 'notifications'],
-  ['/about', 'info', '校园介绍', 'about'],
-  ['/settings?tab=display', 'palette', '主题与外观', 'settings-display'],
-  ['/settings?tab=cache', 'database', '存储与缓存', 'settings-cache'],
-  ['/settings?tab=account', 'user-round-cog', '账号与隐私', 'settings-account'],
-  ['/settings?tab=about', 'circle-help', '帮助与关于', 'settings-about'],
+const MENU_SECTIONS = [
+  { title: '校园广场', items: [
+    ['/', 'home', '推荐', 'feed-recommended'],
+    ['/?feed=following', 'heart', '关注', 'feed-following'],
+    ['/create', 'plus', '发布动态', 'create'],
+    ['/activities', 'calendar', '校园活动', 'activities'],
+  ]},
+  { title: '社交互动', items: [
+    ['/messages?tab=direct', 'message-circle', '私聊', 'direct'],
+    ['/messages?tab=groups', 'users', '群聊', 'groups'],
+    ['/friends', 'users', '好友', 'friends'],
+    ['/nearby', 'location', '附近的人', 'nearby'],
+  ]},
+  { title: '我的服务', items: [
+    ['/store', 'shopping-bag', '校园商店', 'store'],
+    ['/wallet', 'wallet', '钱包', 'wallet'],
+    ['/favorites', 'bookmark', '我的收藏', 'favorites'],
+    ['/notifications', 'bell', '通知中心', 'notifications'],
+  ]},
+  { title: '校园与设置', items: [
+    ['/about', 'info', '校园介绍', 'about'],
+    ['/settings?tab=display', 'palette', '主题与外观', 'settings-display'],
+    ['/settings?tab=cache', 'database', '存储与缓存', 'settings-cache'],
+    ['/settings?tab=account', 'user-round-cog', '账号与隐私', 'settings-account'],
+    ['/settings?tab=about', 'circle-help', '帮助与关于', 'settings-about'],
+  ]},
 ];
 
 const overlayStyle = {
@@ -113,44 +121,52 @@ export default function Header() {
             </div>
             <nav className="site-nav" aria-label="主菜单"
               style={{ display:'grid', gap:4, flex:1, alignContent:'start' }}>
-              {MENU.map(([to, icon, label, key]) => {
-                const [targetPath, targetQuery = ''] = to.split('?');
-                const params = new URLSearchParams(location.search);
-                const targetParams = new URLSearchParams(targetQuery);
-                let isActive = false;
-                if (key.startsWith('feed-')) {
-                  const isFeedPage = location.pathname === '/' || location.pathname.startsWith('/post/');
-                  const isFollowing = params.get('feed') === 'following';
-                  isActive = isFeedPage && (key === 'feed-following' ? isFollowing : !isFollowing);
-                } else if (key === 'direct') {
-                  isActive = location.pathname.startsWith('/messages/') || (location.pathname === '/messages' && params.get('tab') === 'direct');
-                } else if (key === 'groups') {
-                  isActive = location.pathname.startsWith('/groups/') || (location.pathname === '/messages' && params.get('tab') !== 'direct');
-                } else if (key.startsWith('settings-')) {
-                  isActive = location.pathname === '/settings' && (params.get('tab') || 'display') === key.slice('settings-'.length);
-                } else {
-                  isActive = location.pathname === targetPath || (targetPath !== '/' && location.pathname.startsWith(`${targetPath}/`));
-                }
-                return (
-                  <button key={to} type="button" className={`site-nav-link${isActive ? ' is-active' : ''}`}
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => { navigate(to); setDrawerOpen(false); }}
-                    style={{
-                      display:'flex', alignItems:'center', gap:11, minHeight:43, width:'100%',
-                      padding:'0 11px', border:0, borderRadius:13, textAlign:'left',
-                      color:isActive ? 'var(--primary)' : 'var(--muted)',
-                      background:isActive ? 'var(--primary-light)' : 'transparent',
-                      fontSize:13, fontWeight:isActive ? 750 : 600,
-                      cursor:'pointer', touchAction:'manipulation',
-                      transition:'background .16s ease, color .16s ease, transform .12s ease',
-                    }}>
-                    <span className="site-nav-icon" style={{ width:22, flex:'0 0 22px', display:'grid', placeItems:'center' }}>
-                      <NavGlyph name={icon} />
-                    </span>
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
+              {MENU_SECTIONS.map((section) => (
+                <section className="nav-menu-section" key={section.title} aria-label={section.title}
+                  style={{ display:'grid', gap:3, marginBottom:9 }}>
+                  <div className="nav-menu-section-title" style={{
+                    padding:'8px 11px 4px', color:'var(--muted)', fontSize:10,
+                    fontWeight:800, letterSpacing:'.12em', textTransform:'uppercase',
+                  }}>{section.title}</div>
+                  {section.items.map(([to, icon, label, key]) => {
+                    const [targetPath] = to.split('?');
+                    const params = new URLSearchParams(location.search);
+                    let isActive = false;
+                    if (key.startsWith('feed-')) {
+                      const isFeedPage = location.pathname === '/' || location.pathname.startsWith('/post/');
+                      const isFollowing = params.get('feed') === 'following';
+                      isActive = isFeedPage && (key === 'feed-following' ? isFollowing : !isFollowing);
+                    } else if (key === 'direct') {
+                      isActive = location.pathname.startsWith('/messages/') || (location.pathname === '/messages' && params.get('tab') === 'direct');
+                    } else if (key === 'groups') {
+                      isActive = location.pathname.startsWith('/groups/') || (location.pathname === '/messages' && params.get('tab') !== 'direct');
+                    } else if (key.startsWith('settings-')) {
+                      isActive = location.pathname === '/settings' && (params.get('tab') || 'display') === key.slice('settings-'.length);
+                    } else {
+                      isActive = location.pathname === targetPath || (targetPath !== '/' && location.pathname.startsWith(`${targetPath}/`));
+                    }
+                    return (
+                      <button key={to} type="button" className={`site-nav-link${isActive ? ' is-active' : ''}`}
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => { navigate(to); setDrawerOpen(false); }}
+                        style={{
+                          display:'flex', alignItems:'center', gap:11, minHeight:43, width:'100%',
+                          padding:'0 11px', border:0, borderRadius:13, textAlign:'left',
+                          color:isActive ? 'var(--primary)' : 'var(--muted)',
+                          background:isActive ? 'var(--primary-light)' : 'transparent',
+                          fontSize:13, fontWeight:isActive ? 750 : 600,
+                          cursor:'pointer', touchAction:'manipulation',
+                          transition:'background .16s ease, color .16s ease, transform .12s ease',
+                        }}>
+                        <span className="site-nav-icon" style={{ width:22, flex:'0 0 22px', display:'grid', placeItems:'center' }}>
+                          <NavGlyph name={icon} />
+                        </span>
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </section>
+              ))}
             </nav>
             <div className="site-sidebar-footer" style={{ marginTop:'auto', paddingTop:12, borderTop:'1px solid var(--line)' }}>
               <Link to={profileTo} className="site-account-link"
