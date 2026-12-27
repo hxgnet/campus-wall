@@ -1180,3 +1180,56 @@ body.dark.vibrant-ui .form-card {
     transition: none !important;
   }
 }
+
+
+/* 统一所有页面导航与页签的持久选中态：始终使用当前主题色 */
+:where(
+  .site-nav-link.is-active,
+  .bottom-nav-item.active,
+  .feed-mode-tab.active,
+  .sort-tab.active,
+  .cat-tab.active,
+  .messages-tab.active,
+  .settings-tab.active,
+  .wallet-tab.active,
+  .friends-tab.active,
+  .notification-tab.active,
+  .profile-interaction-tabs button.active,
+  .store-tabs button.active,
+  .feed-layout-switch > button.active,
+  .settings-style-options button.active,
+  .filter-chip.active,
+  .tab-button.active,
+  .admin-user-tabs button.active,
+  .visual-style-card.active,
+  [role="tab"][aria-selected="true"]
+){
+  color:var(--primary)!important;
+  background:var(--primary-light)!important;
+  border-color:color-mix(in srgb,var(--primary) 30%,var(--line))!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 8%,transparent)!important;
+  opacity:1!important;
+}
+:where(
+  .site-nav-link.is-active,
+  .bottom-nav-item.active,
+  .feed-mode-tab.active,
+  .sort-tab.active,
+  .cat-tab.active,
+  .messages-tab.active,
+  .settings-tab.active,
+  .wallet-tab.active,
+  .friends-tab.active,
+  .notification-tab.active,
+  .profile-interaction-tabs button.active,
+  .store-tabs button.active,
+  .feed-layout-switch > button.active,
+  .settings-style-options button.active,
+  .filter-chip.active,
+  .tab-button.active,
+  .admin-user-tabs button.active,
+  .visual-style-card.active,
+  [role="tab"][aria-selected="true"]
+){
+  font-weight:800!important;
+}
