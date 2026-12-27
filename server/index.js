@@ -1968,7 +1968,22 @@ app.post('/api/messages/:uid/stored', auth, async (req, res) => {
     ).run(id, req.user.uid);
     acknowledged += 1;
   }
-  res.json({ ok: true, acknowledged, pruned: 0 });
+  const pruned = await db.prepare(`
+    WITH candidates AS (
+      SELECT m.id FROM messages m
+      WHERE ((m.from_uid = ? AND m.to_uid = ?) OR (m.from_uid = ? AND m.to_uid = ?))
+        AND m.body_pruned_at IS NULL AND m.body_hash IS NOT NULL AND m.recalled = FALSE
+        AND (
+          (EXISTS (SELECT 1 FROM message_delivery_receipts r WHERE r.message_id = m.id)
+           AND NOT EXISTS (SELECT 1 FROM message_delivery_receipts r WHERE r.message_id = m.id AND r.stored_at IS NULL))
+          OR m.created_at < to_char(now() AT TIME ZONE 'Asia/Shanghai' - interval '30 days','YYYY-MM-DD HH24:MI:SS')
+        )
+      ORDER BY m.id ASC LIMIT 100
+    )
+    UPDATE messages SET content = '', media = NULL, share_type = NULL, share_id = NULL, body_pruned_at = ${NOW_TEXT}
+    WHERE id IN (SELECT id FROM candidates)
+  `).run(req.user.uid, req.params.uid, req.params.uid, req.user.uid);
+  res.json({ ok: true, acknowledged, pruned: pruned.changes || 0 });
 });
 
 // 本地仍有副本的会话参与者可以随时把消息补回服务器，不要求对端同时在线。
