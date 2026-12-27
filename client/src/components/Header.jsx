@@ -1,6 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from './BrandMark.jsx';
 import NavGlyph from './NavGlyph.jsx';
@@ -45,16 +44,39 @@ const MENU = [
   ['/settings', 'settings', '设置'],
 ];
 
+const overlayStyle = {
+  position: 'fixed', inset: 0, zIndex: 2147483000, display: 'flex',
+  alignItems: 'stretch', background: 'rgba(8,13,24,.48)',
+  pointerEvents: 'auto', touchAction: 'manipulation',
+};
+const drawerStyle = {
+  position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column',
+  width: 'min(304px,84vw)', maxWidth: 'calc(100vw - 28px)',
+  height: '100vh', maxHeight: '100dvh', minHeight: 0,
+  overflowX: 'hidden', overflowY: 'auto', overscrollBehavior: 'contain',
+  boxSizing: 'border-box',
+  padding: 'calc(17px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))',
+  color: 'var(--ink)', background: 'var(--paper)',
+  borderRight: '1px solid var(--line)', borderRadius: '0 18px 18px 0',
+  boxShadow: '12px 0 38px rgba(0,0,0,.22)',
+  animation: 'nav-drawer-in .2s ease-out both',
+  pointerEvents: 'auto', touchAction: 'pan-y',
+};
+
 export default function Header() {
   const { user } = useAuth();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const profileTo = user ? `/profile/${user.uid}` : '/login';
+
   return (
     <>
       <header className="topbar">
         <div className="topbar-left">
-          <button type="button" className="topbar-brand-button" aria-label="打开左侧导航栏" aria-expanded={drawerOpen} onClick={() => setDrawerOpen((open) => !open)}>
+          <button type="button" className="topbar-brand-button"
+            aria-label="打开左侧导航栏" aria-controls="pengshan-main-drawer"
+            aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}
+            style={{ position: 'relative', zIndex: 130, pointerEvents: 'auto', touchAction: 'manipulation' }}>
             <span className="site-brand-mark"><BrandMark /></span>
           </button>
           <div className="topbar-heading">
@@ -62,34 +84,63 @@ export default function Header() {
             <small>石狮市鹏山实验学校</small>
           </div>
         </div>
-        <Link to={location.pathname === '/' ? '/search?scope=posts' : location.pathname === '/store' ? '/search?scope=products' : '/search'} className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
+        <Link to={location.pathname === '/' ? '/search?scope=posts' : location.pathname === '/store' ? '/search?scope=products' : '/search'}
+          className="site-search-shortcut" aria-label="搜索"><NavGlyph name="search" /></Link>
       </header>
-      {drawerOpen && createPortal(
-        <div className="nav-drawer-layer" role="presentation" onKeyDown={(event) => { if (event.key === 'Escape') setDrawerOpen(false); }}>
-          <button type="button" className="nav-drawer-scrim" aria-label="关闭导航栏" onClick={() => setDrawerOpen(false)} />
-          <aside className="nav-drawer" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label="主导航">
-            <div className="nav-drawer-head">
+
+      {drawerOpen && (
+        <div className="nav-drawer-layer" role="presentation" style={overlayStyle}
+          onClick={() => setDrawerOpen(false)}
+          onKeyDown={(event) => { if (event.key === 'Escape') setDrawerOpen(false); }}>
+          <aside id="pengshan-main-drawer" className="nav-drawer" role="dialog"
+            aria-modal="true" aria-label="主导航" style={drawerStyle}
+            onClick={(event) => event.stopPropagation()}>
+            <div className="nav-drawer-head" style={{ display:'flex', alignItems:'center', gap:10, padding:'0 3px 14px', marginBottom:12, borderBottom:'1px solid var(--line)' }}>
               <span className="site-brand-mark"><BrandMark /></span>
-              <div className="site-brand-copy"><strong>鹏墙</strong><small>石狮市鹏山实验学校</small></div>
-              <button type="button" className="nav-drawer-close" aria-label="关闭" onClick={() => setDrawerOpen(false)}>×</button>
+              <div className="site-brand-copy" style={{ flex:1, minWidth:0 }}>
+                <strong>鹏墙</strong><small>石狮市鹏山实验学校</small>
+              </div>
+              <button type="button" className="nav-drawer-close" aria-label="关闭导航栏"
+                onClick={() => setDrawerOpen(false)}
+                style={{ width:36, height:36, flex:'0 0 36px', borderRadius:10, fontSize:22, lineHeight:1 }}>×</button>
             </div>
-            <nav className="site-nav">
+            <nav className="site-nav" aria-label="主菜单"
+              style={{ display:'grid', gap:4, flex:1, alignContent:'start' }}>
               {MENU.map(([to, icon, label]) => (
-                <NavLink key={to} to={to} end={to === '/'} className={({isActive}) => `site-nav-link${isActive ? ' is-active' : ''}`} onClick={() => setDrawerOpen(false)}>
-                  <span className="site-nav-icon"><NavGlyph name={icon} /></span><span>{label}</span>
+                <NavLink key={to} to={to} end={to === '/'}
+                  className={({isActive}) => `site-nav-link${isActive ? ' is-active' : ''}`}
+                  onClick={() => setDrawerOpen(false)}
+                  style={({isActive}) => ({
+                    display:'flex', alignItems:'center', gap:11, minHeight:43,
+                    padding:'0 11px', borderRadius:10,
+                    color:isActive ? 'var(--primary)' : 'var(--ink)',
+                    background:isActive ? 'var(--primary-light)' : 'transparent',
+                    textDecoration:'none', fontSize:13, fontWeight:isActive ? 700 : 600,
+                    touchAction:'manipulation',
+                  })}>
+                  <span className="site-nav-icon" style={{ width:22, flex:'0 0 22px', display:'grid', placeItems:'center' }}>
+                    <NavGlyph name={icon} />
+                  </span>
+                  <span>{label}</span>
                 </NavLink>
               ))}
             </nav>
-            <div className="site-sidebar-footer">
-              <Link to={profileTo} className="site-account-link" onClick={() => setDrawerOpen(false)}>
-                <span className="site-account-avatar">{user?.avatar ? <img src={user.avatar} alt="" /> : <NavGlyph name="user" />}</span>
-                <span className="site-account-copy"><strong>{user?.nickname || user?.username || '登录 / 我的主页'}</strong><small>{user ? '查看个人主页' : '登录账号'}</small></span>
+            <div className="site-sidebar-footer" style={{ marginTop:'auto', paddingTop:12, borderTop:'1px solid var(--line)' }}>
+              <Link to={profileTo} className="site-account-link"
+                onClick={() => setDrawerOpen(false)}
+                style={{ display:'flex', alignItems:'center', gap:10, padding:8, color:'var(--ink)', textDecoration:'none' }}>
+                <span className="site-account-avatar" style={{ width:36, height:36, flex:'0 0 36px', overflow:'hidden', borderRadius:'50%' }}>
+                  {user?.avatar ? <img src={user.avatar} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} /> : <NavGlyph name="user" />}
+                </span>
+                <span className="site-account-copy" style={{ display:'grid', minWidth:0, flex:1 }}>
+                  <strong>{user?.nickname || user?.username || '登录 / 我的主页'}</strong>
+                  <small>{user ? '查看个人主页' : '登录账号'}</small>
+                </span>
                 <span className="site-account-arrow">›</span>
               </Link>
             </div>
           </aside>
-        </div>,
-        document.body
+        </div>
       )}
     </>
   );
