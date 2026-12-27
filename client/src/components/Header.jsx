@@ -35,7 +35,6 @@ const MENU = [
   ['/store', 'shopping-bag', '校园商店', 'store'],
   ['/activities', 'calendar', '校园活动', 'activities'],
   ['/create', 'plus', '发布动态', 'create'],
-  ['/messages', 'message', '消息中心', 'messages'],
   ['/messages?tab=direct', 'message-circle', '私聊', 'direct'],
   ['/messages?tab=groups', 'users', '群聊', 'groups'],
   ['/friends', 'users', '好友', 'friends'],
@@ -130,7 +129,6 @@ export default function Header() {
                   isActive = location.pathname === '/settings' && params.get('tab') === key.slice('settings-'.length);
                 } else {
                   isActive = location.pathname === targetPath || (targetPath !== '/' && location.pathname.startsWith(`${targetPath}/`));
-                  if (key === 'messages') isActive = location.pathname === '/messages' && !['direct','groups'].includes(params.get('tab'));
                 }
                 return (
                   <button key={to} type="button" className={`site-nav-link${isActive ? ' is-active' : ''}`}
