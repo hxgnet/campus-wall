@@ -30,6 +30,8 @@ export default function MessagesHub() {
   const [error, setError] = useState('');
   const [notificationUnread, setNotificationUnread] = useState(0);
 
+  useEffect(() => { setMessageTab(searchParams.get('tab') === 'direct' ? 'direct' : 'groups'); }, [searchParams]);
+
   const load = () => {
     groupsQuery.reload();
     conversationsQuery.reload();
