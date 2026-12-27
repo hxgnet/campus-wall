@@ -1181,11 +1181,10 @@ body.dark.vibrant-ui .form-card {
   }
 }
 
-
-/* 统一所有页面导航与页签的持久选中态：始终使用当前主题色 */
-:where(
+/* 强化选中态：使用用户当前主题主色的实色底，避免浅色底被误认为非主题色 */
+body :is(
   .site-nav-link.is-active,
-  .bottom-nav-item.active,
+  .bottom-nav-item.active:not(.bottom-nav-primary),
   .feed-mode-tab.active,
   .sort-tab.active,
   .cat-tab.active,
@@ -1204,32 +1203,24 @@ body.dark.vibrant-ui .form-card {
   .visual-style-card.active,
   [role="tab"][aria-selected="true"]
 ){
-  color:var(--primary)!important;
-  background:var(--primary-light)!important;
-  border-color:color-mix(in srgb,var(--primary) 30%,var(--line))!important;
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 8%,transparent)!important;
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  background:var(--primary)!important;
+  background-image:none!important;
+  border:1.5px solid var(--primary)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 24%,transparent),
+    0 5px 16px color-mix(in srgb,var(--primary) 38%,transparent),
+    inset 0 1px 0 rgba(255,255,255,.28)!important;
+  font-weight:850!important;
   opacity:1!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.12);
 }
-:where(
-  .site-nav-link.is-active,
-  .bottom-nav-item.active,
-  .feed-mode-tab.active,
-  .sort-tab.active,
-  .cat-tab.active,
-  .messages-tab.active,
-  .settings-tab.active,
-  .wallet-tab.active,
-  .friends-tab.active,
-  .notification-tab.active,
-  .profile-interaction-tabs button.active,
-  .store-tabs button.active,
-  .feed-layout-switch > button.active,
-  .settings-style-options button.active,
-  .filter-chip.active,
-  .tab-button.active,
-  .admin-user-tabs button.active,
-  .visual-style-card.active,
-  [role="tab"][aria-selected="true"]
-){
-  font-weight:800!important;
+body :is(.site-nav-link.is-active,.bottom-nav-item.active:not(.bottom-nav-primary)) .site-nav-icon,
+body .bottom-nav-item.active:not(.bottom-nav-primary) .bottom-nav-icon,
+body .bottom-nav-item.active:not(.bottom-nav-primary) .bottom-nav-label{
+  color:#fff!important;
+}
+body :is(.cat-tab.active,.filter-chip.active,.tab-button.active)[aria-selected="true"]{
+  outline:2px solid color-mix(in srgb,var(--primary) 42%,transparent);
+  outline-offset:2px;
 }
