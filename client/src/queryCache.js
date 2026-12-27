@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { clearLocalNotifications } from './notificationHistory.js';
 
 const PREFIX = 'campus-wall:query:v1:';
 const SESSION_EVENT = 'campus-wall:query-session';
@@ -196,6 +197,7 @@ export async function clearLocalCache(category = 'all') {
       } catch {}
     }
   }
+  if (category === 'all' || category === 'notifications') await clearLocalNotifications();
   try { window.dispatchEvent(new CustomEvent(SESSION_EVENT)); } catch {}
 }
 function currentScope() {
