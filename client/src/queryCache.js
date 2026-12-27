@@ -372,7 +372,7 @@ export function prefetchQuery(key, fetcher, options = {}) {
 }
 
 export function useCachedQuery(key, fetcher, options = {}) {
-  const { enabled = true, persist = true } = options;
+  const { enabled = true, persist = true, staleWhileRevalidate = false, staleTime = 5 * 60 * 1000 } = options;
   const [sessionVersion, setSessionVersion] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
   const [result, setResult] = useState(null);
@@ -405,8 +405,9 @@ export function useCachedQuery(key, fetcher, options = {}) {
     let snapshot = readEntry(scope, key);
     const previous = resultRef.current;
     const previousData = previous && previous.key === key && previous.scope === scope ? previous.data : null;
-    // 缓存仅用于持久化，不在服务端完成本次校验前展示；避免其他设备/管理员删除后短暂复现。
-    const initialData = null;
+    // 近期缓存先展示，后台同步校验；过期缓存仍等待服务器，避免长期显示已删除内容。
+    const initialData = staleWhileRevalidate && snapshot && Date.now() - snapshot.updatedAt <= staleTime
+      ? snapshot.data : null;
     const startGeneration = generation;
     setResult({ key, scope, data: initialData, loading: initialData === null || initialData === undefined, validating: true, error: null });
     if (!snapshot && initialData == null && scope) {
