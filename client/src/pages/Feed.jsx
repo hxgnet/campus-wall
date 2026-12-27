@@ -67,11 +67,11 @@ export default function Feed() {
 
   const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
   const feedKey = makeQueryKey('posts', feedParams);
-  const feed = useCachedQuery(feedKey, () => api.getPosts(feedParams));
-  const pinnedQuery = useCachedQuery('posts:pinned', () => api.getPinnedPosts());
-  const categoriesQuery = useCachedQuery('categories', () => api.getCategories());
+  const feed = useCachedQuery(feedKey, () => api.getPosts(feedParams), { staleWhileRevalidate: true, staleTime: 5 * 60 * 1000 });
+  const pinnedQuery = useCachedQuery('posts:pinned', () => api.getPinnedPosts(), { staleWhileRevalidate: true, staleTime: 10 * 60 * 1000 });
+  const categoriesQuery = useCachedQuery('categories', () => api.getCategories(), { staleWhileRevalidate: true, staleTime: 60 * 60 * 1000 });
   const activityParams = { category: '活动', page: 1, pageSize: 5, sort: 'new' };
-  const activitiesQuery = useCachedQuery(makeQueryKey('posts', activityParams), () => api.getPosts(activityParams));
+  const activitiesQuery = useCachedQuery(makeQueryKey('posts', activityParams), () => api.getPosts(activityParams), { staleWhileRevalidate: true, staleTime: 5 * 60 * 1000 });
 
   useEffect(() => {
     let active = true;
