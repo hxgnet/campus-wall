@@ -171,3 +171,41 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
 }
+
+/* Unified page loading skeletons: existing loading states keep their logic,
+   but render stable placeholders instead of plain loading text. */
+@keyframes campus-skeleton-shimmer {
+  0% { background-position: 110% 0; }
+  100% { background-position: -110% 0; }
+}
+.loading {
+  position: relative;
+  display: block;
+  min-height: 76px;
+  padding: 18px !important;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: transparent !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  text-align: left !important;
+}
+.loading::before,
+.loading::after {
+  content: "";
+  display: block;
+  height: 11px;
+  margin: 4px 0 12px;
+  border-radius: 20px;
+  background: linear-gradient(90deg, var(--canvas) 0%, var(--line) 45%, var(--canvas) 90%);
+  background-size: 220% 100%;
+  animation: campus-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.loading::before { width: 66%; }
+.loading::after { width: 42%; margin-bottom: 0; }
+.loading[style*="text-align: center"] { text-align: left !important; }
+@media (prefers-reduced-motion: reduce) {
+  .loading::before, .loading::after { animation: none; }
+}
