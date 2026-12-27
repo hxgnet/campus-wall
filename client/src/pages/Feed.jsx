@@ -6,6 +6,23 @@ import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
 
+
+function FeedPostSkeleton() {
+  return (
+    <div className="feed-skeleton-list" aria-label="正在加载帖子">
+      {[0, 1, 2].map((item) => (
+        <article className="post-card feed-skeleton-card" key={item}>
+          <div className="feed-skeleton-author"><i className="feed-skeleton-block feed-skeleton-avatar" /><div className="feed-skeleton-grow"><i className="feed-skeleton-block feed-skeleton-line medium" /><i className="feed-skeleton-block feed-skeleton-line short" /></div></div>
+          <i className="feed-skeleton-block feed-skeleton-media" />
+          <i className="feed-skeleton-block feed-skeleton-line long" />
+          <i className="feed-skeleton-block feed-skeleton-line medium" />
+          <div className="feed-skeleton-actions"><i className="feed-skeleton-block feed-skeleton-action" /><i className="feed-skeleton-block feed-skeleton-action" /><i className="feed-skeleton-block feed-skeleton-action" /></div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 function asArray(value) {
   return Array.isArray(value) ? value : [];
 }
@@ -311,7 +328,7 @@ export default function Feed() {
           <button type="button" className={feedLayoutMode === 'single' ? 'active' : ''} aria-pressed={feedLayoutMode === 'single'} onClick={() => changeFeedLayout('single')}>☰ 单列展示</button>
         </div>
         <div className={`feed-list ${feedLayoutMode === 'grid' ? 'feed-grid-mode' : 'feed-single-mode'}`}>
-          {loading && posts.length === 0 ? <div className="loading">加载中...</div> :
+          {loading && posts.length === 0 ? <FeedPostSkeleton /> :
             posts.length === 0 ? (
               <div className="empty"><div className="empty-icon">📭</div><div>{feedMode === 'following' ? '你关注的人还没有发布动态' : '还没有帖子，快来发第一条吧！'}</div></div>
             ) : posts.map((p) => <PostCard key={p.id} post={p} layoutMode={feedLayoutMode} onLikeChange={onLikeChange} favorited={favoriteIds.has(String(p.id))} onFavoriteChange={onFavoriteChange} />)
