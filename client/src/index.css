@@ -1725,3 +1725,52 @@ button:not(.bottom-nav-item)[aria-selected="true"] > *,
 [role="button"][aria-selected="true"] > *{
   -webkit-text-fill-color:currentColor!important;
 }
+
+
+/* WebView text visibility safeguard: active/selected controls must retain readable labels. */
+button, button *,
+[role="button"], [role="button"] *,
+[role="tab"], [role="tab"] *,
+.site-nav-link, .site-nav-link *,
+.bottom-nav-item, .bottom-nav-item *,
+.cat-tab, .cat-tab *,
+.feed-mode-tab, .feed-mode-tab *,
+.settings-tab, .settings-tab *,
+.wallet-tab, .wallet-tab *,
+.friends-tab, .friends-tab *,
+.notification-tab, .notification-tab *,
+.messages-tab, .messages-tab * {
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none;
+}
+button, [role="button"], [role="tab"],
+.site-nav-link, .bottom-nav-item, .cat-tab,
+.feed-mode-tab, .settings-tab, .wallet-tab,
+.friends-tab, .notification-tab, .messages-tab {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+button.is-active, button.active, button[aria-selected="true"],
+[role="button"].is-active, [role="button"].active,
+[role="tab"].active, [role="tab"][aria-selected="true"],
+.site-nav-link.is-active, .bottom-nav-item.active,
+.cat-tab.active, .cat-tab[aria-selected="true"],
+.feed-mode-tab.active, .settings-tab.active, .wallet-tab.active,
+.friends-tab.active, .notification-tab.active, .messages-tab.active {
+  color: var(--primary) !important;
+  -webkit-text-fill-color: var(--primary) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+button.is-active *, button.active *, button[aria-selected="true"] *,
+[role="button"].is-active *, [role="button"].active *,
+[role="tab"].active *, [role="tab"][aria-selected="true"] *,
+.site-nav-link.is-active *, .bottom-nav-item.active *,
+.cat-tab.active *, .cat-tab[aria-selected="true"] *,
+.feed-mode-tab.active *, .settings-tab.active *, .wallet-tab.active *,
+.friends-tab.active *, .notification-tab.active *, .messages-tab.active * {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
