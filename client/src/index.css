@@ -1750,15 +1750,17 @@ button, [role="button"], [role="tab"],
   opacity: 1 !important;
   visibility: visible !important;
 }
-button.is-active, button.active, button[aria-selected="true"],
-[role="button"].is-active, [role="button"].active,
-[role="tab"].active, [role="tab"][aria-selected="true"],
-.site-nav-link.is-active, .bottom-nav-item.active,
-.cat-tab.active, .cat-tab[aria-selected="true"],
-.feed-mode-tab.active, .settings-tab.active, .wallet-tab.active,
-.friends-tab.active, .notification-tab.active, .messages-tab.active {
-  color: var(--primary) !important;
-  -webkit-text-fill-color: var(--primary) !important;
+/* Active labels inherit their component's intended foreground color.
+   Do not force theme-color text on filled primary buttons: it becomes invisible
+   against the same theme-color background in Android WebView. */
+.site-nav-link.is-active,
+.bottom-nav-item.active,
+.feed-mode-tab.active,
+.settings-tab.active,
+.wallet-tab.active,
+.friends-tab.active,
+.notification-tab.active,
+.messages-tab.active {
   opacity: 1 !important;
   visibility: visible !important;
 }
