@@ -57,6 +57,14 @@ function BackButtonGuard() {
 
   useEffect(() => {
     window.__campusWallCurrentUrl = location.pathname + location.search + location.hash;
+
+    // 首页始终保留一个同地址历史哨兵；系统返回时不会直接离开 APP。
+    // 其他路由不插入哨兵，确保 React Router 能正常逐级返回。
+    if (location.pathname === '/' && !window.history.state?.__campusWallBackGuard) {
+      try {
+        window.history.pushState({ __campusWallBackGuard: true }, '', window.location.href);
+      } catch { /* continue if the host restricts history */ }
+    }
   }, [location.pathname, location.search, location.hash]);
 
   useEffect(() => {
