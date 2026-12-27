@@ -126,7 +126,7 @@ export default function Header() {
                 } else if (key === 'groups') {
                   isActive = location.pathname.startsWith('/groups/') || (location.pathname === '/messages' && params.get('tab') !== 'direct');
                 } else if (key.startsWith('settings-')) {
-                  isActive = location.pathname === '/settings' && params.get('tab') === key.slice('settings-'.length);
+                  isActive = location.pathname === '/settings' && (params.get('tab') || 'display') === key.slice('settings-'.length);
                 } else {
                   isActive = location.pathname === targetPath || (targetPath !== '/' && location.pathname.startsWith(`${targetPath}/`));
                 }
