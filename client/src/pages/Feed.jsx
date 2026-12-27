@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { api, CATEGORIES } from '../api.js';
 import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
@@ -45,10 +45,19 @@ function getActivityImage(post) {
 
 export default function Feed() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const [category, setCategory] = useState('all');
   const [sort, setSort] = useState('new');
-  const [feedMode, setFeedMode] = useState('all');
+  const [feedMode, setFeedMode] = useState(() => searchParams.get('feed') === 'following' ? 'following' : 'all');
+  const changeFeedMode = (mode) => {
+    setFeedMode(mode);
+    const next = new URLSearchParams(searchParams);
+    if (mode === 'following') next.set('feed', 'following');
+    else next.delete('feed');
+    setSearchParams(next, { replace: true });
+    setPagination({ key: '', posts: [], nextPage: 2 });
+  };
   // 首页帖子布局：双列卡片或单列完整卡片。
   const [feedLayoutMode, setFeedLayoutMode] = useState(() => { try { return localStorage.getItem('campus-wall:feed-layout') === 'grid' ? 'grid' : 'single'; } catch { return 'single'; } });
   const changeFeedLayout = (mode) => { setFeedLayoutMode(mode); try { localStorage.setItem('campus-wall:feed-layout', mode); } catch {} };
@@ -274,8 +283,8 @@ export default function Feed() {
 
         <div className="feed-tools">
           <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
-            <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => { setFeedMode('all'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>🌐 推荐</button>
-            <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } setFeedMode('following'); setPagination({ key: '', posts: [], nextPage: 2 }); }}>❤️ 关注</button>
+            <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => changeFeedMode('all')}>🌐 推荐</button>
+            <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } changeFeedMode('following'); }}>❤️ 关注</button>
           </div>
           <div className={`feed-toolbar feed-transition ${feedMode === 'following' ? 'following-mode' : ''}`}>
             <div className="toolbar-scroll">
