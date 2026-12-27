@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 import { api } from './api.js';
@@ -70,6 +70,87 @@ async function clearAppRuntimeCaches() {
       await Promise.all(keys.map((key) => caches.delete(key)));
     }
   } catch { /* cache storage may be unavailable in some WebViews */ }
+}
+
+function BackButtonGuard() {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.__campusWallCurrentUrl = location.pathname + location.search + location.hash;
+  }, [location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    const ua = navigator.userAgent || '';
+    const isAndroidWebView = /Android/i.test(ua) &&
+      (ua.includes('; wv') || ua.includes('Version/4.0') || /WebIntoApp/i.test(ua) ||
+       !!window.Android || !!window.android || !!window.WebIntoApp || !!window.webIntoApp);
+    if (!isAndroidWebView) return undefined;
+
+    let lastBackAt = 0;
+    let exitRequested = false;
+
+    const requestAppExit = () => {
+      if (exitRequested) return;
+      exitRequested = true;
+      let nativeExitCalled = false;
+      const nativeExitMethods = [
+        window.Android?.exitApp,
+        window.android?.exitApp,
+        window.WebIntoApp?.exitApp,
+        window.webIntoApp?.exitApp,
+        navigator.app?.exitApp,
+        window.Capacitor?.Plugins?.App?.exitApp,
+        window.Capacitor?.App?.exitApp
+      ];
+      for (const method of nativeExitMethods) {
+        if (typeof method !== 'function') continue;
+        try {
+          method.call(window.Android || window.android || window.WebIntoApp || window.webIntoApp || navigator.app || window.Capacitor?.Plugins?.App || window.Capacitor?.App);
+          nativeExitCalled = true;
+          break;
+        } catch { /* try another host bridge */ }
+      }
+      if (!nativeExitCalled) {
+        try { window.close(); } catch { /* embedded browsers may block close */ }
+      }
+      // Never let a missing native bridge send the user to an earlier page.
+      window.setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          const currentUrl = window.__campusWallCurrentUrl || '/';
+          try { window.history.pushState({ __campusWallBackGuard: true }, '', currentUrl); } catch {}
+          exitRequested = false;
+        }
+      }, 400);
+    };
+
+    const onPopState = (event) => {
+      event.stopImmediatePropagation();
+      if (typeof event.preventDefault === 'function') event.preventDefault();
+
+      const now = Date.now();
+      if (now - lastBackAt <= 2000) {
+        requestAppExit();
+        return;
+      }
+
+      lastBackAt = now;
+      const currentUrl = window.__campusWallCurrentUrl ||
+        (window.location.pathname + window.location.search + window.location.hash);
+      try {
+        window.history.pushState({ __campusWallBackGuard: true }, '', currentUrl);
+      } catch { /* history may be restricted in embedded browsers */ }
+    };
+
+    // Capture before React Router so Android back cannot consume SPA route history.
+    window.addEventListener('popstate', onPopState, true);
+    try {
+      window.history.pushState({ __campusWallBackGuard: true }, '', window.location.href);
+    } catch { /* continue if the host restricts history */ }
+
+    return () => window.removeEventListener('popstate', onPopState, true);
+  }, []);
+
+  return null;
 }
 
 function PresencePulse() {
@@ -155,6 +236,7 @@ export default function App() {
     <AppErrorBoundary>
     <ThemeProvider>
       <AuthProvider>
+        <BackButtonGuard />
         <PresencePulse />
         <div className="app-frame">
         <Header />
