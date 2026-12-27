@@ -209,8 +209,8 @@ export default function Settings() {
             {[
               { id: 'editorial', name: '校园刊物风', desc: '纸感底色 · 编辑式标题 · 清爽耐看', preview: 'editorial' },
               { id: 'simple', name: '极简清爽风', desc: '弱化卡片 · 轻量线条 · 信息优先', preview: 'simple' },
-              { id: 'glass', name: '轻透玻璃风', desc: '柔和渐层 · 半透明面板 · 柔和阴影', preview: 'glass' },
-              { id: 'vibrant', name: '活力多彩风', desc: '明快色块 · 圆润卡片 · 活泼氛围', preview: 'vibrant' },
+              { id: 'glass', name: '轻透玻璃风', desc: '多层毛玻璃 · 背景景深 · 悬浮透明面板', preview: 'glass' },
+              { id: 'vibrant', name: '活力多彩风', desc: '大胆撞色 · 几何色块 · 编辑式视觉节奏', preview: 'vibrant' },
             ].map((style) => (
               <button key={style.id} type="button"
                 className={'visual-style-card' + (uiStyle === style.id ? ' active' : '')}
