@@ -94,18 +94,18 @@ function BackButtonGuard() {
       exitRequested = true;
       let nativeExitCalled = false;
       const nativeExitMethods = [
-        window.Android?.exitApp,
-        window.android?.exitApp,
-        window.WebIntoApp?.exitApp,
-        window.webIntoApp?.exitApp,
-        navigator.app?.exitApp,
-        window.Capacitor?.Plugins?.App?.exitApp,
-        window.Capacitor?.App?.exitApp
+        [window.Android, window.Android?.exitApp],
+        [window.android, window.android?.exitApp],
+        [window.WebIntoApp, window.WebIntoApp?.exitApp],
+        [window.webIntoApp, window.webIntoApp?.exitApp],
+        [navigator.app, navigator.app?.exitApp],
+        [window.Capacitor?.Plugins?.App, window.Capacitor?.Plugins?.App?.exitApp],
+        [window.Capacitor?.App, window.Capacitor?.App?.exitApp]
       ];
-      for (const method of nativeExitMethods) {
+      for (const [owner, method] of nativeExitMethods) {
         if (typeof method !== 'function') continue;
         try {
-          method.call(window.Android || window.android || window.WebIntoApp || window.webIntoApp || navigator.app || window.Capacitor?.Plugins?.App || window.Capacitor?.App);
+          method.call(owner);
           nativeExitCalled = true;
           break;
         } catch { /* try another host bridge */ }
