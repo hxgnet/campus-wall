@@ -339,7 +339,7 @@ export const api = {
 
   // Coins（鹏币）
   getTheme: () => request('/theme'),
-  purchaseTheme: (mode, color) => request('/theme/purchase', { method: 'POST', body: JSON.stringify({ mode, color }) }),
+  purchaseTheme: (mode, color, payPassword = '') => request('/theme/purchase', { method: 'POST', body: JSON.stringify({ mode, color, payPassword }) }),
   getCoins: () => request('/coins'),
   getReferrals: () => request('/referrals'),
   claimReferral: (inviteCode) => request('/referrals/claim', { method: 'POST', body: JSON.stringify({ inviteCode }) }),
