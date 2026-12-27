@@ -1686,3 +1686,42 @@ button::after,.btn::after,.button::after,.post-action::after,
 .nav-drawer .site-nav-link.is-active > .site-nav-icon svg{
   stroke:var(--primary-dark)!important;
 }
+
+/* Global selected-button label visibility fix (bottom navigation excluded). */
+button:not(.bottom-nav-item),
+[role="button"]:not(.bottom-nav-item),
+.btn,.button,.cat-tab,.post-action,.settings-style-options button{
+  isolation:isolate!important;
+}
+button:not(.bottom-nav-item)::before,
+button:not(.bottom-nav-item)::after,
+[role="button"]:not(.bottom-nav-item)::before,
+[role="button"]:not(.bottom-nav-item)::after,
+.btn::before,.btn::after,.button::before,.button::after,
+.cat-tab::before,.cat-tab::after,.post-action::before,.post-action::after{
+  pointer-events:none!important;
+  z-index:0!important;
+}
+button:not(.bottom-nav-item) > *,
+[role="button"]:not(.bottom-nav-item) > *,
+.btn > *,.button > *,.cat-tab > *,.post-action > *{
+  position:relative!important;
+  z-index:1!important;
+  visibility:visible!important;
+  opacity:1!important;
+}
+button:not(.bottom-nav-item).active,
+button:not(.bottom-nav-item)[aria-pressed="true"],
+button:not(.bottom-nav-item)[aria-selected="true"],
+[role="button"].active,[role="button"][aria-pressed="true"],
+[role="button"][aria-selected="true"]{
+  -webkit-text-fill-color:currentColor!important;
+}
+button:not(.bottom-nav-item).active > *,
+button:not(.bottom-nav-item)[aria-pressed="true"] > *,
+button:not(.bottom-nav-item)[aria-selected="true"] > *,
+[role="button"].active > *,
+[role="button"][aria-pressed="true"] > *,
+[role="button"][aria-selected="true"] > *{
+  -webkit-text-fill-color:currentColor!important;
+}
