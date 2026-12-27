@@ -1930,15 +1930,17 @@ app.get('/api/messages/:uid', auth, async (req, res) => {
   const peer = await db.prepare(`SELECT id FROM users WHERE uid = ?`).get(peerUid);
   if (!peer) return res.status(404).json({ error: '用户不存在' });
   await db.prepare(`UPDATE messages SET read = TRUE WHERE from_uid = ? AND to_uid = ? AND read = FALSE`).run(peerUid, req.user.uid);
+  const afterId = Math.max(0, Number.parseInt(req.query.after_id || '0', 10) || 0);
   const list = await db.prepare(
     `SELECT m.id, m.from_uid, m.to_uid, m.content, m.media, m.share_type, m.share_id, m.body_pruned_at, m.read,
             m.recalled, m.quote_id, m.created_at,
             q.content AS quote_content, q.from_uid AS quote_from_uid, q.recalled AS quote_recalled,
             (SELECT nickname FROM users qu WHERE qu.uid = q.from_uid) AS quote_from_nickname
      FROM messages m LEFT JOIN messages q ON q.id = m.quote_id
-     WHERE (m.from_uid = ? AND m.to_uid = ?) OR (m.from_uid = ? AND m.to_uid = ?)
-     ORDER BY m.id ASC`
-  ).all(req.user.uid, peerUid, peerUid, req.user.uid);
+     WHERE ((m.from_uid = ? AND m.to_uid = ?) OR (m.from_uid = ? AND m.to_uid = ?))
+       AND m.id > ?
+     ORDER BY m.id ASC LIMIT 500`
+  ).all(req.user.uid, peerUid, peerUid, req.user.uid, afterId);
   list.forEach((m) => { m.media = m.recalled ? [] : parseMedia(m.media); });
   res.json(list);
 });
