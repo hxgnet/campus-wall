@@ -8,56 +8,37 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="alternate icon" type="image/png" href="/logo.png" />
     <title>鹏山校园墙 · 石狮市鹏山实验学校</title>
-    <script>
-      // 在 Vite 正式入口启动前检查版本；更新时先清理旧运行缓存，再跳转到新 HTML。
-      window.__APP_VERSION__ = %%APP_VERSION%%;
-      window.__APP_UPDATE_CHECK__ = (async function () {
-        var current = String(window.__APP_VERSION__ || '');
-        try {
-          var response = await Promise.race([
-            fetch('/?__version_check=' + Date.now(), { cache: 'no-store' }),
-            new Promise(function (_, reject) { setTimeout(function () { reject(new Error('timeout')); }, 4000); })
-          ]);
-          if (!response || !response.ok) return true;
-          var source = await response.text();
-          var match = source.match(/window\.__APP_VERSION__\s*=\s*["']([^"']+)["']/);
-          var remote = match ? match[1] : '';
-          if (!remote || !current || remote === current) return true;
-          var url = new URL(window.location.href);
-          if (url.searchParams.get('__app_refresh') === remote) return true;
-          try {
-            if ('serviceWorker' in navigator) {
-              var registrations = await navigator.serviceWorker.getRegistrations();
-              await Promise.all(registrations.map(function (item) { return item.unregister(); }));
-            }
-          } catch (_) {}
-          try {
-            if ('caches' in window) {
-              var keys = await caches.keys();
-              await Promise.all(keys.map(function (key) { return caches.delete(key); }));
-            }
-          } catch (_) {}
-          url.searchParams.set('__app_refresh', remote);
-          window.location.replace(url.toString());
-          return false;
-        } catch (_) { return true; }
-      })();
-    </script>
-
-  </head>
+</head>
   <body>
-    <div id="root"><div id="app-startup-fallback" style="min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;color:#25364a;text-align:center"><div><div style="font-size:32px;margin-bottom:12px">鹏山校园墙</div><div>正在启动，请稍候…</div></div></div></div>
-    
-    <script>
-      (function () {
-        var timer = setTimeout(function () {
-          var root = document.getElementById('root');
-          if (!root || !root.querySelector('#app-startup-fallback')) return;
-          root.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;text-align:center;color:#25364a"><section><div style="font-size:32px;margin-bottom:12px">鹏山校园墙</div><h2 style="font-size:18px">页面启动超时</h2><p style="line-height:1.7;color:#64748b">新版本正在加载，或当前网络暂时无法连接。</p><button onclick="location.reload()" style="border:0;border-radius:12px;padding:12px 22px;background:#0e5a6b;color:white;font-size:15px">重新加载</button></section></main>';
-        }, 18000);
-        window.addEventListener('error', function () { var root=document.getElementById('root'); if(root && !root.querySelector('#app-startup-fallback')) clearTimeout(timer); });
-      })();
-    </script>
-      <script type="module" src="/src/main.jsx"></script>
+    <div id="root">
+      <div class="cw-boot">
+        <header class="cw-boot-top">
+          <div class="cw-boot-brand"><i class="cw-sk cw-logo"></i><div><i class="cw-sk cw-line cw-title-line"></i><i class="cw-sk cw-line cw-sub-line"></i></div></div>
+          <i class="cw-sk cw-search"></i>
+        </header>
+        <main class="cw-boot-main">
+          <section class="cw-boot-overview"><div><i class="cw-sk cw-line cw-eyebrow"></i><i class="cw-sk cw-line cw-heading"></i><i class="cw-sk cw-line cw-description"></i></div><i class="cw-sk cw-publish"></i></section>
+          <section class="cw-sk cw-highlight"><i class="cw-sk cw-highlight-icon"></i><div class="cw-grow"><i class="cw-sk cw-line cw-sub-line"></i><i class="cw-sk cw-line cw-description"></i></div><i class="cw-sk cw-count"></i></section>
+          <section class="cw-boot-tabs"><i class="cw-sk cw-pill"></i><i class="cw-sk cw-pill"></i><i class="cw-sk cw-pill"></i><i class="cw-sk cw-pill"></i><i class="cw-sk cw-pill"></i></section>
+          <section class="cw-sk cw-sort"><i class="cw-sk cw-line cw-description"></i><div class="cw-boot-tabs"><i class="cw-sk cw-pill"></i><i class="cw-sk cw-pill"></i><i class="cw-sk cw-pill"></i><i class="cw-sk cw-pill"></i></div></section>
+          <section class="cw-sk cw-post"><div class="cw-boot-author"><i class="cw-sk cw-avatar"></i><div class="cw-grow"><i class="cw-sk cw-line cw-sub-line"></i><i class="cw-sk cw-line cw-description"></i></div></div><i class="cw-sk cw-banner"></i><i class="cw-sk cw-media"></i><i class="cw-sk cw-line cw-post-line"></i><i class="cw-sk cw-line cw-post-line short"></i></section>
+        </main>
+        <nav class="cw-boot-nav"><i class="cw-sk cw-nav-item"></i><i class="cw-sk cw-nav-item"></i><i class="cw-sk cw-nav-item"></i><i class="cw-sk cw-nav-item"></i><i class="cw-sk cw-nav-item"></i></nav>
+      </div>
+      <style>
+        .cw-boot{min-height:100vh;background:#f4f6f1;color:#24342d;font-family:system-ui,-apple-system,"Noto Sans SC",sans-serif}
+        .cw-sk{display:block;background:linear-gradient(100deg,#e7eae4 20%,#f6f7f3 42%,#e7eae4 64%);background-size:220% 100%;animation:cw-shimmer 1.35s ease-in-out infinite;border-radius:12px}
+        @keyframes cw-shimmer{to{background-position-x:-220%}}
+        .cw-boot-top{height:82px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #e8ebe4;border-radius:0 0 18px 18px}
+        .cw-boot-brand,.cw-boot-author{display:flex;align-items:center;gap:12px}.cw-logo{width:54px;height:54px;border-radius:15px}.cw-line{height:11px;margin:7px 0}.cw-title-line{width:70px;height:18px}.cw-sub-line{width:128px;height:10px}.cw-search{width:54px;height:54px;border-radius:50%;background:#f2f4ee}
+        .cw-boot-main{padding:24px 18px 105px;max-width:900px;margin:auto}.cw-boot-overview{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:8px 0 28px}.cw-eyebrow{width:210px}.cw-heading{width:160px;height:31px}.cw-description{width:220px}.cw-publish{width:132px;height:54px;border-radius:28px;background:#f8e6d5}
+        .cw-highlight{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid #e3e7df;background:#fff;border-radius:22px;margin-bottom:22px}.cw-highlight-icon{width:54px;height:54px;border-radius:16px}.cw-grow{flex:1}.cw-count{width:34px;height:34px;border-radius:50%}
+        .cw-boot-tabs{display:flex;gap:10px;overflow:hidden;padding:5px 0 18px}.cw-pill{height:54px;min-width:110px;border-radius:28px}.cw-sort{background:#fff;border:1px solid #e4e8df;border-radius:22px;padding:14px;margin-bottom:18px}.cw-sort .cw-boot-tabs{padding:4px 0 0}.cw-sort .cw-pill{height:38px;min-width:92px}
+        .cw-post{background:#fff;border:1px solid #e3e7df;border-radius:22px;padding:16px}.cw-avatar{width:42px;height:42px;border-radius:50%}.cw-banner{height:28px;width:100%;margin:16px 0 8px}.cw-media{height:270px;border-radius:18px;margin:8px 0 14px}.cw-post-line{width:90%}.cw-post-line.short{width:58%}
+        .cw-boot-nav{position:fixed;left:50%;bottom:calc(8px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(650px,calc(100vw - 28px));height:76px;background:rgba(255,255,255,.96);border:1px solid #e3e7df;border-radius:24px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:8px;gap:6px}.cw-nav-item{height:52px;border-radius:14px}
+        @media(max-width:520px){.cw-boot-main{padding:22px 18px 110px}.cw-boot-overview{margin-bottom:26px}.cw-media{height:220px}.cw-boot-nav{height:72px}}
+      </style>
+    </div>
+<script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
