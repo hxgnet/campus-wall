@@ -1662,3 +1662,27 @@ button::after,.btn::after,.button::after,.post-action::after,
 .nav-drawer-close::after,.cat-tab::after{
   z-index:-1!important;
 }
+
+/* Selected navigation/button content must paint above the glass highlight. */
+.nav-drawer .site-nav-link{
+  isolation:isolate!important;
+  position:relative!important;
+}
+.nav-drawer .site-nav-link::after{
+  z-index:0!important;
+}
+.nav-drawer .site-nav-link > *{
+  position:relative!important;
+  z-index:1!important;
+  visibility:visible!important;
+  opacity:1!important;
+  -webkit-text-fill-color:currentColor!important;
+}
+.nav-drawer .site-nav-link.is-active,
+.nav-drawer .site-nav-link.is-active > *{
+  color:var(--primary-dark)!important;
+  -webkit-text-fill-color:var(--primary-dark)!important;
+}
+.nav-drawer .site-nav-link.is-active > .site-nav-icon svg{
+  stroke:var(--primary-dark)!important;
+}
