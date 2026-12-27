@@ -57,7 +57,7 @@ export default function Notifications() {
         const value = Array.isArray(result.value) ? result.value : [];
         setters[index](value);
         if (index === 0 && user?.uid && isCacheEnabled('notifications')) {
-          await saveLocalNotifications(user.uid, value);
+          void saveLocalNotifications(user.uid, value);
         }
       } else {
         errors.push(`${labels[index]}加载失败：${result.reason?.message || '网络异常'}`);
