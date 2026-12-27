@@ -4,12 +4,13 @@ import { useAuth } from '../AuthContext.jsx';
 import BrandMark from './BrandMark.jsx';
 import NavGlyph from './NavGlyph.jsx';
 
-function pageTitle(pathname) {
-  if (pathname === '/') return '校园广场';
+function pageTitle(pathname, search = '') {
+  const params = new URLSearchParams(search);
+  if (pathname === '/') return params.get('feed') === 'following' ? '关注' : '推荐';
   if (pathname.startsWith('/post/')) return '帖子详情';
   if (pathname.startsWith('/profile/')) return '个人主页';
-  if (pathname.startsWith('/messages/')) return '聊天';
-  if (pathname === '/messages') return '消息';
+  if (pathname.startsWith('/messages/')) return '私聊';
+  if (pathname === '/messages') return params.get('tab') === 'direct' ? '私聊' : '群聊';
   if (pathname.startsWith('/groups/')) return '群聊';
   if (pathname === '/search') return '搜索';
   if (pathname === '/create') return '发布动态';
@@ -20,8 +21,8 @@ function pageTitle(pathname) {
   if (pathname === '/wallet' || pathname === '/pay') return '鹏币钱包';
   if (pathname === '/withdraw') return '提现';
   if (pathname === '/about') return '校园介绍';
-  if (pathname === '/settings') return '设置';
-  if (pathname === '/notifications') return '通知';
+  if (pathname === '/settings') return ({ display: '主题与外观', cache: '存储与缓存', account: '账号与隐私', about: '帮助与关于' })[params.get('tab') || 'display'];
+  if (pathname === '/notifications') return '通知中心';
   if (pathname === '/favorites') return '我的收藏';
   if (pathname === '/admin') return '管理后台';
   if (pathname === '/login') return '登录';
@@ -86,7 +87,7 @@ export default function Header() {
             <span className="site-brand-mark"><BrandMark /></span>
           </button>
           <div className="topbar-heading">
-            <strong>{pageTitle(location.pathname)}</strong>
+            <strong>{pageTitle(location.pathname, location.search)}</strong>
             <small>石狮市鹏山实验学校</small>
           </div>
         </div>
