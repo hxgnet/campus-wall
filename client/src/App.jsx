@@ -128,17 +128,22 @@ function BackButtonGuard() {
       if (typeof event.preventDefault === 'function') event.preventDefault();
 
       const now = Date.now();
+      const currentUrl = window.__campusWallCurrentUrl ||
+        (window.location.pathname + window.location.search + window.location.hash);
+
+      // 每次系统返回都先恢复当前 SPA 地址，避免第二次返回时落到 WebIntoApp 的上一个网页。
+      // React Router 的 navigate() 不触发 popstate，因此正常底部导航不受影响。
+      try {
+        window.history.pushState({ __campusWallBackGuard: true }, '', currentUrl);
+      } catch { /* history may be restricted in embedded browsers */ }
+
       if (now - lastBackAt <= 2000) {
         requestAppExit();
+        lastBackAt = 0;
         return;
       }
 
       lastBackAt = now;
-      const currentUrl = window.__campusWallCurrentUrl ||
-        (window.location.pathname + window.location.search + window.location.hash);
-      try {
-        window.history.pushState({ __campusWallBackGuard: true }, '', currentUrl);
-      } catch { /* history may be restricted in embedded browsers */ }
     };
 
     // Capture before React Router so Android back cannot consume SPA route history.
