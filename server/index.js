@@ -1939,7 +1939,7 @@ app.get('/api/messages/:uid', auth, async (req, res) => {
      FROM messages m LEFT JOIN messages q ON q.id = m.quote_id
      WHERE ((m.from_uid = ? AND m.to_uid = ?) OR (m.from_uid = ? AND m.to_uid = ?))
        AND m.id > ?
-     ORDER BY m.id ASC LIMIT 500`
+     ORDER BY m.id ASC`
   ).all(req.user.uid, peerUid, peerUid, req.user.uid, afterId);
   list.forEach((m) => { m.media = m.recalled ? [] : parseMedia(m.media); });
   res.json(list);
