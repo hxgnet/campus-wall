@@ -42,6 +42,7 @@ export default function Messages() {
   const peer = peerQuery.data || null;
   const messages = conversationQuery.data || [];
   const cachedMessagesRef = useRef(Array.isArray(conversationQuery.data) ? conversationQuery.data : []);
+  const lastSyncedMessageIdRef = useRef(0);
   cachedMessagesRef.current = Array.isArray(conversationQuery.data) ? conversationQuery.data : [];
   const loading = authLoading || peerQuery.loading || conversationQuery.loading;
 
@@ -59,7 +60,9 @@ export default function Messages() {
     const legacyCached = Array.isArray(legacyCachedMessagesRef.current) ? legacyCachedMessagesRef.current : cachedMessagesRef.current;
     const local = mergeChatMessages(indexedLocal, legacyCached);
     if (local.length) await saveChatMessages(user?.uid, 'dm', uid, local);
-    let remote = await api.getConversation(uid);
+    const localMaxId = local.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0);
+    const afterId = Math.max(lastSyncedMessageIdRef.current, localMaxId);
+    let remote = await api.getConversation(uid, afterId);
     const localById = new Map(local.map((m) => [String(m.id), m]));
     const recoverable = remote.filter((m) => {
       const cached = localById.get(String(m.id));
@@ -80,6 +83,7 @@ export default function Messages() {
       const ids = remote.filter((m) => !m.body_pruned_at).map((m) => m.id);
       if (ids.length) api.ackMessageStorage(uid, ids).catch(() => {});
     }
+    lastSyncedMessageIdRef.current = merged.reduce((max, message) => Math.max(max, Number(message.id) || 0), afterId);
     conversationQuery.updateData(merged);
     return merged;
   };
@@ -88,8 +92,9 @@ export default function Messages() {
     if (!user) return undefined;
     loadMessages().catch(() => {});
     const timer = setInterval(async () => {
+      if (document.visibilityState !== 'visible') return;
       try { await loadMessages(); } catch { /* 弱网下保留 IndexedDB 历史 */ }
-    }, 8000);
+    }, 15000);
     return () => clearInterval(timer);
   }, [uid, user?.uid]);
 
