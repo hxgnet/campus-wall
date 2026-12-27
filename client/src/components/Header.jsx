@@ -30,18 +30,24 @@ function pageTitle(pathname) {
 }
 
 const MENU = [
-  ['/', 'home', '校园广场'],
-  ['/store', 'shopping-bag', '校园商店'],
-  ['/activities', 'calendar', '校园活动'],
-  ['/create', 'plus', '发布动态'],
-  ['/messages', 'message', '消息'],
-  ['/friends', 'users', '好友'],
-  ['/nearby', 'location', '附近的人'],
-  ['/wallet', 'wallet', '鹏币钱包'],
-  ['/favorites', 'info', '我的收藏'],
-  ['/notifications', 'info', '通知'],
-  ['/about', 'info', '校园介绍'],
-  ['/settings', 'settings', '设置'],
+  ['/', 'home', '推荐', 'feed-recommended'],
+  ['/?feed=following', 'heart', '关注', 'feed-following'],
+  ['/store', 'shopping-bag', '校园商店', 'store'],
+  ['/activities', 'calendar', '校园活动', 'activities'],
+  ['/create', 'plus', '发布动态', 'create'],
+  ['/messages', 'message', '消息中心', 'messages'],
+  ['/messages?tab=direct', 'message-circle', '私聊', 'direct'],
+  ['/messages?tab=groups', 'users', '群聊', 'groups'],
+  ['/friends', 'users', '好友', 'friends'],
+  ['/nearby', 'location', '附近的人', 'nearby'],
+  ['/wallet', 'wallet', '鹏币钱包', 'wallet'],
+  ['/favorites', 'bookmark', '我的收藏', 'favorites'],
+  ['/notifications', 'bell', '通知中心', 'notifications'],
+  ['/about', 'info', '校园介绍', 'about'],
+  ['/settings?tab=display', 'palette', '主题与外观', 'settings-display'],
+  ['/settings?tab=cache', 'database', '存储与缓存', 'settings-cache'],
+  ['/settings?tab=account', 'user-round-cog', '账号与隐私', 'settings-account'],
+  ['/settings?tab=about', 'circle-help', '帮助与关于', 'settings-about'],
 ];
 
 const overlayStyle = {
@@ -107,8 +113,25 @@ export default function Header() {
             </div>
             <nav className="site-nav" aria-label="主菜单"
               style={{ display:'grid', gap:4, flex:1, alignContent:'start' }}>
-              {MENU.map(([to, icon, label]) => {
-                const isActive = to === '/' ? location.pathname === '/' : location.pathname === to || location.pathname.startsWith(`${to}/`);
+              {MENU.map(([to, icon, label, key]) => {
+                const [targetPath, targetQuery = ''] = to.split('?');
+                const params = new URLSearchParams(location.search);
+                const targetParams = new URLSearchParams(targetQuery);
+                let isActive = false;
+                if (key.startsWith('feed-')) {
+                  const isFeedPage = location.pathname === '/' || location.pathname.startsWith('/post/');
+                  const isFollowing = params.get('feed') === 'following';
+                  isActive = isFeedPage && (key === 'feed-following' ? isFollowing : !isFollowing);
+                } else if (key === 'direct') {
+                  isActive = location.pathname.startsWith('/messages/') || (location.pathname === '/messages' && params.get('tab') === 'direct');
+                } else if (key === 'groups') {
+                  isActive = location.pathname.startsWith('/groups/') || (location.pathname === '/messages' && params.get('tab') !== 'direct');
+                } else if (key.startsWith('settings-')) {
+                  isActive = location.pathname === '/settings' && params.get('tab') === key.slice('settings-'.length);
+                } else {
+                  isActive = location.pathname === targetPath || (targetPath !== '/' && location.pathname.startsWith(`${targetPath}/`));
+                  if (key === 'messages') isActive = location.pathname === '/messages' && !['direct','groups'].includes(params.get('tab'));
+                }
                 return (
                   <button key={to} type="button" className={`site-nav-link${isActive ? ' is-active' : ''}`}
                     aria-current={isActive ? 'page' : undefined}
