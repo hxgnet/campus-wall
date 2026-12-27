@@ -1165,6 +1165,11 @@ app.post('/api/theme/purchase', auth, async (req, res) => {
   const color = String(req.body.color || '').trim().toLowerCase();
   if (!/^#[0-9a-f]{6}$/.test(color)) return res.status(400).json({ error: '主题色格式无效' });
   const cost = mode === 'custom' ? 10 : 5;
+  const payPassword = String(req.body.payPassword || '');
+  if (!/^\\d{6}$/.test(payPassword)) return res.status(400).json({ error: '请输入 6 位数字支付密码', code: 'PAY_PASSWORD_REQUIRED' });
+  const payAccount = await db.prepare(`SELECT pay_password_hash FROM users WHERE id = ?`).get(req.user.dbId);
+  if (!payAccount?.pay_password_hash) return res.status(400).json({ error: '请先在「我的 → 钱包」设置支付密码', code: 'PAY_PASSWORD_NOT_SET' });
+  if (!(await bcrypt.compare(payPassword, payAccount.pay_password_hash))) return res.status(400).json({ error: '支付密码错误', code: 'PAY_PASSWORD_WRONG' });
   let balance = 0;
   try {
     await db.transaction(async (tx) => {
