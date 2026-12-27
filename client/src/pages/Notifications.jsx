@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { loadLocalNotifications, saveLocalNotifications } from '../notificationHistory.js';
+import { isCacheEnabled } from '../queryCache.js';
 
 const TYPE_TEXT = {
   like: '赞了',
@@ -32,6 +34,13 @@ export default function Notifications() {
   const [loadError, setLoadError] = useState('');
 
   const loadAll = async () => {
+    if (user?.uid && isCacheEnabled('notifications')) {
+      const cached = await loadLocalNotifications(user.uid);
+      if (cached.length) {
+        setList(cached);
+        setHasLoaded(true);
+      }
+    }
     setLoadingData(true);
     setLoadError('');
     const labels = ['通知', '好友申请', '亲密关系申请', '私信列表'];
@@ -45,7 +54,11 @@ export default function Notifications() {
     const errors = [];
     results.forEach((result, index) => {
       if (result.status === 'fulfilled') {
-        setters[index](Array.isArray(result.value) ? result.value : []);
+        const value = Array.isArray(result.value) ? result.value : [];
+        setters[index](value);
+        if (index === 0 && user?.uid && isCacheEnabled('notifications')) {
+          await saveLocalNotifications(user.uid, value);
+        }
       } else {
         errors.push(`${labels[index]}加载失败：${result.reason?.message || '网络异常'}`);
       }
