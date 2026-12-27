@@ -784,3 +784,339 @@ body.vibrant-ui .btn-primary { border-radius: 999px; }
 body.vibrant-ui .site-nav-link.is-active, body.vibrant-ui .bottom-nav-item.active { border-radius: 16px; }
 body.vibrant-ui .activity-carousel { border-radius: 26px; }
 body.vibrant-ui .section-title, body.vibrant-ui .hub-section-title { letter-spacing: -.02em; }
+
+
+/* =========================================================
+   VISUAL SYSTEM REWORK — glass and vibrant are different
+   material/layout systems, not alternate accent palettes.
+   Presentation only: no route, event, data or business logic.
+   ========================================================= */
+
+/* GLASS: layered translucent surfaces, atmospheric depth,
+   floating navigation and light-refraction edge treatment. */
+body.glass-ui {
+  --radius: 24px;
+  --shadow: 0 18px 48px rgba(30, 55, 92, .13), 0 3px 12px rgba(30, 55, 92, .06);
+  --glass-edge: rgba(255,255,255,.62);
+  --glass-fill: rgba(255,255,255,.62);
+}
+body.glass-ui .app-frame {
+  background:
+    radial-gradient(ellipse at 8% 4%, rgba(116,177,255,.22), transparent 34%),
+    radial-gradient(ellipse at 94% 22%, rgba(176,143,255,.18), transparent 30%),
+    radial-gradient(ellipse at 48% 100%, rgba(104,218,202,.13), transparent 38%),
+    var(--canvas);
+}
+body.glass-ui .site-header,
+body.glass-ui .topbar,
+body.glass-ui .bottom-nav,
+body.glass-ui .app-sidebar,
+body.glass-ui .sidebar,
+body.glass-ui .post-card,
+body.glass-ui .settings-section,
+body.glass-ui .detail-card,
+body.glass-ui .profile-card,
+body.glass-ui .activity-card,
+body.glass-ui .wallet-card,
+body.glass-ui .message-card,
+body.glass-ui .stat-card,
+body.glass-ui .form-card,
+body.glass-ui .app-dialog,
+body.glass-ui .modal-content,
+body.glass-ui .dropdown-menu,
+body.glass-ui .popover,
+body.glass-ui .search-panel {
+  background: var(--glass-fill) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid var(--glass-edge) !important;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+body.glass-ui .site-header,
+body.glass-ui .topbar,
+body.glass-ui .bottom-nav {
+  border-radius: 0 0 22px 22px;
+}
+body.glass-ui .post-card,
+body.glass-ui .settings-section,
+body.glass-ui .detail-card,
+body.glass-ui .profile-card,
+body.glass-ui .activity-card,
+body.glass-ui .wallet-card,
+body.glass-ui .message-card,
+body.glass-ui .stat-card,
+body.glass-ui .form-card {
+  border-radius: var(--radius) !important;
+}
+body.glass-ui .post-card,
+body.glass-ui .settings-section,
+body.glass-ui .detail-card,
+body.glass-ui .profile-card,
+body.glass-ui .activity-card,
+body.glass-ui .wallet-card,
+body.glass-ui .message-card {
+  position: relative;
+  overflow: hidden;
+}
+body.glass-ui .post-card::before,
+body.glass-ui .settings-section::before,
+body.glass-ui .detail-card::before,
+body.glass-ui .profile-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent);
+  pointer-events: none;
+}
+body.glass-ui .btn,
+body.glass-ui .button,
+body.glass-ui .icon-button,
+body.glass-ui .site-nav-link,
+body.glass-ui .bottom-nav-item,
+body.glass-ui .filter-chip,
+body.glass-ui .cat-tab,
+body.glass-ui .tab-button {
+  border-radius: 999px !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+body.glass-ui .btn-primary,
+body.glass-ui .button-primary {
+  background: color-mix(in srgb, var(--primary) 88%, white) !important;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--primary) 25%, transparent) !important;
+}
+body.glass-ui input,
+body.glass-ui textarea,
+body.glass-ui select,
+body.glass-ui .form-input,
+body.glass-ui .form-select,
+body.glass-ui .form-textarea {
+  background: rgba(255,255,255,.48) !important;
+  border: 1px solid rgba(255,255,255,.82) !important;
+  box-shadow: inset 0 1px 4px rgba(40,65,100,.05) !important;
+  border-radius: 14px !important;
+}
+body.dark.glass-ui .site-header,
+body.dark.glass-ui .topbar,
+body.dark.glass-ui .bottom-nav,
+body.dark.glass-ui .app-sidebar,
+body.dark.glass-ui .sidebar,
+body.dark.glass-ui .post-card,
+body.dark.glass-ui .settings-section,
+body.dark.glass-ui .detail-card,
+body.dark.glass-ui .profile-card,
+body.dark.glass-ui .activity-card,
+body.dark.glass-ui .wallet-card,
+body.dark.glass-ui .message-card,
+body.dark.glass-ui .stat-card,
+body.dark.glass-ui .form-card,
+body.dark.glass-ui .app-dialog,
+body.dark.glass-ui .modal-content,
+body.dark.glass-ui .dropdown-menu,
+body.dark.glass-ui .popover,
+body.dark.glass-ui .search-panel {
+  --glass-fill: rgba(25, 38, 58, .70);
+  --glass-edge: rgba(185,210,245,.17);
+  box-shadow: 0 18px 48px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+body.dark.glass-ui input,
+body.dark.glass-ui textarea,
+body.dark.glass-ui select,
+body.dark.glass-ui .form-input,
+body.dark.glass-ui .form-select,
+body.dark.glass-ui .form-textarea {
+  background: rgba(20,32,50,.72) !important;
+  border-color: rgba(190,210,240,.18) !important;
+}
+
+/* VIBRANT: editorial color blocking, asymmetric accents,
+   playful geometry and stronger content hierarchy. */
+body.vibrant-ui {
+  --radius: 20px;
+  --shadow: 0 10px 24px rgba(70, 57, 118, .10);
+  --v-coral: #ff7468;
+  --v-violet: #8065e9;
+  --v-cyan: #35b9cf;
+  --v-yellow: #f3c94f;
+  --v-green: #45b58b;
+}
+body.vibrant-ui .app-frame {
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255,116,104,.10), transparent 25%),
+    radial-gradient(circle at 100% 12%, rgba(128,101,233,.11), transparent 27%),
+    var(--canvas);
+}
+body.vibrant-ui .page-title {
+  font-size: clamp(25px, 3.2vw, 34px);
+  font-weight: 900;
+  letter-spacing: -.055em;
+  line-height: 1.08;
+}
+body.vibrant-ui .page-eyebrow,
+body.vibrant-ui .feed-eyebrow,
+body.vibrant-ui .hub-eyebrow {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 6px 12px 6px 12px;
+  background: color-mix(in srgb, var(--v-cyan) 16%, var(--paper));
+  color: color-mix(in srgb, var(--v-violet) 78%, var(--ink));
+  font-weight: 850;
+  letter-spacing: .08em;
+}
+body.vibrant-ui .settings-hero,
+body.vibrant-ui .wallet-hero,
+body.vibrant-ui .hero-card,
+body.vibrant-ui .activity-carousel {
+  position: relative;
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 26px 26px 12px 26px !important;
+  background: linear-gradient(120deg, var(--v-violet), #5e8eea 52%, var(--v-cyan)) !important;
+  color: #fff !important;
+  box-shadow: 0 16px 30px rgba(91,103,206,.22) !important;
+}
+body.vibrant-ui .settings-hero::after,
+body.vibrant-ui .wallet-hero::after,
+body.vibrant-ui .hero-card::after,
+body.vibrant-ui .activity-carousel::after {
+  content: "";
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  right: -42px;
+  top: -62px;
+  border: 22px solid rgba(255,255,255,.15);
+  border-radius: 42% 58% 63% 37%;
+  transform: rotate(28deg);
+  pointer-events: none;
+}
+body.vibrant-ui .settings-hero-sub,
+body.vibrant-ui .settings-hero .settings-row-desc { color: rgba(255,255,255,.82) !important; }
+body.vibrant-ui .post-card,
+body.vibrant-ui .settings-section,
+body.vibrant-ui .detail-card,
+body.vibrant-ui .profile-card,
+body.vibrant-ui .activity-card,
+body.vibrant-ui .wallet-card,
+body.vibrant-ui .message-card,
+body.vibrant-ui .stat-card,
+body.vibrant-ui .form-card {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--v-violet) 14%, var(--line)) !important;
+  border-radius: 20px 20px 8px 20px !important;
+  box-shadow: var(--shadow) !important;
+  background: var(--paper) !important;
+}
+body.vibrant-ui .post-card:nth-child(4n + 1) { border-top: 3px solid var(--v-coral) !important; }
+body.vibrant-ui .post-card:nth-child(4n + 2) { border-top: 3px solid var(--v-cyan) !important; }
+body.vibrant-ui .post-card:nth-child(4n + 3) { border-top: 3px solid var(--v-violet) !important; }
+body.vibrant-ui .post-card:nth-child(4n) { border-top: 3px solid var(--v-yellow) !important; }
+body.vibrant-ui .section-title,
+body.vibrant-ui .hub-section-title,
+body.vibrant-ui .settings-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 900;
+  letter-spacing: -.035em;
+}
+body.vibrant-ui .section-title::before,
+body.vibrant-ui .hub-section-title::before,
+body.vibrant-ui .settings-section-title::before {
+  content: "";
+  width: 7px;
+  height: 19px;
+  flex: 0 0 7px;
+  border-radius: 3px 8px 3px 8px;
+  background: linear-gradient(180deg, var(--v-coral), var(--v-violet));
+}
+body.vibrant-ui .btn,
+body.vibrant-ui .button,
+body.vibrant-ui .filter-chip,
+body.vibrant-ui .cat-tab,
+body.vibrant-ui .tab-button,
+body.vibrant-ui .settings-tab {
+  border-radius: 12px 18px 8px 18px !important;
+  font-weight: 800 !important;
+}
+body.vibrant-ui .btn-primary,
+body.vibrant-ui .button-primary {
+  border: 0 !important;
+  color: #fff !important;
+  background: linear-gradient(115deg, var(--v-violet), #5f91e9 58%, var(--v-cyan)) !important;
+  box-shadow: 0 7px 16px rgba(104,105,215,.22) !important;
+}
+body.vibrant-ui .btn-secondary,
+body.vibrant-ui .filter-chip,
+body.vibrant-ui .cat-tab,
+body.vibrant-ui .tab-button {
+  background: color-mix(in srgb, var(--v-cyan) 10%, var(--paper)) !important;
+  border-color: color-mix(in srgb, var(--v-cyan) 22%, var(--line)) !important;
+}
+body.vibrant-ui .filter-chip.active,
+body.vibrant-ui .cat-tab.active,
+body.vibrant-ui .tab-button.active,
+body.vibrant-ui .settings-tab.active {
+  background: color-mix(in srgb, var(--v-violet) 14%, var(--paper)) !important;
+  color: var(--v-violet) !important;
+  border-color: color-mix(in srgb, var(--v-violet) 45%, var(--line)) !important;
+}
+body.vibrant-ui .settings-row-icon,
+body.vibrant-ui .settings-section .settings-row-icon {
+  border-radius: 10px 15px 7px 15px !important;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--v-coral) 17%, var(--paper)), color-mix(in srgb, var(--v-violet) 15%, var(--paper))) !important;
+}
+body.vibrant-ui .post-avatar,
+body.vibrant-ui .avatar,
+body.vibrant-ui .hub-avatar,
+body.vibrant-ui .follow-avatar {
+  outline: 2px solid color-mix(in srgb, var(--v-cyan) 48%, transparent);
+  outline-offset: 2px;
+}
+body.vibrant-ui .bottom-nav {
+  border: 1px solid color-mix(in srgb, var(--v-violet) 16%, var(--line));
+  border-radius: 22px 22px 10px 22px;
+  box-shadow: 0 10px 28px rgba(87,78,160,.13);
+}
+body.dark.vibrant-ui .post-card,
+body.dark.vibrant-ui .settings-section,
+body.dark.vibrant-ui .detail-card,
+body.dark.vibrant-ui .profile-card,
+body.dark.vibrant-ui .activity-card,
+body.dark.vibrant-ui .wallet-card,
+body.dark.vibrant-ui .message-card,
+body.dark.vibrant-ui .stat-card,
+body.dark.vibrant-ui .form-card {
+  background: color-mix(in srgb, var(--paper) 92%, var(--v-violet) 8%) !important;
+  border-color: rgba(170,155,255,.22) !important;
+}
+
+/* Distinct mini previews in Settings, so the choices explain themselves. */
+.visual-style-preview-glass {
+  background:
+    radial-gradient(circle at 20% 20%, #b8d9ff, transparent 48%),
+    linear-gradient(135deg, #dceaff, #e9e0ff) !important;
+  border: 1px solid rgba(255,255,255,.95) !important;
+  box-shadow: inset 0 1px 5px rgba(255,255,255,.9), 0 3px 8px rgba(90,120,180,.15);
+}
+.visual-style-preview-glass i {
+  background: rgba(255,255,255,.68) !important;
+  border: 1px solid rgba(255,255,255,.9);
+  border-radius: 5px !important;
+  box-shadow: 0 2px 5px rgba(80,110,160,.12);
+}
+.visual-style-preview-glass i:first-child { background: rgba(255,255,255,.82) !important; }
+.visual-style-preview-vibrant {
+  background: linear-gradient(135deg, #8065e9 0 38%, #35b9cf 38% 70%, #ff7468 70%) !important;
+  border: 0 !important;
+  border-radius: 7px 12px 5px 12px !important;
+}
+.visual-style-preview-vibrant i {
+  background: rgba(255,255,255,.86) !important;
+  border-radius: 2px 5px 2px 5px !important;
+}
+.visual-style-preview-vibrant i:first-child { width: 58%; background: #fff !important; }
+.visual-style-preview-vibrant i:nth-child(2) { width: 82%; }
+.visual-style-preview-vibrant i:nth-child(3) { width: 45%; }
