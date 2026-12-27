@@ -47,7 +47,7 @@ const formatBytes = (bytes) => {
 export default function Settings() {
   const navigate = useNavigate();
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
-  const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale } = useTheme();
+  const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale, uiStyle, setUiStyle } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
   const [settingsTab, setSettingsTab] = useState('display');
   const [cacheInfo, setCacheInfo] = useState(null);
@@ -206,16 +206,24 @@ export default function Settings() {
         <div className="settings-section">
           <div className="settings-section-title">界面风格</div>
           <div className="visual-style-options">
-            <div className="visual-style-card active" aria-current="true">
-              <span className="visual-style-preview visual-style-preview-editorial"><i></i><i></i><i></i></span>
-              <span className="visual-style-copy"><strong>校园刊物风</strong><small>纸感底色 · 编辑式标题 · 青绿强调</small></span>
-              <span className="visual-style-check">✓ 当前风格</span>
-            </div>
+            {[
+              { id: 'editorial', name: '校园刊物风', desc: '纸感底色 · 编辑式标题 · 清爽耐看', preview: 'editorial' },
+              { id: 'simple', name: '极简清爽风', desc: '弱化卡片 · 轻量线条 · 信息优先', preview: 'simple' },
+              { id: 'glass', name: '轻透玻璃风', desc: '柔和渐层 · 半透明面板 · 柔和阴影', preview: 'glass' },
+              { id: 'vibrant', name: '活力多彩风', desc: '明快色块 · 圆润卡片 · 活泼氛围', preview: 'vibrant' },
+            ].map((style) => (
+              <button key={style.id} type="button"
+                className={'visual-style-card' + (uiStyle === style.id ? ' active' : '')}
+                aria-pressed={uiStyle === style.id}
+                onClick={() => setUiStyle(style.id)}>
+                <span className={'visual-style-preview visual-style-preview-' + style.preview}><i></i><i></i><i></i></span>
+                <span className="visual-style-copy"><strong>{style.name}</strong><small>{style.desc}</small></span>
+                {uiStyle === style.id && <span className="visual-style-check">✓ 当前风格</span>}
+              </button>
+            ))}
           </div>
-          <p className="settings-row-desc visual-style-note">全站统一使用校园刊物风，不使用液态玻璃效果。</p>
-        </div>
-
-        <div className="settings-section">
+          <p className="settings-row-desc visual-style-note">风格仅改变视觉呈现，不影响账号、内容或导航功能；选择后立即生效并保存在本设备。</p>
+        </div><div className="settings-section">
           <div className="settings-section-title">外观与体验</div>
           <button className="settings-row" onClick={toggle}>
             <span className="settings-row-icon">🌗</span>
