@@ -11,16 +11,6 @@ function loadLast() {
 function saveLast() {
   try { localStorage.setItem(LAST_KEY, String(Date.now())); } catch {}
 }
-function idle() {
-  return new Promise((resolve) => {
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      window.requestIdleCallback(resolve, { timeout: 2500 });
-    } else {
-      setTimeout(resolve, 1200);
-    }
-  });
-}
-
 export function prefetchAppData() {
   if (started) return;
   started = true;
@@ -49,12 +39,7 @@ export function prefetchAppData() {
     await Promise.allSettled(tasks);
     saveLast();
 
-    // 页面分包只在空闲时预热，避免抢占首屏网络。
-    await idle();
-    import('./pages/PostDetail.jsx');
-    import('./pages/Profile.jsx');
-    import('./pages/Activities.jsx');
-    import('./pages/MessagesHub.jsx');
+    // 页面模块已随主入口同步加载；这里只预热首页数据。
   };
 
   // 先让首屏完成，再启动轻量预热。
