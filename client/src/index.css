@@ -1637,3 +1637,19 @@ a::before,a::after,
 button:disabled,[role="button"][aria-disabled="true"]{
   cursor:not-allowed;
 }
+
+
+/* Keep labels visible when an interactive option enters its selected state. */
+button.active,
+button[aria-pressed="true"],
+button[aria-selected="true"]{
+  -webkit-text-fill-color: currentColor;
+}
+button.active > span,
+button[aria-pressed="true"] > span,
+button[aria-selected="true"] > span{
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
