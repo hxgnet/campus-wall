@@ -47,7 +47,7 @@ const formatBytes = (bytes) => {
 export default function Settings() {
   const navigate = useNavigate();
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
-  const { dark, toggle, motion, toggleMotion, visualStyle, setVisualStyle, accent, setAccent, uiScale, setUiScale } = useTheme();
+  const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
   const [settingsTab, setSettingsTab] = useState('display');
   const [cacheInfo, setCacheInfo] = useState(null);
@@ -205,15 +205,12 @@ export default function Settings() {
 
         <div className="settings-section">
           <div className="settings-section-title">界面风格</div>
-          <div className="settings-row settings-style-row">
+          <div className="settings-row">
             <span className="settings-row-main">
-              <span className="settings-row-title">简约 UI</span>
-              <span className="settings-row-desc">减少卡片套卡片、装饰渐变和阴影；压缩留白与按钮尺寸，保留全部功能；只影响当前设备</span>
+              <span className="settings-row-title">简约校园风</span>
+              <span className="settings-row-desc">统一采用清晰、轻量的纯色界面与克制的动效，不使用液态玻璃效果。</span>
             </span>
-            <div className="settings-style-options" role="group" aria-label="界面风格">
-              <button type="button" className={visualStyle === 'glass' ? 'active' : ''} aria-pressed={visualStyle === 'glass'} onClick={() => setVisualStyle('glass')}>液态玻璃</button>
-              <button type="button" className={visualStyle === 'simple' ? 'active' : ''} aria-pressed={visualStyle === 'simple'} onClick={() => setVisualStyle('simple')}>简约单色</button>
-            </div>
+            <span className="settings-style-current">已启用</span>
           </div>
         </div>
 
