@@ -136,6 +136,9 @@ export function AppDialogHost() {
               <input
                 ref={inputRef}
                 className="form-input app-dialog-input"
+                type={dialog.inputType || 'text'}
+                inputMode={dialog.inputMode}
+                maxLength={dialog.maxLength}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 placeholder={dialog.placeholder}
