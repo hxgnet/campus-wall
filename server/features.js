@@ -1496,6 +1496,7 @@ module.exports.register = function register(ctx) {
     await db.prepare(
       `UPDATE chat_group_members SET last_read_at = ${NOW_TEXT} WHERE group_id = ? AND user_uid = ?`
     ).run(req.params.id, req.user.uid);
+    const afterId = Math.max(0, Number.parseInt(req.query.after_id || '0', 10) || 0);
     const list = await db.prepare(
       `SELECT gm.id, gm.group_id, gm.from_uid, gm.content, gm.media, gm.share_type, gm.share_id, gm.body_pruned_at,
               gm.recalled, gm.quote_id, gm.created_at,
@@ -1505,8 +1506,8 @@ module.exports.register = function register(ctx) {
        FROM group_messages gm
        LEFT JOIN users u ON u.uid = gm.from_uid
        LEFT JOIN group_messages q ON q.id = gm.quote_id
-       WHERE gm.group_id = ? ORDER BY gm.id ASC LIMIT 500`
-    ).all(req.params.id);
+       WHERE gm.group_id = ? AND gm.id > ? ORDER BY gm.id ASC LIMIT 300`
+    ).all(req.params.id, afterId);
     list.forEach((m) => { if (m.recalled) m.media = []; });
     await attachShares(list, req.user.uid);
     res.json(list);
