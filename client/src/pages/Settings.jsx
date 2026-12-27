@@ -47,7 +47,7 @@ const formatBytes = (bytes) => {
 export default function Settings() {
   const navigate = useNavigate();
   const { user, logout, switchAccount, removeSavedAccount, getSavedAccounts } = useAuth();
-  const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale, visualStyle, setVisualStyle } = useTheme();
+  const { dark, toggle, motion, toggleMotion, accent, setAccent, uiScale, setUiScale } = useTheme();
   const [prefs, setPrefs] = useState(getCachePreferences);
   const [settingsTab, setSettingsTab] = useState('display');
   const [cacheInfo, setCacheInfo] = useState(null);
@@ -206,18 +206,13 @@ export default function Settings() {
         <div className="settings-section">
           <div className="settings-section-title">界面风格</div>
           <div className="visual-style-options">
-            <button type="button" className={'visual-style-card' + (visualStyle === 'simple' ? ' active' : '')} onClick={() => setVisualStyle('simple')} aria-pressed={visualStyle === 'simple'}>
-              <span className="visual-style-preview visual-style-preview-simple"><i></i><i></i><i></i></span>
-              <span className="visual-style-copy"><strong>简约校园风</strong><small>清爽留白 · 轻量分区 · 纯色界面</small></span>
-              <span className="visual-style-check">{visualStyle === 'simple' ? '✓ 已启用' : '选择'}</span>
-            </button>
-            <button type="button" className={'visual-style-card' + (visualStyle === 'editorial' ? ' active' : '')} onClick={() => setVisualStyle('editorial')} aria-pressed={visualStyle === 'editorial'}>
+            <div className="visual-style-card active" aria-current="true">
               <span className="visual-style-preview visual-style-preview-editorial"><i></i><i></i><i></i></span>
               <span className="visual-style-copy"><strong>校园刊物风</strong><small>纸感底色 · 编辑式标题 · 青绿强调</small></span>
-              <span className="visual-style-check">{visualStyle === 'editorial' ? '✓ 已启用' : '选择'}</span>
-            </button>
+              <span className="visual-style-check">✓ 当前风格</span>
+            </div>
           </div>
-          <p className="settings-row-desc visual-style-note">两种风格都不使用液态玻璃；切换只改变外观，不影响账号、帖子和功能。</p>
+          <p className="settings-row-desc visual-style-note">全站统一使用校园刊物风，不使用液态玻璃效果。</p>
         </div>
 
         <div className="settings-section">
