@@ -74,6 +74,8 @@ export default function Feed() {
   const categoryTrackRef = useRef(null);
   const [categoryIndicator, setCategoryIndicator] = useState({ x: 0, width: 0, visible: false });
 
+  useEffect(() => { setFeedMode(searchParams.get('feed') === 'following' ? 'following' : 'all'); }, [searchParams]);
+
   const feedParams = { category, page: 1, pageSize: 20, sort, excludePinned: 1, ...(feedMode === 'following' ? { following: 1 } : {}) };
   const feedKey = makeQueryKey('posts', feedParams);
   const feed = useCachedQuery(feedKey, () => api.getPosts(feedParams), { staleWhileRevalidate: true, staleTime: 5 * 60 * 1000 });
