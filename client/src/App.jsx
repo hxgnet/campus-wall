@@ -137,13 +137,8 @@ function BackButtonGuard() {
     };
 
     // BrowserRouter 的 popstate 监听保持完整；这里仅监听，不使用捕获拦截。
+    // 首页历史哨兵由上面的 location effect 管理，其他页面不额外插入历史记录。
     window.addEventListener('popstate', onPopState);
-    try {
-      if (!window.history.state?.__campusWallBackGuard) {
-        window.history.pushState({ __campusWallBackGuard: true }, '', window.location.href);
-      }
-    } catch { /* continue if the host restricts history */ }
-
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
