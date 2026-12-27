@@ -44,9 +44,7 @@ async function request(url, options = {}) {
   // 真实请求始终绕过 HTTP 缓存；公开内容由应用层 SWR 缓存负责即时展示。
   const method = (options.method || 'GET').toUpperCase();
   const { timeout = DEFAULT_TIMEOUT, ...fetchOptions } = options;
-  // 超时控制：避免 Worker 冷启动 / 弱网时请求挂死导致界面卡死
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeout);
+  // 每次尝试单独设置并清理超时，避免多余计时器长期挂起。
   let res;
   const maxAttempts = method === 'GET' ? 2 : 1;
   let lastNetworkError;
