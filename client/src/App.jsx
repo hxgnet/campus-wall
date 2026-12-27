@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect, lazy, Suspense } from 'react';
+import { useEffect } from 'react';
 import { AuthProvider, useAuth } from './AuthContext.jsx';
 import { api } from './api.js';
 import { migrateLegacyChatCache } from './chatHistory.js';
@@ -12,50 +12,30 @@ import AvatarSetupGate from './components/AvatarSetupGate.jsx';
 import ResetPasswordGate from './components/ResetPasswordGate.jsx';
 import { AppDialogHost } from './components/AppDialog.jsx';
 import AppErrorBoundary from './components/AppErrorBoundary.jsx';
-// 发帖页在底部导航中属于高频入口，改为同步加载，避免 WebView / APK
-// 懒加载 chunk 失效时点击「发帖」后 React.lazy 抛错导致整页空白。
+// 所有路由页面在应用启动时一次性加载，避免页面跳转时再请求懒加载 chunk。
+// 这是有意的稳定性取舍：启动包会更大，但页面切换不再依赖运行时动态分包加载。
 import CreatePost from './pages/CreatePost.jsx';
-// 首屏必需页面保持同步加载，其余按需懒加载，显著减小首屏 JS、加快 APP 冷启动
 import Feed from './pages/Feed.jsx';
 import Login from './pages/Login.jsx';
+import Search from './pages/Search.jsx';
+import PostDetail from './pages/PostDetail.jsx';
+import Admin from './pages/Admin.jsx';
+import Profile from './pages/Profile.jsx';
+import Notifications from './pages/Notifications.jsx';
+import Favorites from './pages/Favorites.jsx';
+import Messages from './pages/Messages.jsx';
+import MessagesHub from './pages/MessagesHub.jsx';
+import Friends from './pages/Friends.jsx';
+import GroupChat from './pages/GroupChat.jsx';
+import Apply from './pages/Apply.jsx';
+import Activities from './pages/Activities.jsx';
+import Store from './pages/Store.jsx';
+import About from './pages/About.jsx';
+import Settings from './pages/Settings.jsx';
+import Wallet from './pages/Wallet.jsx';
+import Withdraw from './pages/Withdraw.jsx';
+import Nearby from './pages/Nearby.jsx';
 import { prefetchAppData } from './prefetch.js';
-const Search = lazy(() => import('./pages/Search.jsx'));
-const PostDetail = lazy(() => import('./pages/PostDetail.jsx'));
-const Admin = lazy(() => import('./pages/Admin.jsx'));
-const Profile = lazy(() => import('./pages/Profile.jsx'));
-const Notifications = lazy(() => import('./pages/Notifications.jsx'));
-const Favorites = lazy(() => import('./pages/Favorites.jsx'));
-const Messages = lazy(() => import('./pages/Messages.jsx'));
-const MessagesHub = lazy(() => import('./pages/MessagesHub.jsx'));
-const Friends = lazy(() => import('./pages/Friends.jsx'));
-const GroupChat = lazy(() => import('./pages/GroupChat.jsx'));
-const Apply = lazy(() => import('./pages/Apply.jsx'));
-const Activities = lazy(() => import('./pages/Activities.jsx'));
-const Store = lazy(() => import('./pages/Store.jsx'));
-const About = lazy(() => import('./pages/About.jsx'));
-const Settings = lazy(() => import('./pages/Settings.jsx'));
-const Wallet = lazy(() => import('./pages/Wallet.jsx'));
-const Withdraw = lazy(() => import('./pages/Withdraw.jsx'));
-const Nearby = lazy(() => import('./pages/Nearby.jsx'));
-
-const PageFallback = () => (
-  <div className="page" aria-busy="true">
-    <div className="container">
-      <div className="progressive-loading">
-        <div className="progressive-loading-title">正在打开页面</div>
-        <div className="progressive-loading-sub">先显示已缓存内容，其余内容正在后台加载…</div>
-        {[0, 1, 2].map((item) => (
-          <div className="skeleton-card" key={item}>
-            <div className="skeleton-line skeleton-short" />
-            <div className="skeleton-line" />
-            <div className="skeleton-line skeleton-medium" />
-            <div className="skeleton-media" />
-          </div>
-        ))}
-      </div>
-    </div>
-  </div>
-);
 
 async function clearAppRuntimeCaches() {
   try {
@@ -113,46 +93,44 @@ function BackButtonGuard() {
       if (!nativeExitCalled) {
         try { window.close(); } catch { /* embedded browsers may block close */ }
       }
-      // Never let a missing native bridge send the user to an earlier page.
-      window.setTimeout(() => {
-        if (document.visibilityState === 'visible') {
-          const currentUrl = window.__campusWallCurrentUrl || '/';
-          try { window.history.pushState({ __campusWallBackGuard: true }, '', currentUrl); } catch {}
-          exitRequested = false;
-        }
-      }, 400);
+      window.setTimeout(() => { exitRequested = false; }, 400);
     };
 
-    const onPopState = (event) => {
-      event.stopImmediatePropagation();
-      if (typeof event.preventDefault === 'function') event.preventDefault();
+    const onPopState = () => {
+      // 只在首页连续按两次系统返回时尝试退出。
+      // 不阻止、不截断 popstate：React Router 必须先正常处理应用内的返回导航。
+      const previousUrl = window.__campusWallCurrentUrl || '/';
+      const previousPath = String(previousUrl).split(/[?#]/, 1)[0] || '/';
+      const targetPath = window.location.pathname;
 
-      const now = Date.now();
-      const currentUrl = window.__campusWallCurrentUrl ||
-        (window.location.pathname + window.location.search + window.location.hash);
-
-      // 每次系统返回都先恢复当前 SPA 地址，避免第二次返回时落到 WebIntoApp 的上一个网页。
-      // React Router 的 navigate() 不触发 popstate，因此正常底部导航不受影响。
-      try {
-        window.history.pushState({ __campusWallBackGuard: true }, '', currentUrl);
-      } catch { /* history may be restricted in embedded browsers */ }
-
-      if (now - lastBackAt <= 2000) {
-        requestAppExit();
+      if (previousPath !== '/' || targetPath !== '/') {
         lastBackAt = 0;
         return;
       }
 
-      lastBackAt = now;
+      // 在首页恢复一个同地址哨兵，避免单次返回离开校园墙页面。
+      try {
+        window.history.pushState({ __campusWallBackGuard: true }, '', window.location.href);
+      } catch { /* continue if the host restricts history */ }
+
+      const now = Date.now();
+      if (now - lastBackAt <= 2000) {
+        lastBackAt = 0;
+        requestAppExit();
+      } else {
+        lastBackAt = now;
+      }
     };
 
-    // Capture before React Router so Android back cannot consume SPA route history.
-    window.addEventListener('popstate', onPopState, true);
+    // BrowserRouter 的 popstate 监听保持完整；这里仅监听，不使用捕获拦截。
+    window.addEventListener('popstate', onPopState);
     try {
-      window.history.pushState({ __campusWallBackGuard: true }, '', window.location.href);
+      if (!window.history.state?.__campusWallBackGuard) {
+        window.history.pushState({ __campusWallBackGuard: true }, '', window.location.href);
+      }
     } catch { /* continue if the host restricts history */ }
 
-    return () => window.removeEventListener('popstate', onPopState, true);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   return null;
@@ -247,7 +225,6 @@ export default function App() {
         <Header />
         <main className="app-main">
         <AppErrorBoundary>
-        <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Feed />} />
           <Route path="/search" element={<Search />} />
@@ -272,7 +249,6 @@ export default function App() {
           <Route path="/apply" element={<Apply />} />
           <Route path="/admin" element={<Admin />} />
         </Routes>
-        </Suspense>
         </AppErrorBoundary>
         </main>
         </div>
