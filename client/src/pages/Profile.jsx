@@ -35,7 +35,7 @@ export default function Profile() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
   const [ownPosts, setOwnPosts] = useState([]);
-  const isMe = !!user && String(user.uid) === String(id);
+  const isMe = !!user && String(user.uid).trim().toLowerCase() === String(id).trim().toLowerCase();
   const [editing, setEditing] = useState(false);
   const [showAvatarCreator, setShowAvatarCreator] = useState(false);
   const [showAvatarLibrary, setShowAvatarLibrary] = useState(false);
@@ -210,11 +210,11 @@ export default function Profile() {
   }, [id, isMe]);
 
   useEffect(() => {
-    if (!user || user.uid === id) return;
+    if (!user || isMe) return;
     api.getFriends()
       .then((list) => setFriendStatus(list.some((f) => f.uid === id) ? 'friend' : 'none'))
       .catch(() => {});
-  }, [user?.uid, id]);
+  }, [user?.uid, id, isMe]);
 
   useEffect(() => {
     if (!user) return;
