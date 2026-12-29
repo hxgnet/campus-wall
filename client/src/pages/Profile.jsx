@@ -35,7 +35,7 @@ export default function Profile() {
   const navigate = useNavigate();
   const { user, updateUser } = useAuth();
   const [ownPosts, setOwnPosts] = useState([]);
-  const isMe = !!user && user.uid === id;
+  const isMe = !!user && String(user.uid) === String(id);
   const [editing, setEditing] = useState(false);
   const [showAvatarCreator, setShowAvatarCreator] = useState(false);
   const [showAvatarLibrary, setShowAvatarLibrary] = useState(false);
