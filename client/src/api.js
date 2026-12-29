@@ -467,7 +467,7 @@ export const api = {
   adminDeletePost: (id, reason = '', penaltyPoints = 0) =>
     fetch(BASE + `/admin/posts/${id}`, {
       method: 'DELETE',
-      headers: { ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}), 'Content-Type': 'application/json' },
+      headers: { ...adminHeaders(), ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}), 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason, penalty_points: penaltyPoints }),
     }).then(async (r) => {
       const d = await r.json().catch(() => ({}));
@@ -522,7 +522,7 @@ export const api = {
   uploadAdminImage: (file) => {
     const fd = new FormData();
     fd.append('file', file);
-    return fetch(BASE + '/admin/upload', { method: 'POST', body: fd, headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
+    return fetch(BASE + '/admin/upload', { method: 'POST', body: fd, headers: { ...adminHeaders(), ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) } })
       .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || '上传失败'); return d; });
   },
 
