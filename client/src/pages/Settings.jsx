@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { useTheme } from '../ThemeContext.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
+import Portal from '../components/Portal.jsx';
 import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
 import { api } from '../api.js';
 import {
@@ -60,6 +61,11 @@ export default function Settings() {
   const [cacheInfo, setCacheInfo] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showAgreement, setShowAgreement] = useState(false);
+  const [showDeletion, setShowDeletion] = useState(false);
+  const [deletionFiles, setDeletionFiles] = useState([]);
+  const [deletionNote, setDeletionNote] = useState('');
+  const [deletionRequests, setDeletionRequests] = useState([]);
+  const [deletionBusy, setDeletionBusy] = useState(false);
   const [chatBackupBusy, setChatBackupBusy] = useState(false);
   const [chatHistoryCount, setChatHistoryCount] = useState(0);
   const chatBackupInputRef = useRef(null);
@@ -73,6 +79,27 @@ export default function Settings() {
   const customThemeColor = hsbToHex(hue, saturation, brightness);
 
   useEffect(() => { setSettingsTab(['display','cache','account','about'].includes(searchParams.get('tab')) ? searchParams.get('tab') : 'display'); }, [searchParams]);
+  useEffect(() => {
+    if (!user?.uid || settingsTab !== 'account') return;
+    let active = true;
+    api.getMyDeletionRequests().then((items) => { if (active) setDeletionRequests(Array.isArray(items) ? items : []); }).catch(() => {});
+    return () => { active = false; };
+  }, [user?.uid, settingsTab]);
+
+  const submitDeletion = async () => {
+    if (!deletionFiles.length) { alert('请上传一张智学网卷子图片'); return; }
+    setDeletionBusy(true);
+    try {
+      await api.requestAccountDeletion(deletionFiles, deletionNote);
+      setShowDeletion(false);
+      setDeletionFiles([]);
+      setDeletionNote('');
+      const items = await api.getMyDeletionRequests().catch(() => []);
+      setDeletionRequests(Array.isArray(items) ? items : []);
+      alert('注销申请已提交，请等待超级管理员审核');
+    } catch (e) { alert(e.message || '提交失败'); }
+    finally { setDeletionBusy(false); }
+  };
 
   const refreshCache = async () => {
     setCacheInfo(await getLocalCacheInfo());
@@ -347,7 +374,18 @@ export default function Settings() {
             <button className="settings-row settings-action" onClick={() => navigate('/notifications')}><span className="settings-row-icon">🔔</span><span className="settings-row-main"><span className="settings-row-title">通知中心</span><span className="settings-row-desc">系统消息、好友请求和互动通知</span></span><span>›</span></button>
             <button className="settings-row settings-action" onClick={() => navigate('/favorites')}><span className="settings-row-icon">⭐</span><span className="settings-row-main"><span className="settings-row-title">我的收藏</span><span className="settings-row-desc">查看收藏的帖子</span></span><span>›</span></button>
             <button className="settings-row settings-action" onClick={() => navigate('/messages')}><span className="settings-row-icon">💬</span><span className="settings-row-main"><span className="settings-row-title">私信与群聊</span><span className="settings-row-desc">进入会话列表与群聊</span></span><span>›</span></button>
-            <button className="settings-row settings-action" onClick={() => navigate('/profile/' + user.uid + '#account')}><span className="settings-row-icon">🗑️</span><span className="settings-row-main"><span className="settings-row-title">账号注销申请</span><span className="settings-row-desc">查看注销说明与申请进度</span></span><span>›</span></button>
+            <div className="settings-row" style={{ display: 'block', padding: 14 }}>
+              <div className="settings-row-title">🗑️ 账号注销申请</div>
+              <div className="settings-row-desc" style={{ marginTop: 6 }}>上传智学网卷子图片并提交申请，经超级管理员审核同意后才会注销账号并删除相关数据。</div>
+              {deletionRequests.length > 0 && <div className="deletion-status" style={{ marginTop: 10 }}>
+                {deletionRequests.map((item) => <div key={item.id} className="deletion-status-item">
+                  <span>申请 #{item.id} · {item.status === 'pending' ? '审核中' : item.status === 'approved' ? '已通过' : '已驳回'}</span>
+                  {item.admin_note && <span className="muted"> · 理由：{item.admin_note}</span>}
+                  <span className="post-time">{item.created_at}</span>
+                </div>)}
+              </div>}
+              <button type="button" className="btn btn-danger" style={{ marginTop: 10 }} onClick={() => setShowDeletion(true)}>申请注销账号</button>
+            </div>
             <button className="settings-row settings-action" onClick={signOut}><span className="settings-row-icon">🚪</span><span className="settings-row-main"><span className="settings-row-title">退出登录</span><span className="settings-row-desc">退出当前账号，不会自动删除本地缓存</span></span><span>›</span></button>
           </>}
           {!user && <button className="settings-row settings-action" onClick={() => navigate('/login')}><span className="settings-row-icon">🔑</span><span className="settings-row-main"><span className="settings-row-title">登录 / 注册</span><span className="settings-row-desc">登录后管理个人账号</span></span><span>›</span></button>}
@@ -364,6 +402,25 @@ export default function Settings() {
         </>}
         <div className="anon-hint" style={{ textAlign: 'center', padding: '4px 0 18px' }}>鹏山校园墙 · 让校园交流更方便</div>
       </div>
+      {showDeletion && <Portal><div className="modal-overlay" onClick={() => setShowDeletion(false)}>
+        <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-title">申请注销账号</div>
+          <div className="modal-sub">请上传智学网中任意一张卷子的图片，并确保卷子标题、姓名、智学号、班级号数清晰可见。提交后需超级管理员审核同意。</div>
+          <div className="form-group">
+            <label className="form-label">卷子图片（1-3 张）</label>
+            <input type="file" accept="image/*" multiple onChange={(e) => setDeletionFiles(Array.from(e.target.files || []).slice(0, 3))} />
+            {deletionFiles.length > 0 && <div className="anon-hint">已选择 {deletionFiles.length} 张图片</div>}
+          </div>
+          <div className="form-group">
+            <label className="form-label">补充说明（可选）</label>
+            <textarea className="form-textarea" value={deletionNote} onChange={(e) => setDeletionNote(e.target.value)} placeholder="可填写注销原因" />
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowDeletion(false)}>取消</button>
+            <button type="button" className="btn btn-danger" style={{ flex: 1 }} disabled={deletionBusy} onClick={submitDeletion}>{deletionBusy ? '提交中...' : '提交申请'}</button>
+          </div>
+        </div>
+      </div></Portal>}
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
   );

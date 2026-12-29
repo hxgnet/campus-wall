@@ -223,8 +223,18 @@ async function getCurrentUser(req) {
   return resolveUser(req);
 }
 
+function readAdminToken(req) {
+  const token = String(req.headers['x-admin-token'] || '');
+  if (!token || !config.adminTokenSecret) return null;
+  try {
+    const payload = jwt.verify(token, config.adminTokenSecret);
+    return payload?.kind === 'admin' && ['admin', 'super'].includes(payload.role) ? payload : null;
+  } catch { return null; }
+}
+
 async function adminAuth(req, res, next) {
-  // 管理操作必须绑定真实用户会话；不再接受可被复制/泄露的全站共享口令令牌。
+  const token = readAdminToken(req);
+  if (token) { req.adminRole = token.role; req.adminUser = null; return next(); }
   const user = await getCurrentUser(req);
   if (user && !user.banned && !user.must_reset && user.role === 'super') {
     req.adminRole = 'super'; req.adminUser = user; return next();
@@ -232,15 +242,17 @@ async function adminAuth(req, res, next) {
   if (user && !user.banned && !user.must_reset && user.role === 'admin') {
     req.adminRole = 'admin'; req.adminUser = user; return next();
   }
-  res.status(401).json({ error: '请使用已授权的管理员账号登录' });
+  res.status(401).json({ error: '管理员密码验证失败或登录已过期' });
 }
 
 async function superAuth(req, res, next) {
+  const token = readAdminToken(req);
+  if (token?.role === 'super') { req.adminRole = 'super'; req.adminUser = null; return next(); }
   const user = await getCurrentUser(req);
   if (user && !user.banned && !user.must_reset && user.role === 'super') {
     req.adminRole = 'super'; req.adminUser = user; return next();
   }
-  res.status(403).json({ error: '需要超级管理员账号登录' });
+  res.status(403).json({ error: '需要超级管理员权限' });
 }
 
 // 新用户 uid：Date.now() 十六进制补足 12 位 + 4 位随机十六进制（小写）
@@ -814,8 +826,8 @@ app.post('/api/auth/bound-email', auth, async (req, res) => {
 
 app.put('/api/auth/profile', auth, async (req, res) => {
   const fields = ['nickname', 'bio', 'real_name', 'class_name', 'email', 'wechat', 'qq', 'phone', 'profile_gender', 'douyin_id', 'kuaishou_id', 'bilibili_id', 'xiaohongshu_id', 'weibo_id'];
-  const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id', 'show_liked_posts', 'show_commented_posts'];
-  const profileSnapshotFields = ['username','nickname','bio','avatar','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
+  const showFields = ['show_real_name', 'show_class_name', 'show_address', 'show_email', 'show_wechat', 'show_qq', 'show_phone', 'show_uid', 'show_douyin_id', 'show_kuaishou_id', 'show_bilibili_id', 'show_xiaohongshu_id', 'show_weibo_id', 'show_liked_posts', 'show_favorited_posts', 'show_commented_posts'];
+  const profileSnapshotFields = ['username','nickname','bio','avatar','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_favorited_posts','show_commented_posts'];
   const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(req.user.dbId);
   const sets = [];
   const params = [];
@@ -986,7 +998,7 @@ app.get('/api/users/:id', async (req, res) => {
                 douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
                 show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id,
                 show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
-                grade, department, tag, show_uid, show_liked_posts, show_commented_posts, custom_tag, tag_color
+                grade, department, tag, show_uid, show_liked_posts, show_favorited_posts, show_commented_posts, custom_tag, tag_color
          FROM users WHERE uid = ? OR id = ? ORDER BY CASE WHEN uid = ? THEN 0 ELSE 1 END LIMIT 1`
       ).get(req.params.id, uidAlias?.user_id || -1, req.params.id);
     } catch (schemaError) {
@@ -1011,7 +1023,7 @@ app.get('/api/users/:id', async (req, res) => {
       follower_count: followerCount, following_count: followingCount,
       grade: user.grade, department: user.department, tag: user.tag, role: user.role,
       custom_tag: user.custom_tag, tag_color: user.tag_color,
-      show_liked_posts: !!user.show_liked_posts, show_commented_posts: !!user.show_commented_posts,
+      show_liked_posts: !!user.show_liked_posts, show_favorited_posts: !!user.show_favorited_posts, show_commented_posts: !!user.show_commented_posts,
     };
     const viewer = await getCurrentUser(req);
     if (viewer && (viewer.uid === user.uid || viewer.role === 'super')) out.reputation = user.reputation;
@@ -1122,18 +1134,24 @@ app.post('/api/users/:id/follow', auth, async (req, res) => {
 // ---------- Posts ----------
 app.get('/api/profile/interactions/:uid', async (req, res) => {
   try {
-    const owner = await db.prepare('SELECT id, uid, show_liked_posts, show_commented_posts FROM users WHERE uid = ?').get(req.params.uid);
+    const owner = await db.prepare('SELECT id, uid, show_liked_posts, show_favorited_posts, show_commented_posts FROM users WHERE uid = ?').get(req.params.uid);
     if (!owner) return res.status(404).json({ error: '用户不存在' });
     const viewer = await getCurrentUser(req);
     const isOwner = !!viewer && viewer.uid === owner.uid;
     const likedVisible = isOwner || !!owner.show_liked_posts;
+    const favoritedVisible = isOwner || !!owner.show_favorited_posts;
     const commentedVisible = isOwner || !!owner.show_commented_posts;
-    let liked = [];
-    let commented = [];
+    let liked = [], favorited = [], commented = [];
     if (likedVisible) {
       liked = await db.prepare(`SELECT DISTINCT ${PUBLIC_POST_FIELDS} FROM likes l
         JOIN posts p ON p.id = l.post_id LEFT JOIN users u ON u.id = p.user_id
         WHERE l.user_id = ? AND p.status = 'approved' AND p.is_anonymous = FALSE
+        ORDER BY p.id DESC LIMIT 50`).all(owner.id);
+    }
+    if (favoritedVisible) {
+      favorited = await db.prepare(`SELECT DISTINCT ${PUBLIC_POST_FIELDS} FROM favorites f
+        JOIN posts p ON p.id = f.post_id LEFT JOIN users u ON u.id = p.user_id
+        WHERE f.user_id = ? AND p.status = 'approved' AND p.is_anonymous = FALSE
         ORDER BY p.id DESC LIMIT 50`).all(owner.id);
     }
     if (commentedVisible) {
@@ -1142,12 +1160,12 @@ app.get('/api/profile/interactions/:uid', async (req, res) => {
         WHERE c.user_id = ? AND p.status = 'approved' AND p.is_anonymous = FALSE
         ORDER BY p.id DESC LIMIT 50`).all(owner.id);
     }
-    for (const p of [...liked, ...commented]) {
+    for (const p of [...liked, ...favorited, ...commented]) {
       p.images = p.images ? JSON.parse(p.images) : [];
       p.media = parseMedia(p.media);
       p.tags = p.tags ? JSON.parse(p.tags) : [];
     }
-    res.json({ liked, commented, likedVisible, commentedVisible });
+    res.json({ liked, favorited, commented, likedVisible, favoritedVisible, commentedVisible });
   } catch (error) {
     console.error('[profile interactions] failed:', error && error.stack || error);
     res.status(500).json({ error: '互动记录暂时无法加载' });
@@ -2080,6 +2098,26 @@ app.delete('/api/messages/:id', auth, async (req, res) => {
 });
 
 // ---------- Admin ----------
+const adminLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
+  message: { error: '尝试次数过多，请 15 分钟后再试' },
+});
+function matchesAdminPassword(input, expected) {
+  if (!expected) return false;
+  const a = Buffer.from(String(input || ''), 'utf8');
+  const b = Buffer.from(String(expected), 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+app.post('/api/admin/login', adminLoginLimiter, (req, res) => {
+  if (!config.adminTokenSecret) return res.status(503).json({ error: '管理员会话密钥未配置' });
+  if (!config.adminPassword && !config.superAdminPassword) return res.status(503).json({ error: '管理员密码尚未在服务器环境变量中配置' });
+  const password = String(req.body?.password || '');
+  const role = matchesAdminPassword(password, config.superAdminPassword) ? 'super'
+    : matchesAdminPassword(password, config.adminPassword) ? 'admin' : '';
+  if (!role) return res.status(401).json({ error: '管理员密码错误' });
+  const token = jwt.sign({ kind: 'admin', role }, config.adminTokenSecret, { expiresIn: '12h' });
+  res.json({ token, role, expiresIn: 43200 });
+});
 app.get('/api/admin/whoami', adminAuth, (req, res) => {
   res.json({ role: req.adminRole || 'admin' });
 });
@@ -2646,7 +2684,7 @@ app.put('/api/admin/users/:uid/profile', superAuth, async (req, res) => {
   if (!reason) return res.status(400).json({ error: '请填写修改理由' });
   const target = await db.prepare(`SELECT id, uid, nickname FROM users WHERE uid = ?`).get(req.params.uid);
   if (!target) return res.status(404).json({ error: '用户不存在' });
-  const profileSnapshotFields = ['username','nickname','avatar','bio','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_commented_posts'];
+  const profileSnapshotFields = ['username','nickname','avatar','bio','bound_email','real_name','class_name','address','email','hometown','birth_date','gender','id_card_last4','wechat','qq','phone','profile_gender','douyin_id','kuaishou_id','bilibili_id','xiaohongshu_id','weibo_id','department','grade','profile_public','show_real_name','show_class_name','show_address','show_email','show_wechat','show_qq','show_phone','show_uid','show_douyin_id','show_kuaishou_id','show_bilibili_id','show_xiaohongshu_id','show_weibo_id','show_liked_posts','show_favorited_posts','show_commented_posts'];
   const oldProfile = await db.prepare(`SELECT ${profileSnapshotFields.join(', ')} FROM users WHERE id = ?`).get(target.id);
   const fields = ['nickname', 'real_name', 'class_name', 'email', 'wechat', 'qq', 'phone', 'bio'];
   const sets = [];

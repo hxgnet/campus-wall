@@ -52,7 +52,7 @@ export default function Profile() {
     show_real_name: false, show_class_name: false, show_address: false,
     show_email: false, show_wechat: false, show_qq: false, show_phone: false, show_uid: false,
     show_kuaishou_id: false, show_douyin_id: false, show_bilibili_id: false, show_xiaohongshu_id: false, show_weibo_id: false,
-    show_liked_posts: false, show_commented_posts: false,
+    show_liked_posts: false, show_favorited_posts: false, show_commented_posts: false,
   });
   const [grade, setGrade] = useState('');
   const [department, setDepartment] = useState('');
@@ -67,25 +67,18 @@ export default function Profile() {
   const [transferNote, setTransferNote] = useState('');
   const [transferPwd, setTransferPwd] = useState('');
   const [forwarding, setForwarding] = useState(false);
-  const [showDeletion, setShowDeletion] = useState(false);
-  const [deletionFiles, setDeletionFiles] = useState([]);
-  const [deletionNote, setDeletionNote] = useState('');
-  const [deletionRequests, setDeletionRequests] = useState([]);
-  const [submitBusy, setSubmitBusy] = useState(false);
   const [followed, setFollowed] = useState(false);
   const [followModal, setFollowModal] = useState(null);
   const [myBond, setMyBond] = useState(null);
   const [quickCounts, setQuickCounts] = useState({ notifications: 0, friends: 0 });
-  const [interactionTab, setInteractionTab] = useState('liked');
-  const [interactions, setInteractions] = useState({ liked: [], commented: [] });
+  const [profileTab, setProfileTab] = useState('posts');
+  const [interactions, setInteractions] = useState({ liked: [], favorited: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
   const [showProfileShare, setShowProfileShare] = useState(false);
   const [profileQrImage, setProfileQrImage] = useState('');
   const [profileAvatarQrSrc, setProfileAvatarQrSrc] = useState('');
   const profileQrRef = useRef(null);
   const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
-
-  const loadRequests = () => api.getMyDeletionRequests().then(setDeletionRequests).catch(() => {});
 
   useEffect(() => {
     if (!isMe || !user) { setQuickCounts({ notifications: 0, friends: 0 }); return; }
@@ -166,9 +159,9 @@ export default function Profile() {
     let active = true;
     setInteractionsLoading(true);
     api.getProfileInteractions(id).then((data) => {
-      if (active) setInteractions({ liked: data.liked || [], commented: data.commented || [] });
+      if (active) setInteractions({ liked: data.liked || [], favorited: data.favorited || [], commented: data.commented || [] });
     }).catch(() => {
-      if (active) setInteractions({ liked: [], commented: [] });
+      if (active) setInteractions({ liked: [], favorited: [], commented: [] });
     }).finally(() => { if (active) setInteractionsLoading(false); });
     return () => { active = false; };
   }, [id, isMe]);
@@ -204,7 +197,7 @@ export default function Profile() {
         show_uid: !!me.show_uid,
         show_kuaishou_id: !!me.show_kuaishou_id, show_douyin_id: !!me.show_douyin_id,
         show_bilibili_id: !!me.show_bilibili_id, show_xiaohongshu_id: !!me.show_xiaohongshu_id, show_weibo_id: !!me.show_weibo_id,
-        show_liked_posts: !!me.show_liked_posts, show_commented_posts: !!me.show_commented_posts,
+        show_liked_posts: !!me.show_liked_posts, show_favorited_posts: !!me.show_favorited_posts, show_commented_posts: !!me.show_commented_posts,
       });
       setProfileGender(me.profile_gender || '');
       setGrade(me.grade != null ? String(me.grade) : '');
@@ -214,7 +207,6 @@ export default function Profile() {
       setEmailShared(!!me.email);
       setBoundEmail(me.bound_email || me.email || '');
     }).catch(() => {});
-    loadRequests();
   }, [id, isMe]);
 
   useEffect(() => {
@@ -348,20 +340,6 @@ export default function Profile() {
     } catch (err) { alert(err.message); }
   };
 
-  const submitDeletion = async () => {
-    if (deletionFiles.length === 0) { alert('请上传一张智学网卷子图片'); return; }
-    setSubmitBusy(true);
-    try {
-      await api.requestAccountDeletion(deletionFiles, deletionNote);
-      setShowDeletion(false);
-      setDeletionFiles([]);
-      setDeletionNote('');
-      loadRequests();
-      alert('注销申请已提交，请等待超级管理员审核');
-    } catch (e) { alert(e.message); }
-    finally { setSubmitBusy(false); }
-  };
-
   if (!profile) return (
     <div className="page"><div className="container">
       <div className={profileQuery.error ? 'empty' : 'loading'} style={{ padding: 28, textAlign: 'center' }}>
@@ -458,6 +436,10 @@ export default function Profile() {
                       <label className="profile-editor-v2-switch">
                         <input type="checkbox" checked={!!showFields.show_commented_posts} onChange={(e) => setShowFields({ ...showFields, show_commented_posts: e.target.checked })} />
                         <span className="profile-editor-v2-switch-ui"></span><span><b>展示我评论过的帖子</b><small>允许访客在主页查看你的评论动态</small></span>
+                      </label>
+                      <label className="profile-editor-v2-switch">
+                        <input type="checkbox" checked={!!showFields.show_favorited_posts} onChange={(e) => setShowFields({ ...showFields, show_favorited_posts: e.target.checked })} />
+                        <span className="profile-editor-v2-switch-ui"></span><span><b>展示我收藏过的帖子</b><small>允许访客在主页查看你的收藏动态</small></span>
                       </label>
                     </section>
                   </div>
@@ -617,56 +599,36 @@ export default function Profile() {
           </div>
         )}
 
-        {isMe && (
-          <div id="account" className="detail-card" style={{ marginBottom: 16 }}>
-            <h3 style={{ fontSize: 15, marginBottom: 8 }}>注销账号</h3>
-            <p className="anon-hint" style={{ textAlign: 'left', marginBottom: 8 }}>
-              为保障账号安全，注销需先提交申请：上传一张智学网卷子图片（卷子标题、姓名、智学号、班级号数需清晰可辨），
-              经超级管理员审核同意后，账号才会被注销并删除全部数据。
-            </p>
-            {deletionRequests.length > 0 && (
-              <div className="deletion-status">
-                {deletionRequests.map((r) => (
-                  <div key={r.id} className="deletion-status-item">
-                    <span>申请 #{r.id} · {r.status === 'pending' ? '审核中' : r.status === 'approved' ? '已通过' : '已驳回'}</span>
-                    {r.admin_note && <span className="muted"> · 理由：{r.admin_note}</span>}
-                    <span className="post-time">{r.created_at}</span>
-                  </div>
-                ))}
+        <div className="profile-interaction-tabs" role="tablist" aria-label="主页内容栏目">
+          <button type="button" className={profileTab === 'posts' ? 'active' : ''} onClick={() => setProfileTab('posts')}>📝 帖子</button>
+          {(isMe || profile.show_liked_posts) && <button type="button" className={profileTab === 'liked' ? 'active' : ''} onClick={() => setProfileTab('liked')}>❤️ 点赞</button>}
+          {(isMe || profile.show_favorited_posts) && <button type="button" className={profileTab === 'favorited' ? 'active' : ''} onClick={() => setProfileTab('favorited')}>⭐ 收藏</button>}
+          {(isMe || profile.show_commented_posts) && <button type="button" className={profileTab === 'commented' ? 'active' : ''} onClick={() => setProfileTab('commented')}>💬 评论</button>}
+        </div>
+        {profileTab === 'posts' ? (
+          <>
+            <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
+            {posts.length === 0 ? (
+              <div className="empty"><div className="empty-icon">📭</div><div>暂无帖子</div></div>
+            ) : posts.map((p) => (
+              <div key={p.id}>
+                {isMe && <div className="my-post-status">
+                  <span className={`status-pill status-${p.status}`}>{STATUS_TEXT[p.status] || p.status}</span>
+                  {p.status === 'rejected' && p.review_note && <span className="muted">驳回理由：{p.review_note}</span>}
+                </div>}
+                <PostCard post={p} />
               </div>
-            )}
-            <button className="btn btn-danger" onClick={() => setShowDeletion(true)}>申请注销账号</button>
+            ))}
+          </>
+        ) : (
+          <div className="profile-tab-content">
+            {interactionsLoading ? <div className="loading">正在加载互动记录…</div> : (() => {
+              const list = profileTab === 'liked' ? interactions.liked : profileTab === 'favorited' ? interactions.favorited : interactions.commented;
+              const visible = profileTab === 'liked' ? (isMe || profile.show_liked_posts) : profileTab === 'favorited' ? (isMe || profile.show_favorited_posts) : (isMe || profile.show_commented_posts);
+              return list.length === 0 ? <div className="empty" style={{ padding: 24 }}>{visible ? '暂无记录' : '该用户未公开此项互动记录'}</div> : list.map((p) => <PostCard key={p.id} post={p} />);
+            })()}
           </div>
         )}
-
-        <div className="detail-card profile-interactions" style={{ marginBottom: 16 }}>
-          <h3 style={{ marginBottom: 10 }}>{isMe ? '我的互动' : '主页互动'}</h3>
-          {isMe && <p className="anon-hint" style={{ textAlign: 'left' }}>是否公开由你在「编辑资料」中控制；默认仅自己可见。</p>}
-          <div className="profile-interaction-tabs">
-            <button type="button" className={interactionTab === 'liked' ? 'active' : ''} onClick={() => setInteractionTab('liked')}>❤️ 点赞过</button>
-            <button type="button" className={interactionTab === 'commented' ? 'active' : ''} onClick={() => setInteractionTab('commented')}>💬 评论过</button>
-          </div>
-          {interactionsLoading ? <div className="loading">正在加载互动记录…</div> :
-            (interactionTab === 'liked' ? interactions.liked : interactions.commented).length === 0 ?
-              <div className="empty" style={{ padding: 24 }}>{!isMe && !(interactionTab === 'liked' ? profile.show_liked_posts : profile.show_commented_posts) ? '该用户未公开此项互动记录' : '暂无记录'}</div> :
-              (interactionTab === 'liked' ? interactions.liked : interactions.commented).map((p) => <PostCard key={p.id} post={p} />)
-          }
-        </div>
-
-        <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
-        {posts.length === 0 ? (
-          <div className="empty"><div className="empty-icon">📭</div><div>暂无帖子</div></div>
-        ) : posts.map((p) => (
-          <div key={p.id}>
-            {isMe && (
-              <div className="my-post-status">
-                <span className={`status-pill status-${p.status}`}>{STATUS_TEXT[p.status] || p.status}</span>
-                {p.status === 'rejected' && p.review_note && <span className="muted">驳回理由：{p.review_note}</span>}
-              </div>
-            )}
-            <PostCard post={p} />
-          </div>
-        ))}
       </div>
 
       {showProfileShare && (
@@ -750,32 +712,6 @@ export default function Profile() {
                 <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>确认转账</button>
               </div>
             </form>
-          </div>
-        </div></Portal>
-      )}
-
-      {showDeletion && (
-        <Portal><div className="modal-overlay" onClick={() => setShowDeletion(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">申请注销账号</div>
-            <div className="modal-sub">
-              请上传智学网中任意一张卷子的图片，并确保卷子标题、姓名、智学号、班级号数清晰可见。提交后需超级管理员审核同意。
-            </div>
-            <div className="form-group">
-              <label className="form-label">卷子图片（1-3 张）</label>
-              <input type="file" accept="image/*" multiple onChange={(e) => setDeletionFiles(Array.from(e.target.files).slice(0, 3))} />
-              {deletionFiles.length > 0 && <div className="anon-hint">已选择 {deletionFiles.length} 张图片</div>}
-            </div>
-            <div className="form-group">
-              <label className="form-label">补充说明（可选）</label>
-              <textarea className="form-textarea" value={deletionNote} onChange={(e) => setDeletionNote(e.target.value)} placeholder="可填写注销原因" />
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowDeletion(false)}>取消</button>
-              <button type="button" className="btn btn-danger" style={{ flex: 1 }} disabled={submitBusy} onClick={submitDeletion}>
-                {submitBusy ? '提交中...' : '提交申请'}
-              </button>
-            </div>
           </div>
         </div></Portal>
       )}

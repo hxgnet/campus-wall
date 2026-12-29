@@ -23,4 +23,7 @@ module.exports = {
   },
   // JWT
   jwtSecret: process.env.JWT_SECRET || 'campus-wall-secret-key-change-me',
+  adminPassword: process.env.ADMIN_PASSWORD || '',
+  superAdminPassword: process.env.SUPER_ADMIN_PASSWORD || '',
+  adminTokenSecret: process.env.ADMIN_TOKEN_SECRET || process.env.JWT_SECRET || '',
 };

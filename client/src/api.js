@@ -438,18 +438,15 @@ export const api = {
   adminUpdateUserProfile: (uid, data) =>
     request(`/admin/users/${uid}/profile`, { method: 'PUT', body: JSON.stringify(data), headers: adminHeaders() }),
 
-  // Admin
-  // 管理后台使用当前已验证的用户会话，不在浏览器保存全站管理员口令。
-  adminLogin: () => {
+  // Admin：独立管理密码由服务器校验，返回 12 小时有效的签名会话。
+  adminLogin: async (password) => {
+    const result = await request('/admin/login', { method: 'POST', body: JSON.stringify({ password }) });
+    localStorage.setItem('admin_token', result.token);
     sessionStorage.removeItem('admin_disabled');
-    return true;
+    sessionStorage.setItem('admin_role', result.role);
+    return result;
   },
-  isAdmin: () => {
-    try {
-      const user = JSON.parse(localStorage.getItem('user_info') || 'null');
-      return user?.role === 'admin' || user?.role === 'super';
-    } catch { return false; }
-  },
+  isAdmin: () => !!localStorage.getItem('admin_token'),
   adminLogout: () => {
     localStorage.removeItem('admin_token');
     sessionStorage.removeItem('admin_role');
@@ -554,8 +551,8 @@ export const api = {
 };
 
 function adminHeaders() {
-  // request() 会自动附带当前用户的 Authorization Bearer token。
-  return {};
+  const token = localStorage.getItem('admin_token');
+  return token ? { 'x-admin-token': token } : {};
 }
 
 export const CATEGORIES = [
