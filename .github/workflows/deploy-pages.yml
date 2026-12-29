@@ -43,9 +43,12 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SUPABASE_BUCKET: ${{ secrets.SUPABASE_BUCKET }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          SUPER_ADMIN_PASSWORD: ${{ secrets.SUPER_ADMIN_PASSWORD }}
+          ADMIN_TOKEN_SECRET: ${{ secrets.ADMIN_TOKEN_SECRET }}
         run: |
           set -e
-          for name in DATABASE_URL SUPABASE_SERVICE_KEY SUPABASE_BUCKET JWT_SECRET; do
+          for name in DATABASE_URL SUPABASE_SERVICE_KEY SUPABASE_BUCKET JWT_SECRET ADMIN_PASSWORD SUPER_ADMIN_PASSWORD ADMIN_TOKEN_SECRET; do
             value="${!name}"
             if [ -n "$value" ]; then
               printf '%s' "$value" | npx --yes wrangler@4.156.0 secret put "$name" --config wrangler.toml
