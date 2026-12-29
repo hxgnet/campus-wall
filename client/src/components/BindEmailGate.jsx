@@ -13,7 +13,7 @@ export default function BindEmailGate() {
   const [loading, setLoading] = useState(false);
 
   // 未登录，已绑定邮箱 / 已实名 / 定位登录账号 → 不显示
-  if (switching || !user || user.email || user.id_verified || user.is_location_account) return null;
+  if (switching || !user || String(user.email || user.bound_email || '').trim() || user.id_verified || user.is_location_account) return null;
 
   const bindEmail = async (e) => {
     e.preventDefault();
@@ -49,7 +49,7 @@ export default function BindEmailGate() {
   return (
     <div
       style={{
-        position: 'fixed', inset: 0, zIndex: 9999,
+        position: 'fixed', inset: 0, zIndex: 1400,
         background: 'rgba(0,0,0,0.6)',
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20,
       }}
