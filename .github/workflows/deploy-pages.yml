@@ -34,6 +34,7 @@ jobs:
           if [ -z "$WORKER_URL" ]; then
             echo "::error::Could not determine the deployed campus-wall-api Worker URL."
             exit 1
+          fi
           echo "VITE_API_BASE=/api" >> "$GITHUB_ENV"
           echo "API Worker deployed: $WORKER_URL"
       - name: Inject database and Supabase Auth secrets
