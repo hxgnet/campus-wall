@@ -149,7 +149,10 @@ export default function Profile() {
   const copyCameraDownloadLink = async url => {
     try { await navigator.clipboard.writeText(url); appAlert('下载链接已复制。'); }
     catch { window.prompt('请复制下载链接：', url); }
-  }; { setQuickCounts({ notifications: 0, friends: 0 }); return; }
+  };
+
+  useEffect(() => {
+    if (!isMe || !user) { setQuickCounts({ notifications: 0, friends: 0 }); return; }
     let active = true;
     const refresh = async () => {
       const [notifications, friendRequests, intimacyRequests] = await Promise.allSettled([
