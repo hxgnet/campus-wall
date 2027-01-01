@@ -1,3 +1,4 @@
+import { AppIcon } from './IconPicker.jsx';
 import { useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { api } from '../api.js';
@@ -55,13 +56,13 @@ export default function BindEmailGate() {
       }}
     >
       <div className="modal-box" style={{ maxWidth: 380, width: '100%' }} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ textAlign: 'center' }}>🔐 完成账号验证</h3>
+        <h3 style={{ textAlign: 'center' }}><AppIcon name="ShieldCheck" size={18}/> 完成账号验证</h3>
         <p style={{ fontSize: 13, color: 'var(--text-light)', textAlign: 'center', marginBottom: 16, lineHeight: 1.6 }}>
           为保障账号安全，请任选其一完成验证后再使用：绑定邮箱，或完成身份证实名。
         </p>
         <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
-          <button className={`cat-tab ${gateMode === 'email' ? 'active' : ''}`} onClick={() => setGateMode('email')}>📧 绑定邮箱</button>
-          <button className={`cat-tab ${gateMode === 'identity' ? 'active' : ''}`} onClick={() => setGateMode('identity')}>🪪 实名认证</button>
+          <button className={`cat-tab ${gateMode === 'email' ? 'active' : ''}`} onClick={() => setGateMode('email')}><AppIcon name="Mail" size={16}/> 绑定邮箱</button>
+          <button className={`cat-tab ${gateMode === 'identity' ? 'active' : ''}`} onClick={() => setGateMode('identity')}><AppIcon name="ContactRound" size={16}/> 实名认证</button>
         </div>
         {gateMode === 'email' ? (
           <form onSubmit={bindEmail}>
