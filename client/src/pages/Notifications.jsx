@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import { loadLocalNotifications, saveLocalNotifications } from '../notificationHistory.js';
 import { isCacheEnabled } from '../queryCache.js';
 
@@ -17,8 +18,8 @@ const TYPE_TEXT = {
   message: '给你发来一条私信',
 };
 const TYPE_ICON = {
-  like: '❤️', comment: '💬', comment_reply: '↩️', follow: '➕',
-  system: '📢', friend_request: '👥', mutual_follow_prompt: '🤝', intimacy_request: '💞', message: '✉️',
+  like: 'Heart', comment: 'MessageCircle', comment_reply: 'Reply', follow: 'UserPlus',
+  system: 'Megaphone', friend_request: 'Users', mutual_follow_prompt: 'Handshake', intimacy_request: 'HeartHandshake', message: 'Mail',
 };
 
 export default function Notifications() {
@@ -133,7 +134,7 @@ export default function Notifications() {
           <div><span className="page-eyebrow">UPDATES · CAMPUS WALL</span><h1 className="page-title" style={{ margin: 0 }}>通知</h1><p>好友请求、私信和社区动态都在这里提醒你。</p></div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn btn-secondary" disabled={loadingData} onClick={() => void loadAll()}>{loadingData ? '刷新中...' : '↻ 刷新'}</button>
-            <button className="btn btn-secondary" onClick={() => navigate('/messages')}>💬 私信中心</button>
+            <button className="btn btn-secondary" onClick={() => navigate('/messages')}><AppIcon name="MessageCircle" size={16}/> 私信中心</button>
           </div>
         </div>
 
@@ -161,7 +162,7 @@ export default function Notifications() {
             {requests.map((r) => (
               <div key={r.uid} className="admin-post">
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <span style={{ fontSize: 22 }}>👥</span>
+                  <span><AppIcon name="Users" size={22}/></span>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 14 }}><strong>{r.nickname}</strong> 请求添加你为好友</div>
                     <div className="post-time">{r.created_at}</div>
@@ -175,11 +176,11 @@ export default function Notifications() {
 
         {intimacyRequests.length > 0 && (
           <>
-            <h3 style={{ fontSize: 15, margin: '16px 0 10px' }}>💞 亲密关系申请</h3>
+            <h3 style={{ fontSize: 15, margin: '16px 0 10px' }}><AppIcon name="HeartHandshake" size={17}/> 亲密关系申请</h3>
             {intimacyRequests.map((r) => (
               <div key={r.id} className="admin-post">
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 22 }}>💞</span>
+                  <span><AppIcon name="HeartHandshake" size={22}/></span>
                   <div style={{ flex: 1, minWidth: 140 }}>
                     <div style={{ fontSize: 14 }}>
                       <strong>{r.nickname}</strong> 想和你成为「{r.relation_type}」
@@ -219,16 +220,16 @@ export default function Notifications() {
           </>
         )}
 
-        {!loadingData && hasLoaded && notificationTab === 'messages' && conversations.length === 0 && <div className="empty"><div className="empty-icon">✉️</div><div>暂无私信会话</div></div>}
+        {!loadingData && hasLoaded && notificationTab === 'messages' && conversations.length === 0 && <div className="empty"><div className="empty-icon"><AppIcon name="Mail" size={28}/></div><div>暂无私信会话</div></div>}
         </>}
 
         {notificationTab === 'activity' && (
         !loadingData && hasLoaded && !loadError && list.length === 0 ? (
-          <div className="empty"><div className="empty-icon">🔔</div><div>暂无通知</div></div>
+          <div className="empty"><div className="empty-icon"><AppIcon name="Bell" size={28}/></div><div>暂无通知</div></div>
         ) : list.map((n) => (
           <div key={n.id} className="admin-post notif-card" style={{ cursor: (n.type === 'system' || n.type === 'friend_request' || n.type === 'mutual_follow_prompt' || n.type === 'intimacy_request' || n.post_id || n.type === 'message') ? 'pointer' : 'default' }} onClick={() => openNotification(n)}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <span style={{ fontSize: 22 }}>{TYPE_ICON[n.type] || '🔔'}</span>
+              <span><AppIcon name={TYPE_ICON[n.type] || 'Bell'} size={22}/></span>
               {n.image && (
                 <img src={n.image} alt="" className="notif-image" onClick={(e) => e.stopPropagation()} />
               )}
