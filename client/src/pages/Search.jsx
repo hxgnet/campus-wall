@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AppIcon } from '../components/IconPicker.jsx';
 import { api } from '../api.js';
 import PostCard from '../components/PostCard.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
@@ -103,7 +104,7 @@ export default function Search() {
       <div className="container search-container">
         <header className="search-page-heading"><span className="page-eyebrow">EXPLORE · CAMPUS WALL</span><h1 className="page-title">搜索校园内容</h1><p>优先查找同学和群聊，也可以搜索帖子与表情包。</p></header>
         <form className="search-commandbar" onSubmit={submit}>
-          <span className="search-command-icon" aria-hidden="true">⌕</span>
+          <span className="search-command-icon" aria-hidden="true"><AppIcon name="Search" size={18}/></span>
           <input
             autoFocus
             placeholder="搜索帖子内容、用户、群聊..."
