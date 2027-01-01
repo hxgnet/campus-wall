@@ -167,10 +167,10 @@ export default function CameraCapture({ onClose, onCapture }) {
       alert('照片上传失败，请检查网络后重试。若图片已上传，请稍后从相机临时图片链接打开。');
     }
   };
-  const deliverCapture=payload=>{
+  const deliverCapture=async payload=>{
     if(payload?.photoBlob){
-      // 每次相机拍摄先写入本机 IndexedDB，服务器临时文件过期后仍可从本机相册恢复。
-      saveCameraGalleryPhoto(payload.photoBlob).catch(err=>console.warn('本地相机相册保存失败',err));
+      // 等待本机副本写入完成后再关闭相机，避免页面退出时丢失照片。
+      try{await saveCameraGalleryPhoto(payload.photoBlob);}catch(err){console.warn('本地相机相册保存失败',err);alert('本机相册保存失败，请检查设备存储空间；照片仍会继续提交。');}
       savePhotoToDevice(payload.photoBlob);
     } else if(payload?.type==='file'&&payload.file)savePhotoToDevice(payload.file,payload.file.name||'校园照片');
     onCapture(payload);
