@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
@@ -327,7 +328,7 @@ export default function GroupChat() {
           </div>
           <div className="chat-header">
             <div className="avatar">
-              {group.avatar ? <img src={group.avatar} alt="" /> : '👥'}
+              {group.avatar ? <img src={group.avatar} alt="" /> : <AppIcon name="Users" size={22}/>}
             </div>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 600 }}>{group.name}</div>
@@ -335,7 +336,7 @@ export default function GroupChat() {
             </div>
           </div>
           <div className="group-join-card">
-            <div className="group-join-icon">👥</div>
+            <div className="group-join-icon"><AppIcon name="Users" size={28}/></div>
             <div className="group-join-title">{group.name}</div>
             <p className="muted">
               {group.join_approval
@@ -361,11 +362,11 @@ export default function GroupChat() {
       <div className="container group-chat-container">
         <div className="chat-top-links">
           <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
-          {coins != null && <span className="coin-badge">🪙 {coins} 鹏币</span>}
+          {coins != null && <span className="coin-badge"><AppIcon name="Coins" size={13}/> {coins} 鹏币</span>}
         </div>
         <div className="chat-header">
           <div className="avatar">
-            {group?.avatar ? <img src={group.avatar} alt="" /> : (group?.is_all ? '🏫' : '👥')}
+            {group?.avatar ? <img src={group.avatar} alt="" /> : (group?.is_all ? <AppIcon name="School" size={22}/> : <AppIcon name="Users" size={22}/>)}
           </div>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600 }}>{group?.name}</div>
@@ -429,21 +430,21 @@ export default function GroupChat() {
                         {m.media && m.media.length > 0 && <MediaView media={m.media} small />}
                         {m.share?.type === 'post' && (
                       <button type="button" className="share-card" onClick={() => navigate(`/post/${m.share.id}`)}>
-                        <span className="share-card-icon">📎</span>
+                        <span className="share-card-icon"><AppIcon name="Paperclip" size={18}/></span>
                         <span>{m.share.post?.content?.slice(0, 40) || '分享的帖子'}</span>
                         <span className="share-card-go">查看 →</span>
                       </button>
                     )}
                     {m.share?.type === 'profile' && (
                       <button type="button" className="share-card" onClick={() => navigate(`/profile/${m.share.id}`)}>
-                        <span className="share-card-icon">👤</span>
+                        <span className="share-card-icon"><AppIcon name="UserRound" size={18}/></span>
                         <span>{m.share.user?.nickname || '分享的个人主页'}</span>
                         <span className="share-card-go">查看 →</span>
                       </button>
                     )}
                     {m.share?.type === 'redpacket' && m.share.packet && (
                       <div className="redpacket-card">
-                        <div className="redpacket-icon">🧧</div>
+                        <div className="redpacket-icon"><AppIcon name="Gift" size={28}/></div>
                         <div className="redpacket-note">{m.share.packet.note}</div>
                         <div className="redpacket-meta">
                           {m.share.packet.remaining_count > 0
@@ -476,9 +477,9 @@ export default function GroupChat() {
               <div key={i} className="composer-media-item">
                 {m.type === 'image' && <img src={m.url} alt="" />}
                 {m.type === 'video' && <video src={m.url} muted />}
-                {m.type === 'audio' && <span>🎙️ 语音</span>}
+                {m.type === 'audio' && <span><AppIcon name="Mic" size={14}/> 语音</span>}
                 {m.type === 'sticker' && <img src={m.url} alt="表情包" className="pending-sticker" />}
-                {m.type === 'file' && <span>📎 {m.name || '文件'}</span>}
+                {m.type === 'file' && <span><AppIcon name="Paperclip" size={14}/> {m.name || '文件'}</span>}
                 <button type="button" onClick={() => setPending(pending.filter((_, j) => j !== i))}>×</button>
               </div>
             ))}
@@ -494,14 +495,14 @@ export default function GroupChat() {
 
         <form className="chat-form chat-form-rich" onSubmit={send}>
           <input className="form-input" placeholder={`发消息到「${group?.name}」...`} value={input} onChange={(e) => setInput(e.target.value)} />
-          <button type="button" className="media-btn" onClick={() => setShowPacket(true)} title="发红包">🧧</button>
-          <button type="button" className="media-btn" onClick={() => setShowSticker(!showSticker)} title="表情包">🧩</button>
+          <button type="button" className="media-btn" onClick={() => setShowPacket(true)} title="发红包"><AppIcon name="Gift" size={19}/></button>
+          <button type="button" className="media-btn" onClick={() => setShowSticker(!showSticker)} title="表情包"><AppIcon name="Sticker" size={19}/></button>
           <label className="media-btn" title="图片 / 视频 / 语音">
-            🖼️
+            <AppIcon name="Image" size={19}/>
             <input type="file" accept="image/*,video/*,audio/*" multiple hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
           <label className="media-btn" title="发送文件">
-            📎
+            <AppIcon name="Paperclip" size={19}/>
             <input type="file" hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
           <RecordButton onRecorded={sendVoice} disabled={uploading || sending} />
@@ -526,7 +527,7 @@ export default function GroupChat() {
       {showPacket && (
         <Portal><div className="modal-overlay" onClick={() => setShowPacket(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">🧧 发群红包</div>
+            <div className="modal-title"><AppIcon name="Gift" size={17}/> 发群红包</div>
             <div className="modal-sub">红包金额外另收 1% 税费（最低 1 鹏币），由发送者承担</div>
             {error && <div className="form-error">{error}</div>}
             <form onSubmit={sendPacket}>
@@ -565,11 +566,11 @@ export default function GroupChat() {
       {showMembers && (
         <Portal><div className="modal-overlay" onClick={() => setShowMembers(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">👥 群成员（{members.length}）</div>
+            <div className="modal-title"><AppIcon name="Users" size={17}/> 群成员（{members.length}）</div>
             {isOwner && (
               <div className="group-avatar-edit">
                 <span className="avatar" style={{ width: 48, height: 48, fontSize: 18 }}>
-                  {group?.avatar ? <img src={group.avatar} alt="" /> : '👥'}
+                  {group?.avatar ? <img src={group.avatar} alt="" /> : <AppIcon name="Users" size={22}/>}
                 </span>
                 <label className="btn btn-secondary" style={{ cursor: 'pointer', padding: '7px 12px', fontSize: 12 }}>
                   {avatarBusy ? '上传中...' : '更换群头像'}
