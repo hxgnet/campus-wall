@@ -108,10 +108,26 @@ export default function CameraCapture({ onClose, onCapture }) {
     });
     return()=>{cancelled=true;if(timerRef.current)clearInterval(timerRef.current);if(videoTimerRef.current)clearTimeout(videoTimerRef.current);if(focusTimerRef.current)clearTimeout(focusTimerRef.current);stopStream();};
   },[attempt,facing]);
-  const savePhotoToDevice=(photo,name)=>{
+  const savePhotoToDevice=async(photo,name)=>{
     if(!photo||!photo.size)return;
     try{
-      const url=URL.createObjectURL(photo);
+      // Convert the captured image to a Base64 data URL, then restore it to a Blob
+      // before downloading. This keeps the original JPEG bytes and filename.
+      const base64=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||''));
+        reader.onerror=()=>reject(reader.error||new Error('照片 Base64 转换失败'));
+        reader.readAsDataURL(photo);
+      });
+      const comma=base64.indexOf(',');
+      if(comma<0)throw new Error('照片 Base64 数据格式无效');
+      const header=base64.slice(0,comma);
+      const raw=atob(base64.slice(comma+1));
+      const mime=header.match(/^data:([^;]+)/)?.[1]||photo.type||'image/jpeg';
+      const bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      const restored=new Blob([bytes],{type:mime});
+      const url=URL.createObjectURL(restored);
       const a=document.createElement('a');
       a.href=url;
       a.download=name||('校园照片_'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg');
@@ -120,7 +136,7 @@ export default function CameraCapture({ onClose, onCapture }) {
       a.click();
       a.remove();
       window.setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }catch(err){console.warn('自动保存照片失败',err);}
+    }catch(err){console.warn('Base64 还原或保存照片失败',err);alert('照片转换或下载失败，请检查设备存储空间后重试。');}
   };
   const deliverCapture=payload=>{
     if(payload?.photoBlob)savePhotoToDevice(payload.photoBlob);
