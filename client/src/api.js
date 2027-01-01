@@ -556,14 +556,14 @@ function adminHeaders() {
 }
 
 export const CATEGORIES = [
-  { name: '表白墙', icon: '💕' },
-  { name: '失物招领', icon: '🔍' },
-  { name: '二手交易', icon: '🛒' },
-  { name: '吐槽', icon: '💬' },
-  { name: '问答', icon: '❓' },
-  { name: '求助', icon: '🆘' },
-  { name: '活动', icon: '🎉', is_activity: true },
-  { name: '其他', icon: '📝' },
+  { name: '表白墙', icon: 'Heart' },
+  { name: '失物招领', icon: 'Search' },
+  { name: '二手交易', icon: 'ShoppingBag' },
+  { name: '吐槽', icon: 'MessageCircle' },
+  { name: '问答', icon: 'CircleHelp' },
+  { name: '求助', icon: 'LifeBuoy' },
+  { name: '活动', icon: 'CalendarDays', is_activity: true },
+  { name: '其他', icon: 'FileText' },
 ];
 
 export const EMOJIS = ['😀','😁','😂','🤣','😃','😄','😅','😆','😉','😊','😋','😎','😍','😘','🥰','😗','🤔','😐','😑','😶','🙄','😏','😣','😥','😮','🤐','😯','😪','😫','🥱','😴','😌','😛','😜','🤪','😝','🤗','🤭','🤫','🤔','😬','🙃','😉','👍','👎','👏','🙏','💪','❤️','💔','💕','💖','✨','🔥','🎉','🎊','💯','⭐','🌟','💫','🌈','☀️','🌙','💧','🍀','🎁','📱','💻','📚','✏️','🎓','🏫','🍜','🍔','🍕','☕','🍺','🎮','🎵','🎬','📷','🏠','🚗','✈️','🏠'];
