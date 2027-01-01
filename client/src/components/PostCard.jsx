@@ -5,6 +5,7 @@ import MediaView from './MediaView.jsx';
 import ForwardModal from './ForwardModal.jsx';
 import { appPrompt } from './AppDialog.jsx';
 import { copyToClipboard } from '../clipboard.js';
+import { AppIcon } from './IconPicker.jsx';
 
 function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favoriteProp, onFavoriteChange }) {
   const navigate = useNavigate();
@@ -104,7 +105,7 @@ function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favori
 
       {post.quote_post_id && (
         <div className="quote-card" onClick={(e) => { e.stopPropagation(); navigate(`/post/${post.quote_post_id}`); }}>
-          <div className="quote-head">📎 引用 @{post.quote_nickname || '同学'} · {post.quote_category || '帖子'}</div>
+          <div className="quote-head"><AppIcon name="Paperclip" size={14}/> 引用 @{post.quote_nickname || '同学'} · {post.quote_category || '帖子'}</div>
           <div className="quote-body">{post.quote_content?.slice(0, 80) || '（原帖内容已删除）'}</div>
         </div>
       )}
@@ -119,7 +120,7 @@ function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favori
 
       {post.activity_signup_required && (
         <div className="activity-signup-line" onClick={e=>e.stopPropagation()}>
-          🎫 该活动需报名 · {post.signup_count || 0} 人已报名
+          <AppIcon name="Ticket" size={15}/> 该活动需报名 · {post.signup_count || 0} 人已报名
           {requirements.length > 0 && <div className="anon-hint">需上传：{requirements.join('、')}</div>}
           <input type="file" multiple style={{display:'block',maxWidth:'100%',marginTop:8}} onChange={e=>setSignupFiles(Array.from(e.target.files || []))}/>
           {signupFiles.length > 0 && <small>已选择 {signupFiles.length} 个文件</small>}
@@ -129,15 +130,15 @@ function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favori
 
       <div className="post-footer">
         <button className={`post-action ${liked ? 'liked' : ''}`} onClick={handleLike}>
-          <span>{liked ? '❤️' : '🤍'}</span><span>{likes}</span>
+          <AppIcon name="Heart" size={17}/><span>{likes}</span>
         </button>
-        <button type="button" className={`post-action ${favorited ? 'liked' : ''}`} onClick={handleFavorite} disabled={favoriteBusy} aria-label={favorited ? '取消收藏' : '收藏帖子'}><span>{favorited ? '⭐' : '☆'}</span><span>{favoriteBusy ? '处理中' : (favorited ? '已收藏' : '收藏')}</span></button>
-        <span className="post-action"><span>💬</span><span>评论</span></span>
-        <span className="post-action"><span>👁️</span><span>{post.views || 0}</span></span>
-        <button className="post-action" onClick={shareLink}><span>🔗</span></button>
-        <button className="post-action" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setForwardAnchor({ top: r.top, bottom: r.bottom, left: r.left, width: r.width }); setForwarding(true); }}><span>📤</span><span>转发</span></button>
-        <button className="post-action" onClick={(e) => { e.stopPropagation(); navigate(`/create?quote=${post.id}`); }}><span>✏️</span><span>引用</span></button>
-        {isSuper && <button className="post-action" onClick={superDelete} style={{ color: 'var(--danger)' }}><span>🗑️</span><span>超管删除</span></button>}
+        <button type="button" className={`post-action ${favorited ? 'liked' : ''}`} onClick={handleFavorite} disabled={favoriteBusy} aria-label={favorited ? '取消收藏' : '收藏帖子'}><AppIcon name="Bookmark" size={17}/><span>{favoriteBusy ? '处理中' : (favorited ? '已收藏' : '收藏')}</span></button>
+        <span className="post-action"><AppIcon name="MessageCircle" size={16}/><span>评论</span></span>
+        <span className="post-action"><AppIcon name="Eye" size={16}/><span>{post.views || 0}</span></span>
+        <button className="post-action" onClick={shareLink}><AppIcon name="Link" size={16}/></button>
+        <button className="post-action" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); setForwardAnchor({ top: r.top, bottom: r.bottom, left: r.left, width: r.width }); setForwarding(true); }}><AppIcon name="Share2" size={16}/><span>转发</span></button>
+        <button className="post-action" onClick={(e) => { e.stopPropagation(); navigate(`/create?quote=${post.id}`); }}><AppIcon name="Pencil" size={16}/><span>引用</span></button>
+        {isSuper && <button className="post-action" onClick={superDelete} style={{ color: 'var(--danger)' }}><AppIcon name="Trash2" size={16}/><span>超管删除</span></button>}
         {!post.is_anonymous && post.user_id ? (
           <span className="post-author" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
             onClick={(e) => { e.stopPropagation(); navigate(`/profile/${post.user_id}`); }}>
@@ -150,7 +151,7 @@ function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favori
             <span className="post-nick">@{post.nickname}</span>
           </span>
         ) : (
-          <span className="post-nick" style={{ marginLeft: 'auto' }}>🎭 匿名同学</span>
+          <span className="post-nick" style={{ marginLeft: 'auto' }}>匿名同学</span>
         )}
       </div>
 
