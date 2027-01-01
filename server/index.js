@@ -1621,10 +1621,60 @@ app.post('/api/camera/temp', auth, upload.single('photo'), async (req, res) => {
     const safeUid = String(req.user.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = `camera-temp-${safeUid}-${crypto.randomBytes(12).toString('hex')}${ext}`;
     const url = await fileStorage.saveFile(req.file, `camera-temp/${safeUid}/${filename}`);
-    return res.json({ url, expiresIn: 120 });
+    const downloadToken = jwt.sign({ kind: 'camera-download', uid: req.user.uid, url, filename }, JWT_SECRET, { expiresIn: '10m' });
+    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const downloadUrl = `${proto}://${req.get('host')}/api/camera/temp/download/${downloadToken}`;
+    return res.json({ url, downloadUrl, expiresIn: 600 });
   } catch (error) {
     console.error('[camera/temp] upload failed:', error.message);
     return res.status(500).json({ error: '相机照片上传失败' });
+  }
+});
+
+// 通过短期签名链接下载，避免 Android WebView 忽略跨域 a[download] 属性。
+app.get('/api/camera/temp/download/:token', async (req, res) => {
+  let payload;
+  try {
+    payload = jwt.verify(String(req.params.token || ''), JWT_SECRET);
+    if (payload?.kind !== 'camera-download' || !payload.uid || !payload.url || !payload.filename) throw new Error('invalid token');
+  } catch {
+    return res.status(403).send('下载链接已失效，请重新拍摄。');
+  }
+  const safeUid = String(payload.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const cloudMarker = `camera-temp/${safeUid}/`;
+  const localMarker = `camera-temp-${safeUid}-`;
+  const isLocal = String(payload.url).startsWith('/uploads/') && path.basename(payload.url).startsWith(localMarker);
+  const isCloud = String(payload.url).includes(cloudMarker);
+  if (!isLocal && !isCloud) return res.status(403).send('无效的下载资源。');
+  try {
+    let buffer;
+    let contentType = 'application/octet-stream';
+    if (isLocal) {
+      const filenameOnDisk = path.basename(decodeURIComponent(String(payload.url).slice('/uploads/'.length)));
+      const target = path.resolve(uploadsDir, filenameOnDisk);
+      if (!target.startsWith(path.resolve(uploadsDir) + path.sep)) return res.status(403).end();
+      buffer = await fs.promises.readFile(target);
+      contentType = fileStorage.provider === 'local' ? (EXT_MIME[path.extname(filenameOnDisk).toLowerCase()] || 'application/octet-stream') : contentType;
+    } else {
+      const base = config.supabase.url.replace(/\\/+$/, '');
+      const prefix = `${base}/storage/v1/object/public/${config.supabase.bucket}/`;
+      if (!String(payload.url).startsWith(prefix)) return res.status(403).end();
+      const upstream = await fetch(String(payload.url), { cache: 'no-store' });
+      if (!upstream.ok) return res.status(502).send('暂时无法读取照片，请稍后重试。');
+      buffer = Buffer.from(await upstream.arrayBuffer());
+      contentType = upstream.headers.get('content-type') || 'application/octet-stream';
+    }
+    const filename = String(payload.filename).replace(/[\\\\/\\r\\n\\"]/g, '_').slice(0, 120) || 'campus-photo.jpg';
+    const encoded = encodeURIComponent(filename);
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.setHeader('Content-Disposition', `attachment; filename="campus-photo"; filename*=UTF-8''${encoded}`);
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.status(200).send(buffer);
+  } catch (error) {
+    console.error('[camera/temp/download] failed:', error.message);
+    return res.status(404).send('照片不存在或已清理，请重新拍摄。');
   }
 });
 
