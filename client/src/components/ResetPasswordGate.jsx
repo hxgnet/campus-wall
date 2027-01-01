@@ -1,3 +1,4 @@
+import { AppIcon } from './IconPicker.jsx';
 import { useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
 import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
@@ -39,7 +40,7 @@ export default function ResetPasswordGate() {
       }}
     >
       <div className="modal-box" style={{ maxWidth: 380, width: '100%' }} onClick={(e) => e.stopPropagation()}>
-        <h3 style={{ textAlign: 'center' }}>🔐 设置新密码</h3>
+        <h3 style={{ textAlign: 'center' }}><AppIcon name="LockKeyhole" size={18}/> 设置新密码</h3>
         <p style={{ fontSize: 13, color: 'var(--text-light)', textAlign: 'center', marginBottom: 16, lineHeight: 1.6 }}>
           为提升账号安全，邮箱登录已升级。请设置一个新密码完成升级，之后即可用新密码登录。
         </p>
