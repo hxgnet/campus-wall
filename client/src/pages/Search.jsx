@@ -1,7 +1,6 @@
 import { AppIcon } from '../components/IconPicker.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AppIcon } from '../components/IconPicker.jsx';
 import { api } from '../api.js';
 import PostCard from '../components/PostCard.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
