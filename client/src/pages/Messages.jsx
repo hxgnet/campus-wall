@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import MediaView from '../components/MediaView.jsx';
 import StickerPicker from '../components/StickerPicker.jsx';
 import RecordButton from '../components/RecordButton.jsx';
@@ -159,7 +160,7 @@ export default function Messages() {
     if (m.share_type === 'post') {
       return (
         <button type="button" className="share-card" onClick={() => navigate(`/post/${m.share_id}`)}>
-          <span className="share-card-icon">📎</span>
+          <span className="share-card-icon"><AppIcon name="Paperclip" size={18}/></span>
           <span>分享的帖子</span>
           <span className="share-card-go">查看 →</span>
         </button>
@@ -168,7 +169,7 @@ export default function Messages() {
     if (m.share_type === 'profile') {
       return (
         <button type="button" className="share-card" onClick={() => navigate(`/profile/${m.share_id}`)}>
-          <span className="share-card-icon">👤</span>
+          <span className="share-card-icon"><AppIcon name="UserRound" size={18}/></span>
           <span>分享的个人主页</span>
           <span className="share-card-go">查看 →</span>
         </button>
@@ -203,7 +204,7 @@ export default function Messages() {
       <div className="container direct-chat-container">
         <div className="chat-top-links">
           <button className="back-btn" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/messages'); }}>← 返回</button>
-          <button className="btn-text" onClick={() => navigate('/messages')}>💬 私信中心</button>
+          <button className="btn-text" onClick={() => navigate('/messages')}><AppIcon name="MessageCircle" size={15}/> 私信中心</button>
         </div>
         <div className="chat-header">
           <button type="button" className="chat-header-user" onClick={() => navigate(`/profile/${peer?.uid || uid}`)} title="查看 TA 的主页">
@@ -213,7 +214,7 @@ export default function Messages() {
               <span className="post-time">与 TA 的私信 · 点击查看主页</span>
             </span>
           </button>
-          <button className="reply-link" onClick={() => setShowReport(true)}>🚩 举报</button>
+          <button className="reply-link" onClick={() => setShowReport(true)}><AppIcon name="Flag" size={15}/> 举报</button>
           <button className="reply-link" onClick={toggleBlock} style={{ color: 'var(--danger)' }}>
             {blocked ? '取消拉黑' : '拉黑'}
           </button>
@@ -266,9 +267,9 @@ export default function Messages() {
               <div key={i} className="composer-media-item">
                 {m.type === 'image' && <img src={m.url} alt="" />}
                 {m.type === 'video' && <video src={m.url} muted />}
-                {m.type === 'audio' && <span>🎙️ 语音</span>}
+                {m.type === 'audio' && <span><AppIcon name="Mic" size={14}/> 语音</span>}
                 {m.type === 'sticker' && <img src={m.url} alt="表情包" className="pending-sticker" />}
-                {m.type === 'file' && <span>📎 {m.name || '文件'}</span>}
+                {m.type === 'file' && <span><AppIcon name="Paperclip" size={14}/> {m.name || '文件'}</span>}
                 <button type="button" onClick={() => setPending(pending.filter((_, j) => j !== i))}>×</button>
               </div>
             ))}
@@ -290,14 +291,14 @@ export default function Messages() {
             onChange={(e) => setInput(e.target.value)}
             disabled={blocked}
           />
-          <button type="button" className="media-btn" onClick={() => setShowSticker(!showSticker)} title="表情包" disabled={blocked}>🧩</button>
+          <button type="button" className="media-btn" onClick={() => setShowSticker(!showSticker)} title="表情包" disabled={blocked}><AppIcon name="Sticker" size={19}/></button>
           <label className="media-btn" title="图片 / 视频 / 语音">
-            🖼️
+            <AppIcon name="Image" size={19}/>
             <input type="file" accept="image/*,video/*,audio/*" multiple hidden disabled={blocked}
               onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
           <label className="media-btn" title="发送文件">
-            📎
+            <AppIcon name="Paperclip" size={19}/>
             <input type="file" hidden disabled={blocked}
               onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
           </label>
@@ -337,7 +338,7 @@ export default function Messages() {
       {showReport && (
         <Portal><div className="modal-overlay" onClick={() => setShowReport(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3>🚩 举报用户</h3>
+            <h3><AppIcon name="Flag" size={17}/> 举报用户</h3>
             <p className="anon-hint">举报对象：{peer?.nickname || uid}</p>
             <form onSubmit={submitReport}>
               <textarea
