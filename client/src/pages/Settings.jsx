@@ -344,7 +344,7 @@ export default function Settings() {
           <div style={{ padding: '12px 15px', borderTop: '1px solid var(--border)' }}>
             <p className="settings-row-desc" style={{ margin: '0 0 10px' }}>开启后，应用会在空闲时后台预取内容并保存到本机。关闭只会停止后续主动缓存，不会自动删除已有缓存。实际占用受系统存储配额限制，浏览器或系统也可能回收部分缓存。</p>
             <button type="button" className="btn btn-danger" style={{ width: '100%' }} disabled={busy} onClick={clearAll}>{busy ? '正在清理…' : '清理全部本地缓存'}</button>
-            <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 8 }} onClick={refreshCache}>↻ 刷新缓存占用</button>
+            <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 8 }} onClick={refreshCache}><AppIcon name="RefreshCw" size={15}/> 刷新缓存占用</button>
           </div>
         </div>
 
@@ -361,7 +361,7 @@ export default function Settings() {
                 {String(account.uid) !== String(user?.uid) && <><button type="button" className="reply-link" disabled={!!switchingUid} onClick={() => changeAccount(account.uid)}>{switchingUid === String(account.uid) ? '切换中…' : '切换'}</button><button type="button" className="reply-link settings-danger" disabled={!!switchingUid} onClick={() => forgetAccount(account.uid)}>移除</button></>}
               </div>
             )) : <div className="settings-row-desc">暂未保存账号。登录后会自动加入快捷列表。</div>}
-            <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 10 }} onClick={() => navigate('/login')}>＋ 登录 / 添加其他账号</button>
+            <button type="button" className="btn btn-secondary" style={{ width: '100%', marginTop: 10 }} onClick={() => navigate('/login')}><AppIcon name="Plus" size={15}/> 登录 / 添加其他账号</button>
             <p className="settings-row-desc" style={{ margin: '10px 0 0' }}>快捷切换会在本设备保存登录令牌，不保存密码。请勿在他人共用的设备上启用；移除账号只清除本机快捷入口。</p>
           </div>
         </div>
@@ -369,14 +369,14 @@ export default function Settings() {
         <div className="settings-section">
           <div className="settings-section-title">账号与隐私</div>
           {user && <>
-            <button className="settings-row settings-action" onClick={() => navigate('/profile/' + user.uid)}><span className="settings-row-icon">🪪</span><span className="settings-row-main"><span className="settings-row-title">个人资料与公开信息</span><span className="settings-row-desc">修改昵称、头像、性别、联系方式及公开范围</span></span><span>›</span></button>
-            <button className="settings-row settings-action" onClick={() => navigate('/wallet')}><span className="settings-row-icon">🔐</span><span className="settings-row-main"><span className="settings-row-title">支付密码与钱包</span><span className="settings-row-desc">管理支付密码、鹏币和交易记录</span></span><span>›</span></button>
-            <button className="settings-row settings-action" onClick={() => navigate('/friends')}><span className="settings-row-icon">🛡️</span><span className="settings-row-main"><span className="settings-row-title">好友与关系</span><span className="settings-row-desc">查看好友、亲密关系和互动关系</span></span><span>›</span></button>
-            <button className="settings-row settings-action" onClick={() => navigate('/notifications')}><span className="settings-row-icon">🔔</span><span className="settings-row-main"><span className="settings-row-title">通知中心</span><span className="settings-row-desc">系统消息、好友请求和互动通知</span></span><span>›</span></button>
-            <button className="settings-row settings-action" onClick={() => navigate('/favorites')}><span className="settings-row-icon">⭐</span><span className="settings-row-main"><span className="settings-row-title">我的收藏</span><span className="settings-row-desc">查看收藏的帖子</span></span><span>›</span></button>
-            <button className="settings-row settings-action" onClick={() => navigate('/messages')}><span className="settings-row-icon">💬</span><span className="settings-row-main"><span className="settings-row-title">私信与群聊</span><span className="settings-row-desc">进入会话列表与群聊</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={() => navigate('/profile/' + user.uid)}><span className="settings-row-icon"><AppIcon name="Contact" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">个人资料与公开信息</span><span className="settings-row-desc">修改昵称、头像、性别、联系方式及公开范围</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={() => navigate('/wallet')}><span className="settings-row-icon"><AppIcon name="LockKeyhole" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">支付密码与钱包</span><span className="settings-row-desc">管理支付密码、鹏币和交易记录</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={() => navigate('/friends')}><span className="settings-row-icon"><AppIcon name="ShieldCheck" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">好友与关系</span><span className="settings-row-desc">查看好友、亲密关系和互动关系</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={() => navigate('/notifications')}><span className="settings-row-icon"><AppIcon name="Bell" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">通知中心</span><span className="settings-row-desc">系统消息、好友请求和互动通知</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={() => navigate('/favorites')}><span className="settings-row-icon"><AppIcon name="Star" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">我的收藏</span><span className="settings-row-desc">查看收藏的帖子</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={() => navigate('/messages')}><span className="settings-row-icon"><AppIcon name="MessageCircle" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">私信与群聊</span><span className="settings-row-desc">进入会话列表与群聊</span></span><span>›</span></button>
             <div className="settings-row" style={{ display: 'block', padding: 14 }}>
-              <div className="settings-row-title">🗑️ 账号注销申请</div>
+              <div className="settings-row-title"><AppIcon name="Trash2" size={16}/> 账号注销申请</div>
               <div className="settings-row-desc" style={{ marginTop: 6 }}>上传智学网卷子图片并提交申请，经超级管理员审核同意后才会注销账号并删除相关数据。</div>
               {deletionRequests.length > 0 && <div className="deletion-status" style={{ marginTop: 10 }}>
                 {deletionRequests.map((item) => <div key={item.id} className="deletion-status-item">
@@ -387,18 +387,18 @@ export default function Settings() {
               </div>}
               <button type="button" className="btn btn-danger" style={{ marginTop: 10 }} onClick={() => setShowDeletion(true)}>申请注销账号</button>
             </div>
-            <button className="settings-row settings-action" onClick={signOut}><span className="settings-row-icon">🚪</span><span className="settings-row-main"><span className="settings-row-title">退出登录</span><span className="settings-row-desc">退出当前账号，不会自动删除本地缓存</span></span><span>›</span></button>
+            <button className="settings-row settings-action" onClick={signOut}><span className="settings-row-icon"><AppIcon name="LogOut" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">退出登录</span><span className="settings-row-desc">退出当前账号，不会自动删除本地缓存</span></span><span>›</span></button>
           </>}
-          {!user && <button className="settings-row settings-action" onClick={() => navigate('/login')}><span className="settings-row-icon">🔑</span><span className="settings-row-main"><span className="settings-row-title">登录 / 注册</span><span className="settings-row-desc">登录后管理个人账号</span></span><span>›</span></button>}
+          {!user && <button className="settings-row settings-action" onClick={() => navigate('/login')}><span className="settings-row-icon"><AppIcon name="KeyRound" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">登录 / 注册</span><span className="settings-row-desc">登录后管理个人账号</span></span><span>›</span></button>}
         </div>
 
         </>}
         {settingsTab === 'about' && <>
         <div className="settings-section">
           <div className="settings-section-title">帮助与关于</div>
-          <button className="settings-row settings-action" onClick={() => setShowAgreement(true)}><span className="settings-row-icon">📜</span><span className="settings-row-main"><span className="settings-row-title">用户协议与隐私说明</span><span className="settings-row-desc">查看本地缓存、数据使用和平台规则</span></span><span>›</span></button>
-          <button className="settings-row settings-action" onClick={() => navigate('/about')}><span className="settings-row-icon">🏫</span><span className="settings-row-main"><span className="settings-row-title">关于校园墙 / 联系客服</span><span className="settings-row-desc">版本、校园介绍与问题反馈</span></span><span>›</span></button>
-          <button className="settings-row settings-action" onClick={() => navigate('/apply')}><span className="settings-row-icon">📨</span><span className="settings-row-main"><span className="settings-row-title">意见反馈与申请</span><span className="settings-row-desc">提交问题、建议或账号相关申请</span></span><span>›</span></button>
+          <button className="settings-row settings-action" onClick={() => setShowAgreement(true)}><span className="settings-row-icon"><AppIcon name="ScrollText" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">用户协议与隐私说明</span><span className="settings-row-desc">查看本地缓存、数据使用和平台规则</span></span><span>›</span></button>
+          <button className="settings-row settings-action" onClick={() => navigate('/about')}><span className="settings-row-icon"><AppIcon name="School" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">关于校园墙 / 联系客服</span><span className="settings-row-desc">版本、校园介绍与问题反馈</span></span><span>›</span></button>
+          <button className="settings-row settings-action" onClick={() => navigate('/apply')}><span className="settings-row-icon"><AppIcon name="Mail" size={19}/></span><span className="settings-row-main"><span className="settings-row-title">意见反馈与申请</span><span className="settings-row-desc">提交问题、建议或账号相关申请</span></span><span>›</span></button>
         </div>
         </>}
         <div className="anon-hint" style={{ textAlign: 'center', padding: '4px 0 18px' }}>鹏山校园墙 · 让校园交流更方便</div>
