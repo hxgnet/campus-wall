@@ -232,7 +232,7 @@ export default function Profile() {
     try {
       await api.acceptIntimacy(id);
       await refreshBond();
-      await appAlert(`绑定成功，你们现在是「${myBond?.relation_type || '亲密关系'}」啦 💞`);
+      await appAlert(`绑定成功，你们现在是「${myBond?.relation_type || '亲密关系'}」啦`);
     } catch (e) { appAlert(e.message); }
   };
 
@@ -479,7 +479,7 @@ export default function Profile() {
                     <span key={bond.id || bond.peer_uid} className="profile-tag"
                       style={{ background: 'var(--primary)', color: '#fff', border: 'none', cursor: 'pointer' }}
                       onClick={() => navigate(`/profile/${bond.peer_uid}`)}>
-                      💞 {bond.relation_type} · {bond.peer_nickname}
+                      <AppIcon name="HeartHandshake" size={14}/> {bond.relation_type} · {bond.peer_nickname}
                     </span>
                   ))}
                 </div>
@@ -495,7 +495,7 @@ export default function Profile() {
                 <button type="button" className="stat-link" onClick={() => setFollowModal('following')}>关注 {followStats.following.length}</button>
                 <button type="button" className="stat-link" onClick={() => setFollowModal('followers')}>粉丝 {followStats.followers.length}</button>
                 {profile.reputation !== undefined && <> · 信誉分 {profile.reputation}</>}
-                {isMe && coins != null && <> · 🪙 {coins} 鹏币</>}
+                {isMe && coins != null && <> · <AppIcon name="Coins" size={13}/> {coins} 鹏币</>}
                 {' '}· 加入于 {profile.created_at?.slice(0, 10)}
               </p>
               {isMe && <button className="btn btn-secondary" style={{ marginTop: 12 }} onClick={() => setEditing(true)}>编辑资料</button>}
