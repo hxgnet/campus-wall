@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import BrandMark from '../components/BrandMark.jsx';
 import IdentityForm from '../components/IdentityForm.jsx';
 import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
@@ -128,16 +129,16 @@ export default function Login() {
           <div className="hero-slogan" style={{ marginBottom: 0 }}>以青春之我，建青春之鹏山</div>
         </div>
         <div className="detail-card login-card">
-          <h2 className="login-card-title" style={{ textAlign: 'center', marginBottom: 20 }}>{mode === 'login' ? '🔐 登录' : '📝 注册'}</h2>
+          <h2 className="login-card-title" style={{ textAlign: 'center', marginBottom: 20 }}>{mode === 'login' ? <><AppIcon name="LockKeyhole" size={17}/> 登录</> : <><AppIcon name="UserPlus" size={17}/> 注册</>}</h2>
           <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
             <button className={`cat-tab ${mode === 'login' ? 'active' : ''}`} onClick={() => setMode('login')}>登录</button>
             <button className={`cat-tab ${mode === 'register' ? 'active' : ''}`} onClick={() => setMode('register')}>注册</button>
           </div>
           {mode === 'register' && (
             <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
-              <button className={`cat-tab ${regMode === 'email' ? 'active' : ''}`} onClick={() => setRegMode('email')}>📧 邮箱</button>
-              <button className={`cat-tab ${regMode === 'identity' ? 'active' : ''}`} onClick={() => setRegMode('identity')}>🪪 实名</button>
-              <button className={`cat-tab ${regMode === 'location' ? 'active' : ''}`} onClick={() => setRegMode('location')}>📍 定位</button>
+              <button className={`cat-tab ${regMode === 'email' ? 'active' : ''}`} onClick={() => setRegMode('email')}><AppIcon name="Mail" size={15}/> 邮箱</button>
+              <button className={`cat-tab ${regMode === 'identity' ? 'active' : ''}`} onClick={() => setRegMode('identity')}><AppIcon name="Contact" size={15}/> 实名</button>
+              <button className={`cat-tab ${regMode === 'location' ? 'active' : ''}`} onClick={() => setRegMode('location')}><AppIcon name="MapPin" size={15}/> 定位</button>
             </div>
           )}
           {mode === 'register' && regMode === 'location' ? (
@@ -159,7 +160,7 @@ export default function Login() {
                 </span>
               </label>
               <button className="btn btn-primary btn-block" disabled={loading}>
-                {loading ? '正在获取定位...' : '📍 授权定位并注册'}
+                {loading ? '正在获取定位...' : <><AppIcon name="MapPin" size={15}/> 授权定位并注册</>}
               </button>
               <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12, lineHeight: 1.6 }}>
                 定位仅用于注册，必须授权并成功获取；注册后请使用用户名和密码登录。
