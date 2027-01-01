@@ -6,6 +6,7 @@ import AgreementModal from '../components/AgreementModal.jsx';
 import Portal from '../components/Portal.jsx';
 import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
 import { api } from '../api.js';
+import { AppIcon } from '../components/IconPicker.jsx';
 import {
   clearLocalCache, getCachePreferences, setCachePreference, getLocalCacheInfo,
 } from '../queryCache.js';
@@ -13,14 +14,14 @@ import { exportChatHistoryFile, importChatHistoryFile, getChatHistoryCount } fro
 
 const CACHE_ITEMS = [
   { key: 'posts', icon: '📰', title: '帖子与内容', desc: '首页、各板块、帖子详情和相关内容' },
-  { key: 'profiles', icon: '👤', title: '用户资料', desc: '公开主页、头像、关注信息' },
-  { key: 'messages', icon: '💬', title: '私信数据', desc: '私信会话列表及允许预热的聊天数据' },
-  { key: 'groups', icon: '👥', title: '群聊数据', desc: '群列表、群资料和群消息' },
-  { key: 'media', icon: '🖼️', title: '图片与媒体', desc: '帖子图片、头像和表情图片；视频不自动整段下载' },
-  { key: 'activities', icon: '🎉', title: '活动内容', desc: '活动列表、活动详情及相关信息' },
-  { key: 'store', icon: '🛍️', title: '商品与表情包', desc: '官方商品、表情包市场和商品详情' },
-  { key: 'notifications', icon: '🔔', title: '通知数据', desc: '通知记录保存在本机 IndexedDB 并按账号隔离；清理只删除本机副本，不删除服务器通知' },
-  { key: 'friends', icon: '💞', title: '好友与亲密关系', desc: '好友列表、申请和亲密关系资料' },
+  { key: 'profiles', icon: 'UserRound', title: '用户资料', desc: '公开主页、头像、关注信息' },
+  { key: 'messages', icon: 'MessageCircle', title: '私信数据', desc: '私信会话列表及允许预热的聊天数据' },
+  { key: 'groups', icon: 'Users', title: '群聊数据', desc: '群列表、群资料和群消息' },
+  { key: 'media', icon: 'Images', title: '图片与媒体', desc: '帖子图片、头像和表情图片；视频不自动整段下载' },
+  { key: 'activities', icon: 'CalendarDays', title: '活动内容', desc: '活动列表、活动详情及相关信息' },
+  { key: 'store', icon: 'ShoppingBag', title: '商品与表情包', desc: '官方商品、表情包市场和商品详情' },
+  { key: 'notifications', icon: 'Bell', title: '通知数据', desc: '通知记录保存在本机 IndexedDB 并按账号隔离；清理只删除本机副本，不删除服务器通知' },
+  { key: 'friends', icon: 'HeartHandshake', title: '好友与亲密关系', desc: '好友列表、申请和亲密关系资料' },
 ];
 const THEME_PRESETS = [
   { name: '经典青绿', color: '#0e5a6b' },
@@ -334,7 +335,7 @@ export default function Settings() {
           </div>
           {CACHE_ITEMS.map((item) => (
             <div className="settings-row" key={item.key}>
-              <span className="settings-row-icon">{item.icon}</span>
+              <span className="settings-row-icon"><AppIcon name={item.icon} size={19}/></span>
               <span className="settings-row-main"><span className="settings-row-title">{item.title}</span><span className="settings-row-desc">{item.desc}</span></span>
               <button type="button" className={'settings-switch' + (prefs[item.key] ? ' on' : '')} aria-label={'切换' + item.title + '缓存'} aria-pressed={!!prefs[item.key]} onClick={() => toggleCache(item.key)} />
               <button type="button" className="reply-link settings-danger" disabled={busy} onClick={() => clearCategory(item.key, item.title)}>清理</button>
