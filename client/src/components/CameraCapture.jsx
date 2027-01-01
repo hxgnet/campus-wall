@@ -187,11 +187,11 @@ export default function CameraCapture({ onClose, onCapture }) {
     onClose();
   };
   const pickSystemFile=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!file.size){alert('系统相机没有返回有效文件，请拍摄后从相册选择。');return;}deliverCapture({type:'file',file});};
-  const snapBlob=()=>new Promise(resolve=>{
-    const v=videoRef.current;if(!v?.videoWidth||!v?.videoHeight){resolve(null);return;}
+  const snapBlob=async()=>{
+    const v=videoRef.current;if(!v?.videoWidth||!v?.videoHeight)return null;
     const side=Math.min(v.videoWidth,v.videoHeight),sx=Math.floor((v.videoWidth-side)/2),sy=Math.floor((v.videoHeight-side)/2);
     const c=document.createElement('canvas');c.width=side;c.height=side;
-    const x=c.getContext('2d',{alpha:false});if(!x){resolve(null);return;}
+    const x=c.getContext('2d',{alpha:false});if(!x)return null;
     x.filter=videoFilter;
     if(facing==='user'&&mirrorSelfie){x.translate(side,0);x.scale(-1,1);}
     x.drawImage(v,sx,sy,side,side,0,0,side,side);x.filter='none';
