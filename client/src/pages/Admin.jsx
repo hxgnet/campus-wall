@@ -5,6 +5,7 @@ import Portal from '../components/Portal.jsx';
 import WithdrawVoucher from '../components/WithdrawVoucher.jsx';
 import { appConfirm, appPrompt } from '../components/AppDialog.jsx';
 import { copyToClipboard } from '../clipboard.js';
+import IconPicker, { AppIcon } from '../components/IconPicker.jsx';
 
 const ADMIN_CACHE_PREFIX = 'campus_admin_cache_v1:';
 const ADMIN_CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
@@ -133,7 +134,10 @@ export default function Admin() {
   const [reportStatus, setReportStatus] = useState('pending');
   // 板块管理
   const [categories, setCategories] = useState([]);
-  const [catForm, setCatForm] = useState({ name: '', icon: '📝', sort_order: 0, is_activity: false });
+  const [catForm, setCatForm] = useState({ name: '', icon: 'FileText', sort_order: 0, is_activity: false });
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [editingCategoryName, setEditingCategoryName] = useState('');
+  const [editingCategoryIcon, setEditingCategoryIcon] = useState('FileText');
   // 操作记录
   const [logs, setLogs] = useState([]);
   // 注销审批
@@ -715,18 +719,21 @@ export default function Admin() {
     if (!catForm.name.trim()) { alert('请输入板块名称'); return; }
     try {
       await api.createCategory(catForm);
-      setCatForm({ name: '', icon: '📝', sort_order: 0, is_activity: false });
+      setCatForm({ name: '', icon: 'FileText', sort_order: 0, is_activity: false });
       await load();
     } catch (err) { alert(err.message); }
   };
 
-  const renameCategory = async (c) => {
-    const name = await appPrompt('新的板块名称', c.name);
-    if (name === null) return;
-    const icon = await appPrompt('板块图标（emoji）', c.icon);
-    if (icon === null) return;
+  const renameCategory = (c) => {
+    setEditingCategory(c);
+    setEditingCategoryName(c.name || '');
+    setEditingCategoryIcon(c.icon && /^[A-Z]/.test(c.icon) ? c.icon : 'FileText');
+  };
+  const saveCategoryEdit = async () => {
+    if (!editingCategory || !editingCategoryName.trim()) { alert('请输入板块名称'); return; }
     try {
-      await api.updateCategory(c.id, { name: name.trim(), icon: icon.trim() || '📝' });
+      await api.updateCategory(editingCategory.id, { name: editingCategoryName.trim(), icon: editingCategoryIcon || 'FileText' });
+      setEditingCategory(null);
       await load();
     } catch (err) { alert(err.message); }
   };
@@ -1006,27 +1013,29 @@ export default function Admin() {
           </div>
         )}
 
+        {editingCategory && <Portal><div className="modal-overlay" onClick={() => setEditingCategory(null)}><div className="modal-card" onClick={(e) => e.stopPropagation()}><div className="modal-title">编辑板块</div><input className="form-input" value={editingCategoryName} onChange={(e) => setEditingCategoryName(e.target.value)} placeholder="板块名称" /><IconPicker value={editingCategoryIcon} onChange={setEditingCategoryIcon} /><div className="admin-actions"><button type="button" className="btn btn-secondary" onClick={() => setEditingCategory(null)}>取消</button><button type="button" className="btn btn-primary" onClick={saveCategoryEdit}>保存修改</button></div></div></div></Portal>}
+
         <div className="admin-module-picker">
           <label htmlFor="admin-module-select">管理模块</label>
           <select id="admin-module-select" value={tab} onChange={(event) => setTab(event.target.value)}>
-            <option value="posts">📝 帖子审核</option>
-            <option value="reports">🚩 举报处理</option>
-            <option value="stickers">🧩 表情包审核</option>
+            <option value="posts">帖子审核</option>
+            <option value="reports">举报处理</option>
+            <option value="stickers">表情包审核</option>
             {isSuper && <>
-              <option value="applications">📨 申请处理</option>
-              <option value="deletion">🗑️ 注销审批</option>
-              <option value="users">👥 用户管理</option>
-              <option value="groups">💬 群聊管理</option>
-              <option value="chatlogs">🔎 私信查看</option>
-              <option value="identity">🪪 实名信息</option>
-              <option value="coins">🪙 鹏币管理</option>
-              <option value="withdrawals">💸 提现审核</option>
-              <option value="activity">🎉 活动发布</option>
-              <option value="categories">🗂️ 板块管理</option>
-              <option value="alerts">🛡️ 安全告警</option>
-              <option value="bans">⛔ 封禁名单</option>
-              <option value="notify">📢 公告发布</option>
-              <option value="logs">📜 操作记录</option>
+              <option value="applications">申请处理</option>
+              <option value="deletion">注销审批</option>
+              <option value="users">用户管理</option>
+              <option value="groups">群聊管理</option>
+              <option value="chatlogs">私信查看</option>
+              <option value="identity">实名信息</option>
+              <option value="coins">鹏币管理</option>
+              <option value="withdrawals">提现审核</option>
+              <option value="activity">活动发布</option>
+              <option value="categories">板块管理</option>
+              <option value="alerts">安全告警</option>
+              <option value="bans">封禁名单</option>
+              <option value="notify">公告发布</option>
+              <option value="logs">操作记录</option>
             </>}
           </select>
           <span className="admin-module-hint">当前只显示所选模块；其他功能可通过此处切换。</span>
@@ -1035,7 +1044,7 @@ export default function Admin() {
         {tab === 'posts' && (
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
-              {[{ k: 'pending', l: '⏳ 待复核（已公开）' }, { k: 'approved', l: '✅ 已复核' }, { k: 'rejected', l: '❌ 已拒绝' }, { k: 'all', l: '📋 全部' }].map((t) => (
+              {[{ k: 'pending', l: '待复核（已公开）' }, { k: 'approved', l: '已复核' }, { k: 'rejected', l: '已拒绝' }, { k: 'all', l: '全部' }].map((t) => (
                 <button key={t.k} className={`cat-tab ${filter === t.k ? 'active' : ''}`} onClick={() => setFilter(t.k)}>{t.l}</button>
               ))}
             </div>
@@ -1089,9 +1098,9 @@ export default function Admin() {
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
               {[
                 { k: 'pending', l: '⏳ 待复核（已上架）' },
-                { k: 'approved', l: '✅ 已复核' },
-                { k: 'rejected', l: '❌ 已拒绝' },
-                { k: 'all', l: '📋 全部' },
+                { k: 'approved', l: '已复核' },
+                { k: 'rejected', l: '已拒绝' },
+                { k: 'all', l: '全部' },
               ].map((t) => (
                 <button key={t.k} className={`cat-tab ${stickerFilter === t.k ? 'active' : ''}`} onClick={() => setStickerFilter(t.k)}>{t.l}</button>
               ))}
@@ -1150,7 +1159,7 @@ export default function Admin() {
                 { k: 'valid', l: '✔️ 有效' },
                 { k: 'invalid', l: '✖️ 无效' },
                 { k: 'ignored', l: '🙈 已忽略' },
-                { k: 'all', l: '📋 全部' },
+                { k: 'all', l: '全部' },
               ].map((t) => (
                 <button key={t.k} className={`cat-tab ${reportStatus === t.k ? 'active' : ''}`} onClick={() => setReportStatus(t.k)}>{t.l}</button>
               ))}
@@ -1228,7 +1237,7 @@ export default function Admin() {
         {isSuper && tab === 'applications' && (
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
-              {[{ k: 'pending', l: '⏳ 待处理' }, { k: 'approved', l: '✅ 已通过' }, { k: 'rejected', l: '❌ 已驳回' }, { k: 'all', l: '📋 全部' }].map((t) => (
+              {[{ k: 'pending', l: '⏳ 待处理' }, { k: 'approved', l: '✅ 已通过' }, { k: 'rejected', l: '❌ 已驳回' }, { k: 'all', l: '全部' }].map((t) => (
                 <button key={t.k} className={`cat-tab ${appFilter === t.k ? 'active' : ''}`} onClick={() => setAppFilter(t.k)}>{t.l}</button>
               ))}
             </div>
@@ -1274,7 +1283,7 @@ export default function Admin() {
                 { k: 'pending', l: '⏳ 待审批' },
                 { k: 'approved', l: '✅ 已通过' },
                 { k: 'rejected', l: '❌ 已驳回' },
-                { k: 'all', l: '📋 全部' },
+                { k: 'all', l: '全部' },
               ].map((t) => (
                 <button key={t.k} className={`cat-tab ${delFilter === t.k ? 'active' : ''}`} onClick={() => setDelFilter(t.k)}>{t.l}</button>
               ))}
@@ -1377,12 +1386,12 @@ export default function Admin() {
         {isSuper && tab === 'categories' && (
           <>
             <form className="admin-post" onSubmit={addCategory}>
-              <h3 style={{ fontSize: 15, marginBottom: 10 }}>➕ 新增板块</h3>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px 90px', gap: 10 }}>
+              <h3 style={{ fontSize: 15, marginBottom: 10 }}>新增板块</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 90px', gap: 10 }}>
                 <input className="form-input" placeholder="板块名称（1-12 字）" value={catForm.name} onChange={(e) => setCatForm({ ...catForm, name: e.target.value })} />
-                <input className="form-input" placeholder="图标" value={catForm.icon} onChange={(e) => setCatForm({ ...catForm, icon: e.target.value })} />
                 <input className="form-input" type="number" placeholder="排序" value={catForm.sort_order} onChange={(e) => setCatForm({ ...catForm, sort_order: Number(e.target.value) })} />
               </div>
+              <IconPicker value={catForm.icon} onChange={(icon) => setCatForm({ ...catForm, icon })} compact />
               <label className="anon-toggle" style={{ marginTop: 10 }}>
                 <input type="checkbox" checked={catForm.is_activity} onChange={(e) => setCatForm({ ...catForm, is_activity: e.target.checked })} />
                 <span>该板块为「活动」板块（支持报名与活动标签互动）</span>
@@ -1391,11 +1400,11 @@ export default function Admin() {
             </form>
 
             {categories.length === 0 ? (
-              <div className="empty"><div className="empty-icon">🗂️</div><div>暂无板块</div></div>
+              <div className="empty"><div>暂无板块</div></div>
             ) : categories.map((c) => (
               <div className="admin-post" key={c.id}>
                 <div className="admin-post-head">
-                  <span style={{ fontWeight: 600, fontSize: 16 }}>{c.icon} {c.name}</span>
+                  <span style={{ fontWeight: 600, fontSize: 16, display: 'inline-flex', alignItems: 'center', gap: 7 }}><AppIcon name={c.icon} size={19} />{c.name}</span>
                   {c.is_activity && <span className="status-badge status-approved">活动板块</span>}
                   <span className="post-time">排序 {c.sort_order} · {c.post_count} 篇帖子</span>
                 </div>
@@ -1709,7 +1718,7 @@ export default function Admin() {
         {tab === 'alerts' && isSuper && (
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h3 style={{ fontSize: 15, margin: 0 }}>🛡️ 安全告警</h3>
+              <h3 style={{ fontSize: 15, margin: 0 }}>安全告警</h3>
               <button className="btn btn-secondary" style={{ fontSize: 12, padding: '5px 12px' }} onClick={markAlertsRead}>全部标为已读</button>
             </div>
             {alerts.length === 0 ? (
@@ -1752,8 +1761,8 @@ export default function Admin() {
               {[
                 { k: 'pending', l: '⏳ 待打款' },
                 { k: 'paid', l: '✅ 已打款' },
-                { k: 'rejected', l: '❌ 已拒绝' },
-                { k: 'all', l: '📋 全部' },
+                { k: 'rejected', l: '已拒绝' },
+                { k: 'all', l: '全部' },
               ].map((t) => (
                 <button key={t.k} className={`cat-tab ${withdrawFilter === t.k ? 'active' : ''}`} onClick={() => setWithdrawFilter(t.k)}>{t.l}</button>
               ))}
@@ -1842,7 +1851,7 @@ export default function Admin() {
                   <span className="admin-detail-label">分类</span>
                   <select className="form-input" style={{ padding: '3px 6px', fontSize: 13 }} value={detail.post.category}
                     onChange={(e) => changePostCategory(detail.post, e.target.value)}>
-                    {categories.map((c) => <option key={c.id} value={c.name}>{c.icon} {c.name}</option>)}
+                    {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
                     {!categories.some((c) => c.name === detail.post.category) && <option value={detail.post.category}>{detail.post.category}</option>}
                   </select>
                 </div>
