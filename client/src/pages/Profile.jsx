@@ -32,12 +32,12 @@ const PRIVATE_FIELDS = [
 const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '已驳回' };
 const CAMERA_GALLERY_DB = 'campus-camera-gallery-v1';
 const readLocalCameraAlbum = async () => {
-  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('photos'))r.result.createObjectStore('photos',{keyPath:'id'});}; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
   const rows = await new Promise((resolve,reject) => { const r=db.transaction('photos','readonly').objectStore('photos').getAll(); r.onsuccess=()=>resolve(r.result||[]); r.onerror=()=>reject(r.error); });
   db.close(); return rows.sort((a,b)=>b.createdAt-a.createdAt);
 };
 const updateLocalCameraPhoto = async (photo) => {
-  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('photos'))r.result.createObjectStore('photos',{keyPath:'id'});}; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
   await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(photo); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
   db.close();
 };
@@ -647,7 +647,7 @@ export default function Profile() {
 
         <div className="profile-interaction-tabs" role="tablist" aria-label="主页内容栏目">
           <button type="button" className={profileTab === 'posts' ? 'active' : ''} onClick={() => setProfileTab('posts')}><AppIcon name="FileText" size={15}/> 帖子</button>
-          {isMe && <button type="button" className={profileTab === 'album' ? 'active' : ''} onClick={() => setProfileTab('album')}><AppIcon name="Images" size={15}/> 拍摄相册</button>}
+          {isMe && <button type="button" className={profileTab === 'album' ? 'active' : ''} onClick={() => setProfileTab('album')}><AppIcon name="Image" size={15}/> 拍摄相册</button>}
           {(isMe || profile.show_liked_posts) && <button type="button" className={profileTab === 'liked' ? 'active' : ''} onClick={() => setProfileTab('liked')}><AppIcon name="Heart" size={15}/> 点赞</button>}
           {(isMe || profile.show_favorited_posts) && <button type="button" className={profileTab === 'favorited' ? 'active' : ''} onClick={() => setProfileTab('favorited')}><AppIcon name="Star" size={15}/> 收藏</button>}
           {(isMe || profile.show_commented_posts) && <button type="button" className={profileTab === 'commented' ? 'active' : ''} onClick={() => setProfileTab('commented')}><AppIcon name="MessageCircle" size={15}/> 评论</button>}
