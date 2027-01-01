@@ -41,11 +41,6 @@ const deleteLocalCameraPhoto = async (id) => {
   await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
   db.close();
 };
-const deleteLocalCameraPhoto = async (id) => {
-  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('photos'))r.result.createObjectStore('photos',{keyPath:'id'});}; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
-  await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
-  db.close();
-};
 const updateLocalCameraPhoto = async (photo) => {
   const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('photos'))r.result.createObjectStore('photos',{keyPath:'id'});}; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
   await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(photo); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
@@ -98,7 +93,6 @@ export default function Profile() {
   const [cameraPhotos, setCameraPhotos] = useState([]);
   const [cameraPhotosLoading, setCameraPhotosLoading] = useState(false);
   const [cameraPhotoUrls, setCameraPhotoUrls] = useState({});
-  const [cameraDownloadLinks, setCameraDownloadLinks] = useState({});
   const [cameraDownloadLinks, setCameraDownloadLinks] = useState({});
   const [interactions, setInteractions] = useState({ liked: [], favorited: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
