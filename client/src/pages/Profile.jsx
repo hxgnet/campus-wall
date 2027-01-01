@@ -41,6 +41,11 @@ const deleteLocalCameraPhoto = async (id) => {
   await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
   db.close();
 };
+const deleteLocalCameraPhoto = async (id) => {
+  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('photos'))r.result.createObjectStore('photos',{keyPath:'id'});}; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+  await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').delete(id); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
+  db.close();
+};
 const updateLocalCameraPhoto = async (photo) => {
   const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('photos'))r.result.createObjectStore('photos',{keyPath:'id'});}; r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
   await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(photo); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
@@ -94,6 +99,7 @@ export default function Profile() {
   const [cameraPhotosLoading, setCameraPhotosLoading] = useState(false);
   const [cameraPhotoUrls, setCameraPhotoUrls] = useState({});
   const [cameraDownloadLinks, setCameraDownloadLinks] = useState({});
+  const [cameraDownloadLinks, setCameraDownloadLinks] = useState({});
   const [interactions, setInteractions] = useState({ liked: [], favorited: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
   const [showProfileShare, setShowProfileShare] = useState(false);
@@ -126,24 +132,24 @@ export default function Profile() {
   const downloadCameraPhoto = async photo => {
     try {
       const uploaded = await api.uploadCameraTemp(photo.blob, photo.name || '校园照片.jpg');
-      if (!uploaded?.downloadUrl) throw new Error('服务器没有返回下载地址');
-      setCameraDownloadLinks(current => ({ ...current, [photo.id]: { url: uploaded.downloadUrl, expiresAt: Date.now() + (Number(uploaded.expiresIn) || 600) * 1000 } }));
-      await appAlert('下载链接已生成。请点击照片下方的“下载照片”打开；链接有效期为10分钟。');
-    } catch (err) { console.warn('相册照片下载失败', err); appAlert('生成下载链接失败：' + (err?.message || '请检查网络后重试。')); }
+      if (!uploaded?.downloadUrl || !uploaded?.url) throw new Error('服务器没有返回下载地址');
+      setCameraDownloadLinks(rows => ({ ...rows, [photo.id]: { url: uploaded.downloadUrl, expiresAt: Date.now() + (uploaded.expiresIn || 1800) * 1000 } }));
+    } catch (err) { console.warn('相册照片下载失败', err); appAlert('生成下载链接失败，请检查网络后重试。'); }
   };
 
   const removeCameraPhoto = async photo => {
-    const confirmed = await appConfirm('确定删除这张本机照片吗？删除后无法恢复，也会从主页精选中移除。');
-    if (!confirmed) return;
+    if (!window.confirm('确定删除这张本机照片吗？删除后无法恢复。')) return;
     try {
       await deleteLocalCameraPhoto(photo.id);
       setCameraPhotos(rows => rows.filter(row => row.id !== photo.id));
-      setCameraDownloadLinks(current => { const next = { ...current }; delete next[photo.id]; return next; });
-    } catch (err) { console.warn('删除本机照片失败', err); appAlert('删除失败，请重试。'); }
+      setCameraDownloadLinks(rows => { const next = { ...rows }; delete next[photo.id]; return next; });
+    } catch (err) { console.warn('删除本机照片失败', err); appAlert('删除失败，请稍后重试。'); }
   };
 
-  useEffect(() => {
-    if (!isMe || !user) { setQuickCounts({ notifications: 0, friends: 0 }); return; }
+  const copyCameraDownloadLink = async url => {
+    try { await navigator.clipboard.writeText(url); appAlert('下载链接已复制。'); }
+    catch { window.prompt('请复制下载链接：', url); }
+  }; { setQuickCounts({ notifications: 0, friends: 0 }); return; }
     let active = true;
     const refresh = async () => {
       const [notifications, friendRequests, intimacyRequests] = await Promise.allSettled([
@@ -678,6 +684,12 @@ export default function Profile() {
                 <div style={{ padding: 9 }}><div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>{new Date(photo.createdAt).toLocaleString()}</div>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 8 }}><input type="checkbox" checked={!!photo.showOnProfile} onChange={() => toggleCameraPhotoOnProfile(photo)} /> 展示在主页</label>
                   <button type="button" className="btn btn-secondary btn-block" onClick={() => downloadCameraPhoto(photo)}>生成下载链接</button>
+                  {cameraDownloadLinks[photo.id] && <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>链接有效期至：{new Date(cameraDownloadLinks[photo.id].expiresAt).toLocaleTimeString()}</div>
+                    <button type="button" className="btn btn-primary btn-block" onClick={() => window.open(cameraDownloadLinks[photo.id].url, '_blank', 'noopener')}>打开下载</button>
+                    <button type="button" className="btn btn-secondary btn-block" onClick={() => copyCameraDownloadLink(cameraDownloadLinks[photo.id].url)}>复制下载链接</button>
+                  </div>}
+                  <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 7, color: 'var(--danger, #c33)' }} onClick={() => removeCameraPhoto(photo)}>删除本地照片</button>
                   {cameraDownloadLinks[photo.id] && <div style={{ marginTop: 7, display: 'grid', gap: 6 }}>
                     {cameraDownloadLinks[photo.id].expiresAt > Date.now() ? <a className="btn btn-primary btn-block" href={cameraDownloadLinks[photo.id].url} target="_blank" rel="noopener noreferrer">下载照片（10分钟内有效）</a> : <span className="muted" style={{ fontSize: 11 }}>下载链接已过期，请重新生成</span>}
                     <button type="button" className="btn btn-secondary btn-block" onClick={async () => { try { await navigator.clipboard.writeText(cameraDownloadLinks[photo.id].url); await appAlert('下载链接已复制'); } catch { appAlert('复制失败，请直接点击下载照片'); } }}>复制下载地址</button>
