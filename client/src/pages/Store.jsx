@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/IconPicker.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
@@ -93,7 +94,7 @@ export default function Store() {
         <span className="search-product-meta">{p.item_count || 0} 个表情 · {p.downloads || 0} 次保存</span>
         <strong>{p.owned ? '我的表情包' : p.purchased ? '已购买' : Number(p.price) > 0 ? p.price + ' 鹏币' : '免费'}</strong>
       </button>)}</div>
-    ) : <div className="empty"><div className="empty-icon">🛍️</div><div>暂时还没有上架表情包</div></div>}
+    ) : <div className="empty"><div className="empty-icon"><AppIcon name="ShoppingBag" size={24}/></div><div>暂时还没有上架表情包</div></div>}
     {showCreatePack && <div className="modal-overlay" onClick={() => setShowCreatePack(false)}><form className="modal-card" onSubmit={submitCreatePack} onClick={e => e.stopPropagation()}>
       <div className="modal-title">＋ 上传商品</div>
       <p className="muted">商品内容只能从你在站内画板创作的表情中选择，最多12个。</p>
