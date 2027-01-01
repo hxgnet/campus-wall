@@ -1621,6 +1621,8 @@ app.post('/api/camera/temp', auth, upload.single('photo'), async (req, res) => {
     const safeUid = String(req.user.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = `camera-temp-${safeUid}-${crypto.randomBytes(12).toString('hex')}${ext}`;
     const url = await fileStorage.saveFile(req.file, `camera-temp/${safeUid}/${filename}`);
+    const expiryCleanup = setTimeout(() => fileStorage.deleteByUrl(url, uploadsDir).catch(err => console.warn('[camera/temp] expiry cleanup failed:', err.message)), 600000);
+    expiryCleanup.unref?.();
     const downloadToken = jwt.sign({ kind: 'camera-download', uid: req.user.uid, url, filename }, JWT_SECRET, { expiresIn: '10m' });
     const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
     const downloadUrl = `${proto}://${req.get('host')}/api/camera/temp/download/${downloadToken}`;
@@ -1671,6 +1673,7 @@ app.get('/api/camera/temp/download/:token', async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="campus-photo"; filename*=UTF-8''${encoded}`);
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.on('finish', () => { fileStorage.deleteByUrl(payload.url, uploadsDir).catch(err => console.warn('[camera/temp] post-download cleanup failed:', err.message)); });
     return res.status(200).send(buffer);
   } catch (error) {
     console.error('[camera/temp/download] failed:', error.message);
