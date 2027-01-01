@@ -1624,8 +1624,9 @@ app.post('/api/camera/temp', auth, upload.single('photo'), async (req, res) => {
     const expiryCleanup = setTimeout(() => fileStorage.deleteByUrl(url, uploadsDir).catch(err => console.warn('[camera/temp] expiry cleanup failed:', err.message)), 1800000);
     expiryCleanup.unref?.();
     const downloadToken = jwt.sign({ kind: 'camera-download', uid: req.user.uid, url, filename }, JWT_SECRET, { expiresIn: '30m' });
-    const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
-    const downloadUrl = `${proto}://${req.get('host')}/api/camera/temp/download/${downloadToken}`;
+    // 返回站点同源相对地址：下载必须经过 Pages _worker.js 的 /api 反向代理，
+    // 不要使用 req.get('host')（代理后它可能是后端 Worker 域名或内部主机名）。
+    const downloadUrl = `/api/camera/temp/download/${downloadToken}`;
     return res.json({ url, downloadUrl, expiresIn: 1800 });
   } catch (error) {
     console.error('[camera/temp] upload failed:', error.message);
