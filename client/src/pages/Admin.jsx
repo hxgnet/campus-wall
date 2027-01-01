@@ -1061,7 +1061,7 @@ export default function Admin() {
                     {p.is_pinned && <span className="status-badge status-approved"><AppIcon name="Pin" size={13}/> 置顶</span>}
                     <span className="post-time">{p.created_at}</span>
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 6 }}>@{p.nickname} · ❤️ {p.likes} · 👁️ {p.views}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 6 }}>@{p.nickname} · <AppIcon name="Heart" size={12}/> {p.likes} · <AppIcon name="Eye" size={12}/> {p.views}</div>
                   <div className="post-content">{p.content}</div>
                   {p.tags && p.tags.length > 0 && <div>{p.tags.map((t, i) => <span key={i} className="tag-chip">#{t}</span>)}</div>}
                   <MediaView media={p.media} images={p.images} small />
@@ -1256,7 +1256,7 @@ export default function Admin() {
                     {a.real_name && ` · 姓名：${a.real_name}`}
                     {a.class_name && ` · 班级：${a.class_name}`}
                     {a.grade != null && ` · ${a.grade}级`}
-                    {a.tag && ` · ${a.tag === 'graduate' ? '🎓 毕业生' : '📚 在校生'}`}
+                    {a.tag && ` · ${a.tag === 'graduate' ? '毕业生' : '在校生'}`}
                   </div>
                   <div className="post-content" style={{ whiteSpace: 'pre-wrap' }}>{a.content}</div>
                   {a.images && a.images.length > 0 && (
@@ -1569,7 +1569,7 @@ export default function Admin() {
                     {u.department && u.grade != null && ' · '}
                     {u.grade != null && `${u.grade}级`}
                     {u.grade != null && u.tag && ' · '}
-                    {u.tag === 'graduate' ? '🎓 毕业生' : u.tag === 'student' ? '📚 在校生' : ''}
+                    {u.tag === 'graduate' ? '毕业生' : u.tag === 'student' ? '在校生' : ''}
                     {u.grade_set_by_admin && ' · 年级已由管理员设置'}
                   </div>
                 )}
@@ -1737,7 +1737,7 @@ export default function Admin() {
 
         {tab === 'bans' && isSuper && (
           bans.length === 0 ? (
-            <div className="empty"><div className="empty-icon">⛔</div><div>封禁名单为空</div></div>
+            <div className="empty"><div className="empty-icon"><AppIcon name="Ban" size={28}/></div><div>封禁名单为空</div></div>
           ) : bans.map((u) => (
             <div className="admin-post" key={u.uid}>
               <div className="admin-post-head">
@@ -1856,8 +1856,8 @@ export default function Admin() {
                   </select>
                 </div>
                 <div className="admin-detail-item"><span className="admin-detail-label">状态</span><span>{detail.post.status}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">热门帖</span><span>{detail.post.is_hot ? '🔥 是' : '否'}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">置顶帖</span><span>{detail.post.is_pinned ? '📌 是' : '否'}</span></div>
+                <div className="admin-detail-item"><span className="admin-detail-label">热门帖</span><span>{detail.post.is_hot ? <><AppIcon name="Flame" size={13}/> 是</> : '否'}</span></div>
+                <div className="admin-detail-item"><span className="admin-detail-label">置顶帖</span><span>{detail.post.is_pinned ? <><AppIcon name="Pin" size={13}/> 是</> : '否'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">匿名发布</span><span>{detail.is_anonymous ? '是' : '否'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">评论 / 点赞</span><span>{detail.stats.comments} / {detail.stats.likes}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">发布时间</span><span>{detail.post.created_at}</span></div>
@@ -1927,15 +1927,15 @@ export default function Admin() {
             </div>
 
             <div className="admin-user-actions">
-              {isSuper && <button className="btn btn-primary" onClick={() => openAnalytics(detail.post.id)}>👁 访问数据</button>}
+              {isSuper && <button className="btn btn-primary" onClick={() => openAnalytics(detail.post.id)}><AppIcon name="Eye" size={14}/> 访问数据</button>}
               {detail.post.status === 'approved' && (
                 <button className={detail.post.is_hot ? 'btn btn-warning' : 'btn btn-success'} onClick={() => toggleHot(detail.post)}>
-                  {detail.post.is_hot ? '取消热门' : '🔥 设为热门'}
+                  {detail.post.is_hot ? '取消热门' : <><AppIcon name="Flame" size={14}/> 设为热门</>}
                 </button>
               )}
               {isSuper && detail.post.status === 'approved' && (
                 <button className={detail.post.is_pinned ? 'btn btn-warning' : 'btn btn-success'} onClick={() => togglePin(detail.post)}>
-                  {detail.post.is_pinned ? '取消置顶' : '📌 设为置顶'}
+                  {detail.post.is_pinned ? '取消置顶' : <><AppIcon name="Pin" size={14}/> 设为置顶</>}
                 </button>
               )}
               {isSuper && <button className="btn btn-danger" onClick={() => forceDelete(detail.post.id)}>强制删除</button>}
@@ -2146,7 +2146,7 @@ export default function Admin() {
                 <div className="admin-detail-item"><span className="admin-detail-label">个性签名</span><span>{userDetail.user.bio || '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">学部</span><span>{userDetail.user.department === 'primary' ? '小学部' : userDetail.user.department === 'middle' ? '初中部' : '—'}</span></div>
                 <div className="admin-detail-item"><span className="admin-detail-label">入学年份</span><span>{userDetail.user.grade != null ? `${userDetail.user.grade}级` : '—'}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">身份标签</span><span>{userDetail.user.tag === 'graduate' ? '🎓 毕业生' : userDetail.user.tag === 'student' ? '📚 在校生' : '—'}{userDetail.user.grade_set_by_admin ? '（管理员确认）' : ''}</span></div>
+                <div className="admin-detail-item"><span className="admin-detail-label">身份标签</span><span>{userDetail.user.tag === 'graduate' ? '毕业生' : userDetail.user.tag === 'student' ? '在校生' : '—'}{userDetail.user.grade_set_by_admin ? '（管理员确认）' : ''}</span></div>
               </div>
             </div>
             </details>
