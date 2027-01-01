@@ -6,6 +6,7 @@ import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
 import Portal from '../components/Portal.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 
 
 function FeedPostSkeleton() {
@@ -229,7 +230,7 @@ export default function Feed() {
         <div className="feed-highlights-control">
           <button type="button" className="feed-highlights-toggle" aria-expanded={showHighlights}
             onClick={() => setShowHighlights((value) => !value)}>
-            <span className="feed-highlights-icon">✦</span>
+            <span className="feed-highlights-icon"><AppIcon name="Sparkles" size={18}/></span>
             <span className="feed-highlights-copy"><strong>校园精选</strong><small>公告、置顶内容与近期活动</small></span>
             <span className="feed-highlights-count">{announcements.length + pinned.length + activitiesWithImages.length}</span>
             <span className="feed-highlights-chevron">{showHighlights ? '收起' : '展开'}　{showHighlights ? '−' : '+'}</span>
@@ -238,7 +239,7 @@ export default function Feed() {
         {announcements.length > 0 && <div className="announcement-marquee announcement-visual" onClick={() => setAnnouncementPopup(announcements[announcementIndex])} role="button" tabIndex={0}>
           {announcements[announcementIndex]?.image && <img className="announcement-visual-image" src={announcements[announcementIndex].image} alt="" />}
           <div className="announcement-visual-shade" />
-          <div className="announcement-visual-copy"><strong>📢 校园公告</strong><span key={announcements[announcementIndex]?.id}>{announcements[announcementIndex]?.title}：{announcements[announcementIndex]?.content}</span></div>
+          <div className="announcement-visual-copy"><strong>校园公告</strong><span key={announcements[announcementIndex]?.id}>{announcements[announcementIndex]?.title}：{announcements[announcementIndex]?.content}</span></div>
         </div>}
         <PinnedCarousel posts={pinned} onOpen={(id) => navigate(`/post/${id}`)} />
 
@@ -313,9 +314,9 @@ export default function Feed() {
               <span className="toolbar-divider" />
               <div className="cat-tab-track" ref={categoryTrackRef}>
                 <span className={`cat-tab-indicator ${categoryIndicator.visible ? 'ready' : ''}`} style={{ width: categoryIndicator.width, transform: `translateX(${categoryIndicator.x}px)` }} aria-hidden="true" />
-                <button className={`cat-tab ${category === 'all' ? 'active' : ''}`} onClick={() => setCategory('all')}>🌟 全部</button>
+                <button className={`cat-tab ${category === 'all' ? 'active' : ''}`} onClick={() => setCategory('all')}><AppIcon name="LayoutGrid" size={15}/>全部</button>
                 {categories.map((c) => (
-                  <button key={c.name} className={`cat-tab ${category === c.name ? 'active' : ''}`} onClick={() => setCategory(c.name)}>{c.icon} {c.name}</button>
+                  <button key={c.name} className={`cat-tab ${category === c.name ? 'active' : ''}`} onClick={() => setCategory(c.name)}><AppIcon name={c.icon} size={15}/>{c.name}</button>
                 ))}
               </div>
             </div>
