@@ -277,6 +277,32 @@ export const api = {
   heartbeatPresence: (deviceId) => request('/presence/heartbeat', { method: 'POST', body: JSON.stringify({ deviceId }) }),
   getOnlineUsers: () => request('/admin/online-users', { headers: adminHeaders() }),
 
+  // 相机临时图片：独立上传，下载后由服务端校验归属并删除。
+  uploadCameraTemp: async (file, name = 'campus-camera.jpg') => {
+    const fd = new FormData();
+    fd.append('photo', file, name);
+    const res = await fetch(BASE + '/camera/temp', {
+      method: 'POST',
+      body: fd,
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || '相机照片上传失败');
+    return data;
+  },
+  deleteCameraTemp: async (url) => {
+    const res = await fetch(BASE + '/camera/temp', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
+      body: JSON.stringify({ url }),
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || '临时照片清理失败');
+    return data;
+  },
+
   // Upload（图片 / 视频 / 语音 / GIF）
   uploadMedia: (files) => {
     const fd = new FormData();
