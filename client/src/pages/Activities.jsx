@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/IconPicker.jsx';
 import { api } from '../api.js';
 import PostCard from '../components/PostCard.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
