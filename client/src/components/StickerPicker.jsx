@@ -1,3 +1,4 @@
+import { AppIcon } from './IconPicker.jsx';
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Portal from './Portal.jsx';
@@ -285,7 +286,7 @@ export default function StickerPicker({ onPick, onClose }) {
                 </div>
               ) : (
                 <div className="sticker-locked">
-                  <div style={{ fontSize: 38 }}>🔒</div>
+                  <div style={{ fontSize: 38 }}><AppIcon name="Lock" size={34}/></div>
                   <p>该表情包售价 <strong>{priceText(packDetail.pack.price)}</strong>，购买后自动保存到「我的表情包」。</p>
                 </div>
               )}
@@ -307,7 +308,7 @@ export default function StickerPicker({ onPick, onClose }) {
                 <button type="button" className="btn btn-secondary" onClick={() => { setPackDetail(null); setPayPwd(''); }}>关闭</button>
                 {!packDetail.pack.owned && !packDetail.pack.purchased && (
                   <button type="button" className="btn btn-primary" onClick={unlock} disabled={buying || packLoading}>
-                    {buying ? '处理中...' : Number(packDetail.pack.price) > 0 ? `🪙 ${packDetail.pack.price} 购买并保存` : '免费保存到我的表情包'}
+                    {buying ? '处理中...' : Number(packDetail.pack.price) > 0 ? <><AppIcon name="Coins" size={16}/> {packDetail.pack.price} 购买并保存</> : '免费保存到我的表情包'}
                   </button>
                 )}
                 {packDetail.unlocked && (packDetail.pack.owned || packDetail.pack.purchased) && (
