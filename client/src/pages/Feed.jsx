@@ -340,7 +340,7 @@ export default function Feed() {
             <button className="btn btn-secondary btn-block" onClick={loadMore}>加载更多</button>
           )}
         </div>
-        {announcementPopup && <Portal><div className="modal-overlay" onClick={closeAnnouncement}><div className="modal-card announcement-popup" onClick={e=>e.stopPropagation()}><div className="modal-title">📢 {announcementPopup.title}</div>{announcementPopup.image && <img src={announcementPopup.image} alt="" style={{width:'100%',maxHeight:280,objectFit:'contain',borderRadius:12,margin:'10px 0'}}/>}<div className="modal-sub" style={{whiteSpace:'pre-wrap',textAlign:'left',maxHeight:'55vh',overflowY:'auto'}}>{announcementPopup.content}</div><button className="btn btn-primary btn-block" style={{marginTop:16}} onClick={closeAnnouncement}>我知道了</button></div></div></Portal>}
+        {announcementPopup && <Portal><div className="modal-overlay" onClick={closeAnnouncement}><div className="modal-card announcement-popup" role="dialog" aria-modal="true" aria-labelledby="announcement-popup-title" onClick={e=>e.stopPropagation()}><div className="modal-title" id="announcement-popup-title"><AppIcon name="Megaphone" size={18}/>{announcementPopup.title}</div>{announcementPopup.image && <img src={announcementPopup.image} alt="" style={{width:'100%',maxHeight:280,objectFit:'contain',borderRadius:12,margin:'10px 0'}}/>}<div className="modal-sub" style={{whiteSpace:'pre-wrap',textAlign:'left',maxHeight:'55vh',overflowY:'auto'}}>{announcementPopup.content}</div><button type="button" className="btn btn-primary btn-block" style={{marginTop:16}} onClick={closeAnnouncement}>我知道了</button></div></div></Portal>}
       </div>
 
     </div>
