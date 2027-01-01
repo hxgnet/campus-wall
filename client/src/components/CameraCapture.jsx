@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { lockBodyScroll } from '../utils/scrollLock.js';
 import { createPortal } from 'react-dom';
+import { AppIcon } from './IconPicker.jsx';
 
 const FILTERS = [
   { id:'none', name:'原片', css:'none' },
@@ -109,51 +110,67 @@ export default function CameraCapture({ onClose, onCapture }) {
     }
   };
   const capabilities=caps;
-  return createPortal(<div className="camera-modal" role="dialog" aria-modal="true" aria-label="全屏内置相机"><div style={{position:'fixed',inset:0,zIndex:10070,width:'100vw',height:'100dvh',minHeight:'100%',display:'flex',flexDirection:'column',overflow:'hidden',boxSizing:'border-box',background:'#F1F4F8',color:'#172033',paddingTop:'env(safe-area-inset-top)',paddingBottom:'env(safe-area-inset-bottom)'}}><style>{`
-.camera-modal,.camera-modal *{box-sizing:border-box}
-.camera-modal{color:#172033!important;background:#F1F4F8!important;color-scheme:light}
-.camera-modal button.camera-ui-button,.camera-modal button.camera-mode,.camera-modal button.camera-shutter,.camera-modal .camera-error button,.camera-modal .camera-error label{color:#263449!important;background:rgba(255,255,255,.94)!important;border:1px solid #C9D4E2!important;border-radius:999px!important;padding:8px 13px!important;min-height:38px!important;font-size:13px!important;font-weight:750!important;line-height:1.2!important;box-shadow:0 3px 12px rgba(35,55,80,.10)!important;opacity:1!important}
-.camera-modal button.camera-mode.active,.camera-modal button.camera-mode[aria-pressed=true]{background:#DBEAFE!important;border:2px solid #75A7EE!important;color:#174EA6!important}
-.camera-modal button.camera-mode:disabled,.camera-modal button:disabled{opacity:.48!important}
-.camera-modal .camera-topbar{background:rgba(248,250,252,.96)!important;border-bottom:1px solid #D8E0EA!important;color:#172033!important}
-.camera-modal .camera-topbar strong{color:#172033!important;font-size:16px!important}
-.camera-modal .camera-stage{background:#000!important}
-.camera-modal .camera-hint{color:#fff!important;background:#000b!important;border:1px solid #fff8!important;border-radius:999px!important;padding:8px 12px!important;font-weight:750!important;text-shadow:0 1px 3px #000!important}
-.camera-modal .camera-settings{background:rgba(248,250,252,.96)!important;color:#172033!important;border-top:1px solid #D8E0EA!important}
-.camera-modal .camera-settings label,.camera-modal .camera-settings span{color:#334155!important;font-size:12px!important;font-weight:750!important}
-.camera-modal .camera-settings input[type=range]{accent-color:#2563EB!important;min-height:28px!important}
-.camera-modal .camera-controls{background:rgba(248,250,252,.96)!important;border-top:1px solid #D8E0EA!important}
-.camera-modal button.camera-shutter{background:#fff!important;border:5px solid #CBD5E1!important;color:#172033!important;width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important;padding:0!important;border-radius:50%!important}
-.camera-modal button.camera-shutter.recording{background:#FEE2E2!important;border-color:#EF4444!important}
-.camera-modal .camera-error{background:#F1F4F8!important;color:#172033!important}
-.camera-modal select{background:#fff!important;color:#172033!important;border:1px solid #CBD5E1!important;border-radius:10px!important;padding:8px!important}
-`}</style>
-    <div className="camera-topbar" style={{height:54,flex:'0 0 54px',display:'flex',alignItems:'center',gap:8,padding:'0 14px',boxSizing:'border-box',background:'#F8FAFC',color:'#172033'}}>
-      <button type="button" className="camera-ui-button" onClick={onClose}>关闭</button><strong style={{flex:1,textAlign:'center'}}>相机工作室</strong>
-      <button type="button" className="camera-ui-button" onClick={()=>setFacing(f=>f==='user'?'environment':'user')} disabled={recording}>↻ 翻转</button>
-      <button type="button" className="camera-ui-button" onClick={()=>setPro(v=>!v)}>{pro?'退出专业':'PRO'}</button>
-    </div>
-    {error?<div className="camera-error" style={{flex:1,minHeight:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:24,boxSizing:'border-box',color:'#fff',textAlign:'center'}}>{error}<div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'center',marginTop:16}}><button type="button" className="btn btn-primary" onClick={()=>setAttempt(a=>a+1)}>重新授权</button><label className="btn btn-secondary">系统相机<input type="file" accept="image/*,video/*" capture="environment" hidden onChange={pickSystemFile}/></label><label className="btn btn-secondary">从相册选择<input type="file" accept="image/*,video/*" hidden onChange={pickSystemFile}/></label></div></div>:<>
-      <div className="camera-stage" onClick={focusAt} style={{position:'relative',flex:'1 1 auto',minHeight:0,width:'100%',overflow:'hidden',background:'#000',cursor:'crosshair'}}>
-        <video ref={videoRef} playsInline muted autoPlay style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',filter:videoFilter,transform:facing==='user'?'scaleX(-1)':'none'}}/>
-        {focusMarker&&<div aria-hidden="true" style={{position:'absolute',left:focusMarker.x+'%',top:focusMarker.y+'%',width:54,height:54,transform:'translate(-50%,-50%)',border:'2px solid #FDE68A',borderRadius:12,boxShadow:'0 0 0 1px rgba(15,23,42,.35)',pointerEvents:'none',transition:'opacity .2s'}}/>}{grid&&<div style={{position:'absolute',inset:0,pointerEvents:'none',backgroundImage:'linear-gradient(90deg,transparent 33.1%,rgba(255,255,255,.65) 33.3%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.65) 66.6%,transparent 66.8%),linear-gradient(0deg,transparent 33.1%,rgba(255,255,255,.65) 33.3%,transparent 33.5%,transparent 66.4%,rgba(255,255,255,.65) 66.6%,transparent 66.8%)'}}/>}
-        {(countdown>0||liveLeft>0)&&<div style={{position:'absolute',inset:0,display:'grid',placeItems:'center',fontSize:64,fontWeight:800,color:'#fff',textShadow:'0 2px 16px #000'}}>{countdown||liveLeft}</div>}
-        <div className="camera-hint" style={{position:'absolute',bottom:10,left:10,right:10,textAlign:'center'}}>{recording?'● 录像中，再次点击结束':mode==='live'?'实况：照片 + 3 秒动态':mode==='video'?'视频拍摄':'照片拍摄'} · 点击画面可尝试对焦 · {FILTERS.find(f=>f.id===filter)?.name}</div>
+  return createPortal(
+    <div className="camera-modal" role="dialog" aria-modal="true" aria-label="校园专业相机">
+      <style>{'.camera-modal,.camera-modal *{box-sizing:border-box}.camera-modal{position:fixed;inset:0;z-index:10070;background:#090b0d;color:#f5f2e9;font-family:inherit;color-scheme:dark}.cam-shell{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:radial-gradient(ellipse at 50% 34%,#252a27 0,#111513 45%,#080a09 100%)}.cam-top{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #ffffff18;background:#0d100fee}.cam-brand{flex:1;min-width:0}.cam-brand b{display:block;font-size:13px;letter-spacing:2.4px;font-weight:800}.cam-brand small{display:block;color:#a8ad9f;font-size:9px;letter-spacing:1.6px;margin-top:3px}.cam-icon-btn{width:38px;height:38px;border:1px solid #ffffff24;border-radius:50%;background:#ffffff0b;color:#f4f1e8;display:grid;place-items:center}.cam-icon-btn:disabled{opacity:.35}.cam-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:10px 12px}.cam-info{display:flex;align-items:center;justify-content:space-between;color:#b8bbae;font-size:10px;letter-spacing:1.5px;padding:0 4px}.cam-stage{position:relative;width:100%;max-height:58dvh;min-height:120px;display:grid;place-items:center;background:#020303;border:1px solid #ffffff20;border-radius:5px;overflow:hidden;box-shadow:0 18px 55px #0009}.cam-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cam-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(90deg,transparent 33.15%,#ffffff66 33.33%,transparent 33.5%,transparent 66.48%,#ffffff66 66.66%,transparent 66.84%),linear-gradient(0deg,transparent 33.15%,#ffffff66 33.33%,transparent 33.5%,transparent 66.48%,#ffffff66 66.66%,transparent 66.84%)}.cam-focus{position:absolute;width:52px;height:52px;border:1px solid #d6bd78;box-shadow:0 0 0 1px #111;border-radius:2px;transform:translate(-50%,-50%);pointer-events:none}.cam-stage-label{position:absolute;left:10px;right:10px;bottom:9px;display:flex;justify-content:space-between;gap:8px;color:#f3f0e5;font-size:9px;letter-spacing:1px;text-shadow:0 1px 5px #000}.cam-dial-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.cam-chip{border:1px solid #ffffff24;border-radius:4px;padding:7px 10px;background:#ffffff09;color:#c9c8bd;font-size:10px;letter-spacing:.6px;white-space:nowrap}.cam-chip.active{border-color:#b8a36a;background:#b8a36a1c;color:#ead9a6}.cam-panel{flex:0 0 auto;max-height:26dvh;overflow:auto;padding:10px 14px 12px;border-top:1px solid #ffffff1c;background:#0c100ff2}.cam-panel-title{color:#c3b17c;font-size:9px;letter-spacing:2px;margin-bottom:9px}.cam-filter-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:3px}.cam-filter{min-width:64px;border:1px solid #ffffff20;border-radius:4px;background:#ffffff08;color:#c9c9c0;padding:8px 9px;font-size:11px}.cam-filter.active{border-color:#b9a36c;color:#ead9a6;background:#b9a36c1c}.cam-adjust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.cam-adjust label{font-size:10px;color:#c9c9c0}.cam-adjust input{width:100%;accent-color:#c3ad72}.cam-bottom{flex:0 0 auto;padding:10px 14px 13px;background:#090c0bf7;border-top:1px solid #ffffff18}.cam-modes{display:flex;justify-content:center;gap:26px;margin-bottom:10px}.cam-mode{border:0;background:transparent;color:#81867d;font-size:11px;letter-spacing:1px;padding:5px 3px}.cam-mode.active{color:#e5d5a5;border-bottom:1px solid #c1a96c}.cam-shutter-row{display:flex;align-items:center;justify-content:space-around;gap:12px}.cam-side-btn{width:44px;height:44px;border:1px solid #ffffff28;border-radius:50%;background:#ffffff0a;color:#eee9dc;display:grid;place-items:center}.cam-shutter{width:70px;height:70px;border-radius:50%;border:5px solid #d7d2c2;background:#f0ede3;box-shadow:0 0 0 2px #4c5048,0 5px 18px #0009;display:grid;place-items:center;color:#171a16}.cam-shutter.recording{border-color:#b54b42;background:#d45a4e}.cam-shutter:disabled{opacity:.4}.cam-record-dot{width:18px;height:18px;border-radius:50%;background:#b8493f}.cam-shutter.recording .cam-record-dot{border-radius:4px}.cam-error{margin:auto;max-width:420px;padding:24px;text-align:center;color:#e8e4d8}.cam-error button,.cam-error label{display:inline-flex;align-items:center;justify-content:center;margin:8px 4px;padding:10px 13px;border:1px solid #ffffff35;border-radius:4px;background:#ffffff10;color:#eee}@media(min-width:700px){.cam-body{max-width:760px;width:100%;margin:auto}.cam-stage{max-height:52dvh}.cam-panel{padding-left:max(20px,calc((100vw - 720px)/2));padding-right:max(20px,calc((100vw - 720px)/2))}.cam-bottom{padding-bottom:18px}}'}</style>
+      <div className="cam-shell">
+        <header className="cam-top">
+          <button type="button" className="cam-icon-btn" onClick={onClose} aria-label="关闭相机"><AppIcon name="X" size={18}/></button>
+          <div className="cam-brand"><b>CAMPUS OPTICS</b><small>IMAGING SYSTEM · {aspect} FRAME</small></div>
+          <button type="button" className="cam-icon-btn" onClick={()=>setFacing(f=>f==='user'?'environment':'user')} disabled={recording} aria-label="切换前后摄像头"><AppIcon name="SwitchCamera" size={18}/></button>
+          <button type="button" className="cam-icon-btn" onClick={()=>setPro(v=>!v)} aria-label="专业设置"><AppIcon name="SlidersHorizontal" size={18}/></button>
+        </header>
+        {error ? <div className="cam-error"><AppIcon name="CameraOff" size={38}/><h3>无法启动相机</h3><p>{error}</p><button type="button" onClick={()=>setAttempt(a=>a+1)}>重新连接</button><label>系统相机<input type="file" accept="image/*,video/*" capture="environment" hidden onChange={pickSystemFile}/></label><label>从相册选择<input type="file" accept="image/*,video/*" hidden onChange={pickSystemFile}/></label></div> : <>
+          <main className="cam-body">
+            <div className="cam-info"><span>{bodyModel==='xpan'?'XPAN · PANORAMIC':'X2D II · MEDIUM FORMAT'}</span><span>{ready?'LIVE VIEW':'CONNECTING'}</span></div>
+            <div className="cam-dial-row">
+              <button type="button" className={'cam-chip '+(bodyModel==='xpan'?'active':'')} onClick={()=>{setBodyModel('xpan');setAspect('65:24');}}>XPAN 65:24</button>
+              <button type="button" className={'cam-chip '+(bodyModel==='x2d'?'active':'')} onClick={()=>{setBodyModel('x2d');setAspect('4:3');}}>X2D II 4:3</button>
+              <button type="button" className="cam-chip" onClick={()=>setAspect(v=>v==='16:9'?'3:2':'16:9')}>画幅 {aspect}</button>
+            </div>
+            <div className="cam-stage" style={{aspectRatio:aspect.replace(':',' / '),maxHeight:'52dvh'}}>
+              <video ref={videoRef} playsInline muted autoPlay style={{filter:videoFilter,transform:facing==='user'&&mirrorSelfie?'scaleX(-1)':'none'}}/>
+              {grid&&<div className="cam-grid"/>}
+              {focusMarker&&<div className="cam-focus" style={{left:focusMarker.x+'%',top:focusMarker.y+'%'}}/>}
+              {(countdown>0||liveLeft>0)&&<div style={{position:'absolute',inset:0,display:'grid',placeItems:'center',fontSize:64,fontWeight:700,color:'#fff',textShadow:'0 2px 18px #000'}}>{countdown||liveLeft}</div>}
+              <div className="cam-stage-label"><span>{recording?'● REC':FILTERS.find(f=>f.id===filter)?.name.toUpperCase()}</span><span>{Number(settings.zoom||1).toFixed(1)}× · {aspect}</span></div>
+            </div>
+            <div className="cam-dial-row">
+              <button type="button" className={'cam-chip '+(grid?'active':'')} onClick={()=>setGrid(v=>!v)}><AppIcon name="Grid3X3" size={13}/> 网格</button>
+              <button type="button" className="cam-chip" onClick={()=>setTimer(t=>t===0?3:t===3?5:t===5?10:0)}><AppIcon name="Timer" size={13}/> 定时 {timer?timer+'秒':'关'}</button>
+              <button type="button" className={'cam-chip '+(mirrorSelfie?'active':'')} onClick={()=>setMirrorSelfie(v=>!v)}>自拍镜像</button>
+              {capabilities.torch&&<button type="button" className={'cam-chip '+(torch?'active':'')} onClick={()=>setHardware('torch',!torch).then(()=>setTorch(v=>!v))}><AppIcon name="Flashlight" size={13}/> 闪光灯</button>}
+            </div>
+          </main>
+          <section className="cam-panel">
+            <div className="cam-panel-title">{pro?'PRO CONTROLS':'FILM COLOR'}</div>
+            {pro ? <div className="cam-adjust">
+              {capabilities.zoom&&<label>变焦 {Number(settings.zoom).toFixed(1)}×<input type="range" min={capabilities.zoom.min} max={capabilities.zoom.max} step={capabilities.zoom.step||.1} value={settings.zoom} onChange={e=>setHardware('zoom',Number(e.target.value))}/></label>}
+              {capabilities.exposureCompensation&&<label>曝光补偿 {Number(settings.exposure).toFixed(1)}<input type="range" min={capabilities.exposureCompensation.min} max={capabilities.exposureCompensation.max} step={capabilities.exposureCompensation.step||.1} value={settings.exposure} onChange={e=>setHardware('exposureCompensation',Number(e.target.value))}/></label>}
+              <label>亮度 {brightness}%<input type="range" min="50" max="160" value={brightness} onChange={e=>setBrightness(Number(e.target.value))}/></label>
+              <label>对比度 {contrast}%<input type="range" min="50" max="160" value={contrast} onChange={e=>setContrast(Number(e.target.value))}/></label>
+              <label>饱和度 {saturation}%<input type="range" min="50" max="160" value={saturation} onChange={e=>setSaturation(Number(e.target.value))}/></label>
+              <label>色温 {warmth}<input type="range" min="0" max="50" value={warmth} onChange={e=>setWarmth(Number(e.target.value))}/></label>
+              {capabilities.focusMode&&<label>对焦模式<select value={settings.focus} onChange={e=>setHardware('focusMode',e.target.value)}>{capabilities.focusMode.map(v=><option key={v}>{v}</option>)}</select></label>}
+              {capabilities.whiteBalanceMode&&<label>白平衡<select value={settings.whiteBalance} onChange={e=>setHardware('whiteBalanceMode',e.target.value)}>{capabilities.whiteBalanceMode.map(v=><option key={v}>{v}</option>)}</select></label>}
+              {!capabilities.zoom&&!capabilities.exposureCompensation&&!capabilities.focusMode&&!capabilities.whiteBalanceMode&&<span>此浏览器未开放更多硬件参数，保留软件色彩调节。</span>}
+            </div> : <div className="cam-filter-list">{FILTERS.map(f=><button key={f.id} type="button" className={'cam-filter '+(filter===f.id?'active':'')} onClick={()=>setFilter(f.id)}>{f.name}</button>)}</div>}
+          </section>
+          <footer className="cam-bottom">
+            <div className="cam-modes">
+              <button type="button" className={'cam-mode '+(mode==='photo'?'active':'')} onClick={()=>setMode('photo')} disabled={recording}>照片</button>
+              <button type="button" className={'cam-mode '+(mode==='video'?'active':'')} onClick={()=>setMode('video')} disabled={recording}>录像</button>
+              <button type="button" className={'cam-mode '+(mode==='live'?'active':'')} onClick={()=>setMode('live')} disabled={recording}>实况</button>
+            </div>
+            <div className="cam-shutter-row">
+              <button type="button" className="cam-side-btn" onClick={()=>setQuality(q=>q>=.97?.8:q>=.94?.98:q>=.89?.95:.9)} aria-label="切换画质"><AppIcon name="Image" size={18}/></button>
+              <button type="button" className={'cam-shutter '+(recording?'recording':'')} onClick={shutter} disabled={!ready||countdown>0} aria-label={recording?'停止录像':'拍摄'}><span className="cam-record-dot"/></button>
+              <button type="button" className="cam-side-btn" onClick={()=>setPro(p=>!p)} aria-label="切换专业控制"><AppIcon name="SlidersHorizontal" size={18}/></button>
+            </div>
+          </footer>
+        </>}
       </div>
-      <div className="camera-settings" style={{flex:'0 0 auto',maxHeight:'34dvh',overflowY:'auto',background:'#F1F5F9',color:'#111827',padding:'8px 12px',display:'grid',gap:9,boxSizing:'border-box'}}>
-        <div style={{display:'flex',gap:8,overflowX:'auto'}}><button type="button" onClick={()=>setPanel('filters')} className="camera-mode">滤镜</button><button type="button" onClick={()=>setPanel('adjust')} className="camera-mode">画面调节</button><button type="button" onClick={()=>setAspect(v=>v==='4:3'?'1:1':v==='1:1'?'16:9':v==='16:9'?'3:2':'4:3')} className="camera-mode">比例 {aspect}</button><button type="button" onClick={()=>setGrid(v=>!v)} className="camera-mode">{grid?'隐藏网格':'九宫格'}</button><button type="button" onClick={()=>setTimer(t=>t===0?3:t===3?5:t===5?10:0)} className="camera-mode">定时 {timer?timer+'秒':'关'}</button><button type="button" onClick={()=>setQuality(q=>q>=.97?.8:q>=.94?.98:q>=.89?.95:.9)} className="camera-mode">画质 {Math.round(quality*100)}%</button><button type="button" onClick={()=>setMirrorSelfie(v=>!v)} className="camera-mode">自拍镜像 {mirrorSelfie?'开':'关'}</button><button type="button" onClick={()=>setVideoLimit(v=>v===0?15:v===15?30:v===30?60:0)} disabled={recording} className="camera-mode">录像限时 {videoLimit?videoLimit+'秒':'关'}</button>{capabilities.zoom&&[1,2,3].map(z=><button key={z} type="button" onClick={()=>setHardware('zoom',Math.max(capabilities.zoom.min,Math.min(capabilities.zoom.max,z)))} className="camera-mode">{z}×</button>)}{capabilities.torch&&<button type="button" onClick={()=>setHardware('torch',!torch).then(()=>setTorch(v=>!v))} className="camera-mode">闪光灯</button>}</div>
-        {panel==='filters'?<div style={{display:'flex',gap:7,overflowX:'auto'}}>{FILTERS.map(f=><button key={f.id} type="button" onClick={()=>setFilter(f.id)} className={'camera-mode '+(filter===f.id?'active':'')} style={{minWidth:58}}>{f.name}</button>)}</div>:<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>{[['亮度',brightness,setBrightness],['对比度',contrast,setContrast],['饱和度',saturation,setSaturation],['暖色',warmth,setWarmth]].map(([n,v,fn])=><label key={n} style={{fontSize:13,color:'#111827',fontWeight:700}}>{n} {v}%<input type="range" min={n==='暖色'?0:50} max={n==='暖色'?50:160} value={v} onChange={e=>fn(Number(e.target.value))} style={{width:'100%'}}/></label>)}</div>}
-        {pro&&<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,fontSize:13,color:'#111827'}}>
-          {capabilities.zoom&&<label>镜头变焦 {Number(settings.zoom).toFixed(1)}×<input type="range" min={capabilities.zoom.min} max={capabilities.zoom.max} step={capabilities.zoom.step||.1} value={settings.zoom} onChange={e=>setHardware('zoom',Number(e.target.value))} style={{width:'100%'}}/></label>}
-          {capabilities.exposureCompensation&&<label>曝光补偿 {Number(settings.exposure).toFixed(1)}<input type="range" min={capabilities.exposureCompensation.min} max={capabilities.exposureCompensation.max} step={capabilities.exposureCompensation.step||.1} value={settings.exposure} onChange={e=>setHardware('exposureCompensation',Number(e.target.value))} style={{width:'100%'}}/></label>}
-          {capabilities.focusMode&&<label>对焦模式<select value={settings.focus} onChange={e=>setHardware('focusMode',e.target.value)}>{capabilities.focusMode.map(v=><option key={v}>{v}</option>)}</select></label>}
-          {capabilities.whiteBalanceMode&&<label>白平衡<select value={settings.whiteBalance} onChange={e=>setHardware('whiteBalanceMode',e.target.value)}>{capabilities.whiteBalanceMode.map(v=><option key={v}>{v}</option>)}</select></label>}
-          {!capabilities.zoom&&!capabilities.exposureCompensation&&!capabilities.focusMode&&!capabilities.whiteBalanceMode&&<span style={{gridColumn:'1/-1',opacity:.75}}>此设备/浏览器未开放硬件专业参数；可使用上方软件画面调节。</span>}
-        </div>}
-      </div>
-      <div className="camera-controls" style={{flex:'0 0 78px',minHeight:78,background:'#F8FAFC',padding:'8px 12px',display:'flex',alignItems:'center',justifyContent:'space-around',gap:8,boxSizing:'border-box'}}>
-        <button type="button" className={'camera-mode '+(mode==='photo'?'active':'')} onClick={()=>setMode('photo')} disabled={recording}>照片</button><button type="button" className={'camera-mode '+(mode==='video'?'active':'')} onClick={()=>setMode('video')} disabled={recording}>录像</button><button type="button" className={'camera-shutter '+(recording?'recording':'')} onClick={shutter} disabled={!ready||countdown>0} aria-label="拍摄"/><button type="button" className={'camera-mode '+(mode==='live'?'active':'')} onClick={()=>setMode('live')} disabled={recording}>实况</button>
-      </div>
-    </>}
-  </div></div>,document.body);
+    </div>,
+    document.body
+  );
 }
