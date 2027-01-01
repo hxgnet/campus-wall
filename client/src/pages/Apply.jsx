@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 
 export default function Apply() {
   const { user } = useAuth();
@@ -19,7 +20,7 @@ export default function Apply() {
     return (
       <div className="page apply-page">
         <div className="container apply-container" style={{ textAlign: 'center', marginTop: 80 }}>
-          <div className="empty-icon" style={{ fontSize: 48 }}>🔐</div>
+          <div className="empty-icon" style={{ fontSize: 48 }}><AppIcon name="LockKeyhole" size={42}/></div>
           <p style={{ margin: '12px 0' }}>请先登录后再提交申请</p>
           <button className="btn btn-primary" onClick={() => navigate('/login')}>去登录</button>
         </div>
@@ -89,7 +90,7 @@ export default function Apply() {
 
         <h3 style={{ marginBottom: 12 }}>我的申请记录</h3>
         {myApps.length === 0 ? (
-          <div className="empty"><div className="empty-icon">📭</div><div>暂无申请</div></div>
+          <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无申请</div></div>
         ) : myApps.map((a) => (
           <div className="detail-card" key={a.id} style={{ marginBottom: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
