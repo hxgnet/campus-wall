@@ -114,25 +114,25 @@ export default function CameraCapture({ onClose, onCapture }) {
     if(!photo||!photo.size)return;
     let remoteUrl='';
     try{
-      // 不再 fetch 跨域图片转 Blob；直接导航到服务器返回的图片地址，避免 WebView CORS 阻止下载。
-      const uploaded=await api.uploadCameraTemp(photo,name||'campus-camera.jpg');
+      // 使用服务端签名的附件下载地址；由 Content-Disposition 触发 Android 下载处理。
+      const filename=name||('校园照片_'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg');
+      const uploaded=await api.uploadCameraTemp(photo,filename);
       remoteUrl=uploaded.url;
-      if(!remoteUrl)throw new Error('服务器没有返回图片地址');
+      if(!remoteUrl||!uploaded.downloadUrl)throw new Error('服务器没有返回有效下载地址');
       const link=document.createElement('a');
-      link.href=remoteUrl;
+      link.href=uploaded.downloadUrl;
       link.target='_blank';
       link.rel='noopener';
-      link.download=name||('校园照片_'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg');
       link.style.position='fixed';
       link.style.left='-9999px';
       document.body.appendChild(link);
       link.click();
       link.remove();
       // 预留较长时间供 Android WebView 打开图片/用户保存，随后清理临时文件。
-      window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(err=>console.warn('临时照片清理失败',err)),120000);
+      window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(err=>console.warn('临时照片清理失败',err)),600000);
     }catch(err){
       console.warn('服务器临时图片下载失败',err);
-      if(remoteUrl)window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(()=>{}),120000);
+      if(remoteUrl)window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(()=>{}),600000);
       alert('照片上传失败，请检查网络后重试。若图片已上传，请稍后从相机临时图片链接打开。');
     }
   };
