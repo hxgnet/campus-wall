@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/IconPicker.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
