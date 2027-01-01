@@ -5,6 +5,7 @@ import { api, CATEGORIES } from '../api.js';
 import { makeQueryKey, useCachedQuery, prefetchQuery } from '../queryCache.js';
 import PostCard from '../components/PostCard.jsx';
 import PinnedCarousel from '../components/PinnedCarousel.jsx';
+import Portal from '../components/Portal.jsx';
 
 
 function FeedPostSkeleton() {
@@ -338,7 +339,7 @@ export default function Feed() {
             <button className="btn btn-secondary btn-block" onClick={loadMore}>加载更多</button>
           )}
         </div>
-        {announcementPopup && <div className="modal-overlay" onClick={closeAnnouncement}><div className="modal-box announcement-popup" onClick={e=>e.stopPropagation()}><h2>📢 {announcementPopup.title}</h2>{announcementPopup.image && <img src={announcementPopup.image} alt="" style={{width:'100%',borderRadius:10,margin:'10px 0'}}/>}<p style={{whiteSpace:'pre-wrap'}}>{announcementPopup.content}</p><button className="btn btn-primary btn-block" onClick={closeAnnouncement}>我知道了</button></div></div>}
+        {announcementPopup && <Portal><div className="modal-overlay" onClick={closeAnnouncement}><div className="modal-card announcement-popup" onClick={e=>e.stopPropagation()}><div className="modal-title">📢 {announcementPopup.title}</div>{announcementPopup.image && <img src={announcementPopup.image} alt="" style={{width:'100%',maxHeight:280,objectFit:'contain',borderRadius:12,margin:'10px 0'}}/>}<div className="modal-sub" style={{whiteSpace:'pre-wrap',textAlign:'left',maxHeight:'55vh',overflowY:'auto'}}>{announcementPopup.content}</div><button className="btn btn-primary btn-block" style={{marginTop:16}} onClick={closeAnnouncement}>我知道了</button></div></div></Portal>}
       </div>
 
     </div>
