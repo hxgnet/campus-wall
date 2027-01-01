@@ -1673,7 +1673,8 @@ app.get('/api/camera/temp/download/:token', async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="campus-photo"; filename*=UTF-8''${encoded}`);
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.on('finish', () => { fileStorage.deleteByUrl(payload.url, uploadsDir).catch(err => console.warn('[camera/temp] post-download cleanup failed:', err.message)); });
+    // 不在首次响应完成时删除文件：浏览器/WebView 可能会重试或延迟读取下载流。
+    // 临时文件保留到签名链接有效期结束，由上传时的过期清理逻辑回收。
     return res.status(200).send(buffer);
   } catch (error) {
     console.error('[camera/temp/download] failed:', error.message);
