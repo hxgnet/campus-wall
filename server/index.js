@@ -1692,7 +1692,7 @@ app.get('/api/camera/temp/download/:token', async (req, res) => {
     const encoded = encodeURIComponent(filename);
     res.setHeader('Content-Type', contentType);
     res.setHeader('Content-Length', String(buffer.length));
-    res.setHeader('Content-Disposition', `attachment; filename="campus-photo"; filename*=UTF-8''${encoded}`);
+    res.setHeader('Content-Disposition', `inline; filename="campus-photo"; filename*=UTF-8''${encoded}`);
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // 不在首次响应完成时删除文件：浏览器/WebView 可能会重试或延迟读取下载流。
