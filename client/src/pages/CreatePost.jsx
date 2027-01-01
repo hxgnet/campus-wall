@@ -5,6 +5,7 @@ import { useAuth } from '../AuthContext.jsx';
 import CameraCapture from '../components/CameraCapture.jsx';
 import RecordButton from '../components/RecordButton.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 
 const MAX_FILE_SIZE = 40 * 1024 * 1024;
 const MAX_FILES = 100;
@@ -195,7 +196,7 @@ export default function CreatePost() {
     return (
       <div className="page">
         <div className="container" style={{ maxWidth: 520, margin: '70px auto', padding: 24, textAlign: 'center', borderRadius: 22, background: 'var(--card-bg)', border: '1px solid var(--border-color)' }}>
-          <div style={{ fontSize: 42 }}>🔐</div>
+          <div style={{ fontSize: 42 }}><AppIcon name="LockKeyhole" size={42}/></div>
           <h2>登录后发布动态</h2>
           <p style={{ color: 'var(--text-light)' }}>请先登录账号，登录后即可发布文字、图片、视频和语音。</p>
           <button type="button" className="btn btn-primary" onClick={() => navigate('/login')}>前往登录</button>
@@ -254,7 +255,7 @@ export default function CreatePost() {
               )}
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 9 }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowEmoji((v) => !v)}>😊 添加表情</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowEmoji((v) => !v)}><AppIcon name="Smile" size={17}/> 添加表情</button>
               <span style={{ fontSize: 12, color: 'var(--text-light)' }}>{content.length} / 3000</span>
             </div>
             {showEmoji && (
@@ -265,14 +266,14 @@ export default function CreatePost() {
           </section>
 
           <details className="create-option-panel">
-            <summary><span>📎 添加媒体</span><small>{media.length ? `${media.length} 项已选择` : '照片、视频或语音（可选）'}</small></summary>
+            <summary><span><AppIcon name="Paperclip" size={17}/> 添加媒体</span><small>{media.length ? `${media.length} 项已选择` : '照片、视频或语音（可选）'}</small></summary>
             <div className="create-option-content">
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9, marginBottom: 12 }}>
               <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
                 ＋ 选择媒体
                 <input type="file" accept="image/*,video/*,audio/*" multiple hidden onChange={(event) => { addFiles(event.target.files); event.target.value = ''; }} />
               </label>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowCamera(true)}>📷 拍照 / 录像</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowCamera(true)}><AppIcon name="Camera" size={17}/> 拍照 / 录像</button>
               <RecordButton disabled={loading} onRecorded={(file) => addFiles([file])} />
             </div>
 
@@ -282,8 +283,8 @@ export default function CreatePost() {
                   <div key={item.id} style={{ position: 'relative', minWidth: 0, overflow: 'hidden', borderRadius: 14, border: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
                     {item.kind === 'image' && item.preview ? <img src={item.preview} alt={item.name} style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }} /> : null}
                     {item.kind === 'video' && item.preview ? <video src={item.preview} muted playsInline preload="metadata" style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }} /> : null}
-                    {item.kind === 'audio' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', fontSize: 30 }}>🎙️</div> : null}
-                    {item.kind === 'file' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', padding: 8, textAlign: 'center', fontSize: 12 }}>📎<span>{item.name}</span></div> : null}
+                    {item.kind === 'audio' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', fontSize: 30 }}><AppIcon name="Mic" size={30}/></div> : null}
+                    {item.kind === 'file' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', padding: 8, textAlign: 'center', fontSize: 12 }}}><AppIcon name="Paperclip" size={24}/><span>{item.name}</span></div> : null}
                     <div style={{ padding: '6px 7px', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
                     <button type="button" onClick={() => removeMedia(item.id)} aria-label="移除媒体" style={{ position: 'absolute', top: 5, right: 5, width: 26, height: 26, border: 0, borderRadius: 20, color: '#fff', background: 'rgba(0,0,0,.68)', fontSize: 18 }}>×</button>
                   </div>
@@ -299,7 +300,7 @@ export default function CreatePost() {
           </details>
 
           <details className="create-option-panel">
-            <summary><span>⚙️ 更多设置</span><small>{tags.length ? `${tags.length} 个话题` : '话题标签、匿名发布'}</small></summary>
+            <summary><span><AppIcon name="Settings" size={17}/> 更多设置</span><small>{tags.length ? `${tags.length} 个话题` : '话题标签、匿名发布'}</small></summary>
             <div className="create-option-content">
             <div style={{ display: 'flex', gap: 8 }}>
               <input value={tagInput} onChange={(event) => setTagInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } }} placeholder="例如：校园生活" style={{ flex: 1, minWidth: 0, padding: 11, borderRadius: 12, border: '1px solid var(--border-color)', background: 'var(--bg-secondary)', color: 'var(--text-primary)' }} />
