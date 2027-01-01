@@ -4,6 +4,7 @@ import { drawQrWithCornerLogo, downloadPngBase64 } from '../utils/qrImage.js';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import PostCard from '../components/PostCard.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
@@ -21,11 +22,11 @@ const PRIVATE_FIELDS = [
   { key: 'wechat', label: '微信' },
   { key: 'qq', label: 'QQ' },
   { key: 'phone', label: '手机号' },
-  { key: 'kuaishou_id', label: '🔥 快手 ID' },
-  { key: 'douyin_id', label: '🎵 抖音号' },
-  { key: 'bilibili_id', label: '📺 哔哩哔哩 UID' },
-  { key: 'xiaohongshu_id', label: '📕 小红书号' },
-  { key: 'weibo_id', label: '🌐 微博 ID' },
+  { key: 'kuaishou_id', label: '快手 ID' },
+  { key: 'douyin_id', label: '抖音号' },
+  { key: 'bilibili_id', label: '哔哩哔哩 UID' },
+  { key: 'xiaohongshu_id', label: '小红书号' },
+  { key: 'weibo_id', label: '微博 ID' },
 ];
 
 const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '已驳回' };
@@ -362,12 +363,12 @@ export default function Profile() {
               {profile.avatar ? <img src={profile.avatar} alt="" /> : profile.nickname[0]}
             </div>
             {isMe && ((user?.avatar_upload_used || !!user?.avatar) ? (
-              <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarCreator(true)}>🎨 创作头像</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarCreator(true)}><AppIcon name="Palette" size={17}/> 创作头像</button>
             ) : (
               <label className="btn btn-primary" style={{ cursor: 'pointer' }}>首次上传头像<input type="file" accept="image/*" onChange={onAvatarChange} style={{ display: 'none' }} /></label>
             ))}
             {showAvatarCreator && <AvatarCreator onClose={() => setShowAvatarCreator(false)} onSaved={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
-            {isMe && <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarLibrary(true)}>🗂️ 头像库</button>}
+            {isMe && <button type="button" className="btn btn-secondary" onClick={() => setShowAvatarLibrary(true)}><AppIcon name="FolderKanban" size={17}/> 头像库</button>}
             {showAvatarLibrary && <AvatarLibrary currency="鹏币" currentAvatar={profile.avatar} onClose={() => setShowAvatarLibrary(false)} onChanged={(url) => { setProfile((p) => ({ ...p, avatar: url })); updateUser({ ...user, avatar: url, avatar_upload_used: true }); }} />}
           </div>
           {editing ? (
@@ -464,15 +465,15 @@ export default function Profile() {
               {profile.profile_gender && <div className="profile-tags"><span className="profile-tag tag-grade">{profile.profile_gender === '男' ? '♂ 男' : profile.profile_gender === '女' ? '♀ 女' : '⚧ 保密'}</span></div>}
               {((profile.grade != null) || profile.tag || profile.department || profile.role === 'admin' || profile.role === 'super') && (
                 <div className="profile-tags">
-                  {profile.role === 'super' && <span className="profile-tag tag-super">🛡️ 超级管理员</span>}
-                  {profile.role === 'admin' && <span className="profile-tag tag-admin">🛡️ 管理员</span>}
-                  {profile.department === 'primary' && <span className="profile-tag tag-grade">🏫 小学部</span>}
-                  {profile.department === 'middle' && <span className="profile-tag tag-grade">🏫 初中部</span>}
-                  {profile.grade != null && <span className="profile-tag tag-grade">📅 {profile.grade}级</span>}
-                  {profile.tag === 'graduate' && <span className="profile-tag tag-graduate">🎓 毕业生</span>}
-                  {profile.tag === 'student' && <span className="profile-tag tag-student">📚 在校生</span>}
+                  {profile.role === 'super' && <span className="profile-tag tag-super"><AppIcon name="ShieldCheck" size={14}/> 超级管理员</span>}
+                  {profile.role === 'admin' && <span className="profile-tag tag-admin"><AppIcon name="Shield" size={14}/> 管理员</span>}
+                  {profile.department === 'primary' && <span className="profile-tag tag-grade"><AppIcon name="School" size={14}/> 小学部</span>}
+                  {profile.department === 'middle' && <span className="profile-tag tag-grade"><AppIcon name="School" size={14}/> 初中部</span>}
+                  {profile.grade != null && <span className="profile-tag tag-grade"><AppIcon name="CalendarDays" size={14}/> {profile.grade}级</span>}
+                  {profile.tag === 'graduate' && <span className="profile-tag tag-graduate"><AppIcon name="GraduationCap" size={14}/> 毕业生</span>}
+                  {profile.tag === 'student' && <span className="profile-tag tag-student"><AppIcon name="BookOpen" size={14}/> 在校生</span>}
                   {profile.tag && profile.tag !== 'graduate' && profile.tag !== 'student' && (
-                    <span className="profile-tag tag-student">🏷️ {profile.tag}</span>
+                    <span className="profile-tag tag-student"><AppIcon name="Tag" size={14}/> {profile.tag}</span>
                   )}
                   {(profile.intimacies || (profile.intimacy ? [profile.intimacy] : [])).map((bond) => (
                     <span key={bond.id || bond.peer_uid} className="profile-tag"
@@ -486,7 +487,7 @@ export default function Profile() {
               {profile.uid && (
                 <p onClick={() => copyId(profile.uid)} title="点击复制 ID"
                   style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 4, fontFamily: 'monospace', cursor: 'pointer', userSelect: 'none' }}>
-                  ID：{profile.uid} <span style={{ fontSize: 11, color: 'var(--primary)' }}>📋 点击复制</span>
+                  ID：{profile.uid} <span style={{ fontSize: 11, color: 'var(--primary)' }}><AppIcon name="Copy" size={12}/> 点击复制</span>
                 </p>
               )}
               <p className="profile-stats" style={{ fontSize: 12, color: 'var(--text-light)', marginTop: 8 }}>
@@ -513,14 +514,14 @@ export default function Profile() {
                   {friendStatus === 'friend' && (
                     myBond && myBond.peer_uid === id ? (
                       myBond.status === 'accepted' ? (
-                        <button className="btn btn-secondary" onClick={unbindIntimacy}>💞 解除「{myBond.relation_type}」</button>
+                        <button className="btn btn-secondary" onClick={unbindIntimacy}><AppIcon name="HeartHandshake" size={16}/> 解除「{myBond.relation_type}」</button>
                       ) : myBond.is_requester ? (
                         <button className="btn btn-secondary" onClick={unbindIntimacy}>撤回绑定申请</button>
                       ) : (
                         <button className="btn btn-primary" onClick={acceptIntimacy}>同意「{myBond.relation_type}」绑定</button>
                       )
                     ) : (
-                      <button className="btn btn-primary" onClick={() => navigate('/friends', { state: { bindTarget: id } })}>💞 绑亲密关系</button>
+                      <button className="btn btn-primary" onClick={() => navigate('/friends', { state: { bindTarget: id } })}><AppIcon name="HeartHandshake" size={16}/> 绑亲密关系</button>
                     )
                   )}
                   <button className="btn btn-secondary" onClick={() => navigate(`/messages/${id}`)} disabled={blocked || profile.blocked_me}>
@@ -532,8 +533,8 @@ export default function Profile() {
                 </div>
               )}
               <div style={{ marginTop: 10, display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowProfileShare(true)}>🔗 主页二维码 / 网址</button>
-                {user && <button className="btn btn-secondary" onClick={() => setForwarding(true)}>📤 转发该主页</button>}
+                <button type="button" className="btn btn-secondary" onClick={() => setShowProfileShare(true)}><AppIcon name="QrCode" size={16}/> 主页二维码 / 网址</button>
+                {user && <button className="btn btn-secondary" onClick={() => setForwarding(true)}><AppIcon name="Share2" size={16}/> 转发该主页</button>}
               </div>
             </div>
           )}
@@ -564,14 +565,14 @@ export default function Profile() {
           <div className="detail-card" style={{ marginBottom: 16 }}>
             <h3 style={{ fontSize: 15, marginBottom: 10 }}>我的功能</h3>
             <div className="profile-quick-links">
-              <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知{quickCounts.notifications > 0 && <span className="unread-dot">{quickCounts.notifications > 99 ? '99+' : quickCounts.notifications}</span>}</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/friends')}>👥 好友 / 亲密关系{quickCounts.friends > 0 && <span className="unread-dot">{quickCounts.friends > 99 ? '99+' : quickCounts.friends}</span>}</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/nearby')}>📍 附近的人</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/favorites')}>⭐ 收藏</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/apply')}>📨 申请</button>
-              <button className="btn btn-secondary" onClick={() => navigate('/settings')}>⚙️ 设置与隐私</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/notifications')}><AppIcon name="Bell" size={16}/> 通知{quickCounts.notifications > 0 && <span className="unread-dot">{quickCounts.notifications > 99 ? '99+' : quickCounts.notifications}</span>}</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/friends')}><AppIcon name="Users" size={16}/> 好友 / 亲密关系{quickCounts.friends > 0 && <span className="unread-dot">{quickCounts.friends > 99 ? '99+' : quickCounts.friends}</span>}</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/nearby')}><AppIcon name="MapPin" size={16}/> 附近的人</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/favorites')}><AppIcon name="Star" size={16}/> 收藏</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/apply')}><AppIcon name="Mail" size={16}/> 申请</button>
+              <button className="btn btn-secondary" onClick={() => navigate('/settings')}><AppIcon name="Settings" size={16}/> 设置与隐私</button>
               {(user.role === 'admin' || user.role === 'super') && (
-                <button className="btn btn-secondary" onClick={() => navigate('/admin')}>🛡️ 管理</button>
+                <button className="btn btn-secondary" onClick={() => navigate('/admin')}><AppIcon name="ShieldCheck" size={16}/> 管理</button>
               )}
               
             </div>
@@ -582,7 +583,7 @@ export default function Profile() {
           <div className="detail-card coin-card" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 600 }}>🪙 我的鹏币：{coins ?? 0}</div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}><AppIcon name="Coins" size={17}/> 我的鹏币：{coins ?? 0}</div>
                 <div className="anon-hint" style={{ marginTop: 4 }}>可向其他同学转账，也可在群聊中发红包</div>
                 <div className="bound-email-row">
                   <span>提现绑定邮箱：<b>{boundEmail || '未绑定'}</b></span>
@@ -600,16 +601,16 @@ export default function Profile() {
         )}
 
         <div className="profile-interaction-tabs" role="tablist" aria-label="主页内容栏目">
-          <button type="button" className={profileTab === 'posts' ? 'active' : ''} onClick={() => setProfileTab('posts')}>📝 帖子</button>
-          {(isMe || profile.show_liked_posts) && <button type="button" className={profileTab === 'liked' ? 'active' : ''} onClick={() => setProfileTab('liked')}>❤️ 点赞</button>}
-          {(isMe || profile.show_favorited_posts) && <button type="button" className={profileTab === 'favorited' ? 'active' : ''} onClick={() => setProfileTab('favorited')}>⭐ 收藏</button>}
-          {(isMe || profile.show_commented_posts) && <button type="button" className={profileTab === 'commented' ? 'active' : ''} onClick={() => setProfileTab('commented')}>💬 评论</button>}
+          <button type="button" className={profileTab === 'posts' ? 'active' : ''} onClick={() => setProfileTab('posts')}><AppIcon name="FileText" size={15}/> 帖子</button>
+          {(isMe || profile.show_liked_posts) && <button type="button" className={profileTab === 'liked' ? 'active' : ''} onClick={() => setProfileTab('liked')}><AppIcon name="Heart" size={15}/> 点赞</button>}
+          {(isMe || profile.show_favorited_posts) && <button type="button" className={profileTab === 'favorited' ? 'active' : ''} onClick={() => setProfileTab('favorited')}><AppIcon name="Star" size={15}/> 收藏</button>}
+          {(isMe || profile.show_commented_posts) && <button type="button" className={profileTab === 'commented' ? 'active' : ''} onClick={() => setProfileTab('commented')}><AppIcon name="MessageCircle" size={15}/> 评论</button>}
         </div>
         {profileTab === 'posts' ? (
           <>
             <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
             {posts.length === 0 ? (
-              <div className="empty"><div className="empty-icon">📭</div><div>暂无帖子</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无帖子</div></div>
             ) : posts.map((p) => (
               <div key={p.id}>
                 {isMe && <div className="my-post-status">
@@ -653,7 +654,7 @@ export default function Profile() {
             <div className="modal-title">保存主页二维码</div>
             <div className="modal-sub">二维码已生成，可直接下载 PNG 保存到手机</div>
             <img src={profileQrImage} alt="个人主页二维码" style={{ display: 'block', width: '100%', maxWidth: 320, margin: '0 auto', background: '#fff', userSelect: 'auto', WebkitTouchCallout: 'default' }} />
-            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={downloadProfileQr}>⬇ 下载二维码 PNG</button>
+            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={downloadProfileQr}><AppIcon name="Download" size={16}/> 下载二维码 PNG</button>
             <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setProfileQrImage('')}>完成</button>
           </div>
         </div></Portal>
@@ -684,7 +685,7 @@ export default function Profile() {
       {showTransfer && (
         <Portal><div className="modal-overlay" onClick={() => setShowTransfer(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">🪙 鹏币转账</div>
+            <div className="modal-title"><AppIcon name="Coins" size={17}/> 鹏币转账</div>
             <div className="modal-sub">当前余额：{coins ?? 0} 鹏币</div>
             <form onSubmit={transfer}>
               <div className="form-group">
