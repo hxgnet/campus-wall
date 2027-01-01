@@ -2154,7 +2154,8 @@ module.exports.register = function register(ctx) {
 
   router.post('/admin/categories', superAuth, async (req, res) => {
     const name = String(req.body.name || '').trim();
-    const icon = String(req.body.icon || '📝').slice(0, 4) || '📝';
+    const rawIcon = String(req.body.icon || 'FileText').trim();
+    const icon = /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(rawIcon) ? rawIcon : 'FileText';
     const sortOrder = Number(req.body.sort_order) || 0;
     const isActivity = req.body.is_activity === true || req.body.is_activity === 'true' || req.body.is_activity === 1;
     if (name.length < 1 || name.length > 12) return res.status(400).json({ error: '板块名称需 1-12 个字符' });
@@ -2184,7 +2185,7 @@ module.exports.register = function register(ctx) {
       sets.push('name = ?');
       params.push(name);
     }
-    if (req.body.icon !== undefined) { sets.push('icon = ?'); params.push(String(req.body.icon || '📝').slice(0, 4) || '📝'); }
+    if (req.body.icon !== undefined) { const rawIcon = String(req.body.icon || 'FileText').trim(); sets.push('icon = ?'); params.push(/^[A-Za-z][A-Za-z0-9]{0,63}$/.test(rawIcon) ? rawIcon : 'FileText'); }
     if (req.body.sort_order !== undefined) { sets.push('sort_order = ?'); params.push(Number(req.body.sort_order) || 0); }
     if (req.body.is_activity !== undefined) {
       sets.push('is_activity = ?');
