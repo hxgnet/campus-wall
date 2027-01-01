@@ -114,29 +114,26 @@ export default function CameraCapture({ onClose, onCapture }) {
     if(!photo||!photo.size)return;
     let remoteUrl='';
     try{
-      // 先上传到当前校园墙自己的服务器存储，再通过图片 URL 下载原文件。
+      // 不再 fetch 跨域图片转 Blob；直接导航到服务器返回的图片地址，避免 WebView CORS 阻止下载。
       const uploaded=await api.uploadCameraTemp(photo,name||'campus-camera.jpg');
       remoteUrl=uploaded.url;
       if(!remoteUrl)throw new Error('服务器没有返回图片地址');
-      const response=await fetch(remoteUrl,{cache:'no-store'});
-      if(!response.ok)throw new Error('图片链接暂时无法读取');
-      const downloaded=await response.blob();
-      if(!downloaded.size)throw new Error('下载到的图片为空');
-      const objectUrl=URL.createObjectURL(downloaded);
-      const a=document.createElement('a');
-      a.href=objectUrl;
-      a.download=name||('校园照片_'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg');
-      a.style.display='none';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-      // 留出 Android/WebView 启动下载的时间，随后请求服务器删除临时原图。
-      window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(err=>console.warn('临时照片清理失败',err)),45000);
+      const link=document.createElement('a');
+      link.href=remoteUrl;
+      link.target='_blank';
+      link.rel='noopener';
+      link.download=name||('校园照片_'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg');
+      link.style.position='fixed';
+      link.style.left='-9999px';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // 预留较长时间供 Android WebView 打开图片/用户保存，随后清理临时文件。
+      window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(err=>console.warn('临时照片清理失败',err)),120000);
     }catch(err){
       console.warn('服务器临时图片下载失败',err);
-      if(remoteUrl)api.deleteCameraTemp(remoteUrl).catch(()=>{});
-      alert('照片上传或下载失败，请检查网络后重试。');
+      if(remoteUrl)window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(()=>{}),120000);
+      alert('照片上传失败，请检查网络后重试。若图片已上传，请稍后从相机临时图片链接打开。');
     }
   };
   const deliverCapture=payload=>{
