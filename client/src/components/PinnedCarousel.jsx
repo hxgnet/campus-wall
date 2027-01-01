@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppIcon } from './IconPicker.jsx';
 
 export default function PinnedCarousel({ posts = [], onOpen }) {
   const [index, setIndex] = useState(0);
@@ -20,7 +21,7 @@ export default function PinnedCarousel({ posts = [], onOpen }) {
   return (
     <div className="pinned-wrap">
       <button type="button" className="pinned-card" onClick={() => onOpen(post.id)}>
-        <span className="pinned-badge">📌 置顶</span>
+        <span className="pinned-badge"><AppIcon name="Pin" size={13}/> 置顶</span>
         {image && <img className="pinned-thumb" src={image} alt="" loading="lazy" />}
         <span className="pinned-body">
           <span className="pinned-text">{post.content || '点击查看置顶帖子'}</span>
