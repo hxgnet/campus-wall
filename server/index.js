@@ -1621,12 +1621,12 @@ app.post('/api/camera/temp', auth, upload.single('photo'), async (req, res) => {
     const safeUid = String(req.user.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
     const filename = `camera-temp-${safeUid}-${crypto.randomBytes(12).toString('hex')}${ext}`;
     const url = await fileStorage.saveFile(req.file, `camera-temp/${safeUid}/${filename}`);
-    const expiryCleanup = setTimeout(() => fileStorage.deleteByUrl(url, uploadsDir).catch(err => console.warn('[camera/temp] expiry cleanup failed:', err.message)), 600000);
+    const expiryCleanup = setTimeout(() => fileStorage.deleteByUrl(url, uploadsDir).catch(err => console.warn('[camera/temp] expiry cleanup failed:', err.message)), 1800000);
     expiryCleanup.unref?.();
-    const downloadToken = jwt.sign({ kind: 'camera-download', uid: req.user.uid, url, filename }, JWT_SECRET, { expiresIn: '10m' });
+    const downloadToken = jwt.sign({ kind: 'camera-download', uid: req.user.uid, url, filename }, JWT_SECRET, { expiresIn: '30m' });
     const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
     const downloadUrl = `${proto}://${req.get('host')}/api/camera/temp/download/${downloadToken}`;
-    return res.json({ url, downloadUrl, expiresIn: 600 });
+    return res.json({ url, downloadUrl, expiresIn: 1800 });
   } catch (error) {
     console.error('[camera/temp] upload failed:', error.message);
     return res.status(500).json({ error: '相机照片上传失败' });
