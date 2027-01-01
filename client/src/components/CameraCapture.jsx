@@ -77,7 +77,7 @@ export default function CameraCapture({ onClose, onCapture }) {
       // 先请求最小权限的摄像头流，录像需要音频时再单独处理。
       let stream;
       try {
-        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:3840},height:{ideal:2160}},audio:false});
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:4096},height:{ideal:4096},aspectRatio:{ideal:1}},audio:false});
       } catch(firstError) {
         stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
       }
