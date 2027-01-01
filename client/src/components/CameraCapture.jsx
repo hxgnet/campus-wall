@@ -22,6 +22,7 @@ export default function CameraCapture({ onClose, onCapture }) {
   const videoRef=useRef(null), streamRef=useRef(null), recorderRef=useRef(null), chunksRef=useRef([]), timerRef=useRef(null),recordCanvasRef=useRef(null),rafRef=useRef(null);
   const [ready,setReady]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState('photo'),[recording,setRecording]=useState(false),[liveLeft,setLiveLeft]=useState(0),[attempt,setAttempt]=useState(0);
   const [facing,setFacing]=useState('environment'),[filter,setFilter]=useState('none'),[brightness,setBrightness]=useState(100),[contrast,setContrast]=useState(100),[saturation,setSaturation]=useState(100),[warmth,setWarmth]=useState(0),[mirrorSelfie,setMirrorSelfie]=useState(true),[videoLimit,setVideoLimit]=useState(0),[focusMarker,setFocusMarker]=useState(null);
+  const [bodyModel,setBodyModel]=useState('x2d');
   const [grid,setGrid]=useState(false),[timer,setTimer]=useState(0),[countdown,setCountdown]=useState(0),[panel,setPanel]=useState('filters'),[pro,setPro]=useState(false),[torch,setTorch]=useState(false),[aspect,setAspect]=useState('4:3'),[quality,setQuality]=useState(.94);
   const [caps,setCaps]=useState({}),[settings,setSettings]=useState({zoom:1,exposure:0,focus:'continuous',whiteBalance:'continuous'});
   const videoTimerRef=useRef(null),focusTimerRef=useRef(null);
@@ -128,7 +129,7 @@ export default function CameraCapture({ onClose, onCapture }) {
               <button type="button" className={'cam-chip '+(bodyModel==='x2d'?'active':'')} onClick={()=>{setBodyModel('x2d');setAspect('4:3');}}>X2D II 4:3</button>
               <button type="button" className="cam-chip" onClick={()=>setAspect(v=>v==='16:9'?'3:2':'16:9')}>画幅 {aspect}</button>
             </div>
-            <div className="cam-stage" style={{aspectRatio:aspect.replace(':',' / '),maxHeight:'52dvh'}}>
+            <div className="cam-stage" onClick={focusAt} style={{aspectRatio:aspect.replace(':',' / '),maxHeight:'52dvh'}}>
               <video ref={videoRef} playsInline muted autoPlay style={{filter:videoFilter,transform:facing==='user'&&mirrorSelfie?'scaleX(-1)':'none'}}/>
               {grid&&<div className="cam-grid"/>}
               {focusMarker&&<div className="cam-focus" style={{left:focusMarker.x+'%',top:focusMarker.y+'%'}}/>}
