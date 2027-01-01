@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/IconPicker.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
@@ -103,7 +104,7 @@ export default function Withdraw() {
 
         <div className="withdraw-hero">
           <div className="wallet-label">可提现鹏币</div>
-          <div className="wallet-amount">🪙 {coins}</div>
+          <div className="wallet-amount"><AppIcon name="Coins" size={19}/> {coins}</div>
           <div className="withdraw-rate">100 鹏币 = 1 元 · 手续费 1%（不足 1 分按 1 分计）· 最低提现 100 鹏币 · 仅支持微信收款</div>
         </div>
 
@@ -112,7 +113,7 @@ export default function Withdraw() {
             <label className="form-label">提现邮箱（必填）</label>
             {accountEmail ? (
               <>
-                <div className="withdraw-email-shared">✉️ {accountEmail}</div>
+                <div className="withdraw-email-shared"><AppIcon name="Mail" size={16}/> {accountEmail}</div>
                 <div className="anon-hint">该账号使用邮箱注册，提现邮箱与账号邮箱共用，无需单独绑定或修改。</div>
               </>
             ) : (
@@ -184,7 +185,7 @@ export default function Withdraw() {
         </form>
 
         <div className="withdraw-security">
-          <div className="withdraw-security-title">🛡️ 安全与防伪</div>
+          <div className="withdraw-security-title"><AppIcon name="ShieldCheck" size={17}/> 安全与防伪</div>
           <ul>
             <li>支付密码由加密哈希存储，平台无法查看明文。</li>
             <li>每笔提现生成唯一单号与防伪校验码，仅本人和超管可见。</li>
