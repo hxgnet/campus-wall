@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
-import { AppIcon } from '../components/IconPicker.jsx';
 
 export default function Apply() {
   const { user } = useAuth();
