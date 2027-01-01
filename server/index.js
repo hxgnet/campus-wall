@@ -1658,11 +1658,32 @@ app.get('/api/camera/temp/download/:token', async (req, res) => {
       buffer = await fs.promises.readFile(target);
       contentType = fileStorage.provider === 'local' ? (EXT_MIME[path.extname(filenameOnDisk).toLowerCase()] || 'application/octet-stream') : contentType;
     } else {
+      // 使用服务端密钥读取对象，不依赖 bucket 是否开放匿名公开访问。
       const base = config.supabase.url.replace(/\/+$/, '');
-      const prefix = `${base}/storage/v1/object/public/${config.supabase.bucket}/`;
-      if (!String(payload.url).startsWith(prefix)) return res.status(403).end();
-      const upstream = await fetch(String(payload.url), { cache: 'no-store' });
-      if (!upstream.ok) return res.status(502).send('暂时无法读取照片，请稍后重试。');
+      const bucket = String(config.supabase.bucket || '');
+      const prefix = `${base}/storage/v1/object/public/${bucket}/`;
+      const storedUrl = String(payload.url);
+      if (!storedUrl.startsWith(prefix)) return res.status(403).send('下载资源地址无效。');
+      const rawObjectPath = storedUrl.slice(prefix.length);
+      const objectParts = rawObjectPath.split('/').map(part => decodeURIComponent(part));
+      if (!objectParts.length || objectParts.some(part => !part || part === '.' || part === '..')) {
+        return res.status(403).send('下载资源路径无效。');
+      }
+      const objectPath = objectParts.map(encodeURIComponent).join('/');
+      const objectUrl = `${base}/storage/v1/object/${encodeURIComponent(bucket)}/${objectPath}`;
+      const upstream = await fetch(objectUrl, {
+        method: 'GET',
+        headers: {
+          apikey: config.supabase.serviceKey,
+          Authorization: `Bearer ${config.supabase.serviceKey}`,
+        },
+        cache: 'no-store',
+      });
+      if (upstream.status === 404) return res.status(404).send('服务器存储中没有找到这张照片。');
+      if (!upstream.ok) {
+        console.error('[camera/temp/download] storage read failed:', upstream.status, (await upstream.text().catch(() => '')).slice(0, 200));
+        return res.status(502).send(`服务器读取照片失败（存储服务 ${upstream.status}），照片本身未因此删除，请稍后重试。`);
+      }
       buffer = Buffer.from(await upstream.arrayBuffer());
       contentType = upstream.headers.get('content-type') || 'application/octet-stream';
     }
@@ -1678,7 +1699,8 @@ app.get('/api/camera/temp/download/:token', async (req, res) => {
     return res.status(200).send(buffer);
   } catch (error) {
     console.error('[camera/temp/download] failed:', error.message);
-    return res.status(404).send('照片不存在或已清理，请重新拍摄。');
+    if (error && error.code === 'ENOENT') return res.status(404).send('服务器存储中没有找到这张照片。');
+    return res.status(502).send('服务器读取照片失败，照片可能仍保存在存储中，请稍后重试。');
   }
 });
 
