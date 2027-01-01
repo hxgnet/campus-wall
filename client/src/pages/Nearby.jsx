@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
-import { AppIcon } from '../components/IconPicker.jsx';
 import { appAlert, appConfirm } from '../components/AppDialog.jsx';
 
 function requestLocation() {
