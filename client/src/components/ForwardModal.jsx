@@ -1,3 +1,4 @@
+import { AppIcon } from './IconPicker.jsx';
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import Portal from './Portal.jsx';
@@ -71,7 +72,7 @@ export default function ForwardModal({ share, onClose, onDone, anchor }) {
         <div className="forward-list">
           {groups.map((g) => (
             <button key={g.id} type="button" className="forward-item" disabled={busy} onClick={() => sendToGroup(g)}>
-              <span className="forward-avatar">{g.is_all ? '🏫' : '👥'}</span>
+              <span className="forward-avatar">{g.is_all ? <AppIcon name="School" size={18}/> : <AppIcon name="Users" size={18}/>}</span>
               <span>{g.name}</span>
               <span className="forward-meta">{g.member_count} 人</span>
             </button>
