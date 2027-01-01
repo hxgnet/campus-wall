@@ -1610,6 +1610,41 @@ app.post('/api/notifications/read', auth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- Camera temporary photo upload / cleanup ----------
+app.post('/api/camera/temp', auth, upload.single('photo'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: '请选择拍摄照片' });
+  if (!/^image\//i.test(req.file.mimetype || '') && !['.jpg','.jpeg','.png','.webp','.heic','.heif'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
+    return res.status(400).json({ error: '只允许上传照片' });
+  }
+  try {
+    const ext = path.extname(req.file.originalname || '').toLowerCase() || '.jpg';
+    const safeUid = String(req.user.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const filename = `camera-temp-${safeUid}-${crypto.randomBytes(12).toString('hex')}${ext}`;
+    const url = await fileStorage.saveFile(req.file, `camera-temp/${safeUid}/${filename}`);
+    return res.json({ url, expiresIn: 120 });
+  } catch (error) {
+    console.error('[camera/temp] upload failed:', error.message);
+    return res.status(500).json({ error: '相机照片上传失败' });
+  }
+});
+
+app.delete('/api/camera/temp', auth, async (req, res) => {
+  const url = String(req.body?.url || '');
+  const safeUid = String(req.user.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
+  const ownedMarker = `camera-temp/${safeUid}/`;
+  const localMarker = `camera-temp-${safeUid}-`;
+  const isOwnedCloud = url.includes(ownedMarker);
+  const isOwnedLocal = url.startsWith('/uploads/') && path.basename(url).startsWith(localMarker);
+  if (!isOwnedCloud && !isOwnedLocal) return res.status(403).json({ error: '无权删除该临时图片' });
+  try {
+    await fileStorage.deleteByUrl(url, uploadsDir);
+    return res.json({ ok: true, deleted: true });
+  } catch (error) {
+    console.error('[camera/temp] cleanup failed:', error.message);
+    return res.status(500).json({ error: '临时图片清理失败' });
+  }
+});
+
 // ---------- Upload post media (image / video / audio) ----------
 // The client uploads media first, then publishes the post with the returned URLs.
 app.post('/api/upload/media', auth, mediaUpload.array('files', 100), async (req, res) => {
