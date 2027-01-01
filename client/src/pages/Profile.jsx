@@ -462,7 +462,7 @@ export default function Profile() {
                 )}
               </h2>
               {profile.bio && <p style={{ color: 'var(--text-light)', fontSize: 14 }}>{profile.bio}</p>}
-              {profile.profile_gender && <div className="profile-tags"><span className="profile-tag tag-grade">{profile.profile_gender === '男' ? '♂ 男' : profile.profile_gender === '女' ? '♀ 女' : '⚧ 保密'}</span></div>}
+              {profile.profile_gender && <div className="profile-tags"><span className="profile-tag tag-grade">{profile.profile_gender === '男' ? <><AppIcon name="Mars" size={13}/> 男</> : profile.profile_gender === '女' ? <><AppIcon name="Venus" size={13}/> 女</> : <><AppIcon name="UserRound" size={13}/> 保密</>}</span></div>}
               {((profile.grade != null) || profile.tag || profile.department || profile.role === 'admin' || profile.role === 'super') && (
                 <div className="profile-tags">
                   {profile.role === 'super' && <span className="profile-tag tag-super"><AppIcon name="ShieldCheck" size={14}/> 超级管理员</span>}
