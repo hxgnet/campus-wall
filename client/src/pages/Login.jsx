@@ -2,7 +2,6 @@ import { AppIcon } from '../components/IconPicker.jsx';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
-import { AppIcon } from '../components/IconPicker.jsx';
 import BrandMark from '../components/BrandMark.jsx';
 import IdentityForm from '../components/IdentityForm.jsx';
 import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
