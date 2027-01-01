@@ -3,6 +3,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import Portal from '../components/Portal.jsx';
 import AgreementModal from '../components/AgreementModal.jsx';
 import { appPrompt, appConfirm } from '../components/AppDialog.jsx';
@@ -358,7 +359,7 @@ export default function Wallet() {
         <header className="wallet-page-heading"><div><span className="page-eyebrow">CAMPUS COINS · WALLET</span><h1>鹏币钱包</h1><p>查看余额、签到奖励、收付款和资金记录。</p></div></header>
         <div className="wallet-hero">
           <div className="wallet-label">我的鹏币</div>
-          <div className="wallet-amount">🪙 {data.coins ?? 0}</div>
+          <div className="wallet-amount"><AppIcon name="Coins" size={19}/> {data.coins ?? 0}</div>
           <div className="wallet-sub">鹏币可用于群聊红包、同学转账与购买表情包，可通过下方赞赏码充值</div>
           <button type="button" className="btn btn-secondary wallet-withdraw-entry" onClick={() => navigate('/withdraw')}>
             提现鹏币（100 鹏币 = 1 元）→
@@ -380,7 +381,7 @@ export default function Wallet() {
         {walletTab === 'overview' && weekly && (
           <div className="detail-card weekly-checkin-card" style={{ marginBottom: 16 }}>
             <div className="weekly-checkin-head">
-              <strong>📅 每周顺序签到</strong><span className="post-time">本周 {weekly.weekKey} 起 · 周一重置</span>
+              <strong><AppIcon name="CalendarDays" size={16}/> 每周顺序签到</strong><span className="post-time">本周 {weekly.weekKey} 起 · 周一重置</span>
             </div>
             <p className="anon-hint weekly-checkin-desc">本周首次签到从第1次开始，不按星期几计算；后续每天依次推进。第1～5次每次奖励10鹏币，第6～7次每次奖励20鹏币。漏签必须依次补签，每次消耗15鹏币。</p>
             <div className="weekly-checkin-days">
@@ -392,7 +393,7 @@ export default function Wallet() {
           </div>
         )}
         {walletTab === 'invite' && <div className="detail-card" style={{ marginBottom: 16 }}>
-          <strong>🎁 邀请新人赚鹏币</strong>
+          <strong><AppIcon name="Gift" size={16}/> 邀请新人赚鹏币</strong>
           <p className="anon-hint">分享你的 UID 邀请新用户。新用户登录后可在钱包填写你的 UID；绑定成功后，邀请双方各自随机获得 10–100 鹏币。每个账号只能填写一次，绑定后不可更改。</p>
           <div className="uid-copy-row"><span>我的邀请码：<strong>{uid || '登录后查看'}</strong></span><button type="button" disabled={!uid} onClick={copyUid}>复制邀请码</button></div>
           <div className="anon-hint">已邀请 {referrals.total || 0} 人</div>
@@ -412,7 +413,7 @@ export default function Wallet() {
 
         {walletTab === 'payment' && <>
         <div className="detail-card" style={{ marginBottom: 16 }}>
-          <strong>💳 鹏币收付款</strong>
+          <strong><AppIcon name="CreditCard" size={16}/> 鹏币收付款</strong>
           <p className="anon-hint" style={{ textAlign: 'left', margin: '8px 0 12px' }}>使用校园墙内部收款码转账，不支持微信、支付宝等第三方付款码。</p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-primary" onClick={() => setShowReceiveQr(true)} disabled={!uid}>我的收款码</button>
@@ -529,7 +530,7 @@ export default function Wallet() {
             <div className="modal-title">保存收款码图片</div>
             <div className="anon-hint" style={{ textAlign: 'center', margin: '8px 0' }}>图片格式：PNG（高清无损）</div>
             <img src={receiveQrImage} alt="我的鹏币收款码" style={{ display: 'block', width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', background: '#fff' }} />
-            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={exportQrImage}>⬇ 下载 PNG 到手机</button>
+            <button type="button" className="btn btn-primary btn-block" style={{ marginTop: 12 }} onClick={exportQrImage}><AppIcon name="Download" size={15}/> 下载 PNG 到手机</button>
             <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setReceiveQrImage('')}>完成</button>
           </div>
         </div></Portal>
@@ -548,7 +549,7 @@ export default function Wallet() {
       {showTransfer && (
         <Portal><div className="modal-overlay" onClick={() => !transferBusy && setShowTransfer(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-title">🪙 鹏币付款</div>
+            <div className="modal-title"><AppIcon name="Coins" size={17}/> 鹏币付款</div>
             <form onSubmit={submitTransfer}>
               {payeeLoading && <p className="anon-hint">正在核对收款账户…</p>}
               {payeeProfile && <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'var(--bg-secondary)', marginBottom: 12 }}>{payeeProfile.avatar ? <img src={payeeProfile.avatar} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover' }} /> : <div className="avatar">{(payeeProfile.nickname || '同学')[0]}</div>}<div><strong>{payeeProfile.nickname || '校园墙用户'}</strong><div className="anon-hint" style={{ margin: 0 }}>收款方 · {transferTo}</div></div></div>}
@@ -556,7 +557,7 @@ export default function Wallet() {
               <div className="form-group"><label className="form-label">付款数量</label><input className="form-input" type="number" min="1" max="100000" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} placeholder="输入鹏币数量" /></div>
               <div className="form-group"><label className="form-label">备注（选填）</label><input className="form-input" value={transferNote} onChange={(e) => setTransferNote(e.target.value)} maxLength={60} /></div>
               <div className="form-group"><label className="form-label">支付密码</label><input className="form-input" type="password" inputMode="numeric" maxLength={6} value={transferPwd} onChange={(e) => setTransferPwd(e.target.value.replace(/\D/g, ''))} placeholder="6位数字" /></div>
-              <button type="button" className="btn btn-secondary btn-block" style={{ marginBottom: 12 }} onClick={createTransferLink}>🔗 分享 / 复制付款链接（金额可留空）</button>
+              <button type="button" className="btn btn-secondary btn-block" style={{ marginBottom: 12 }} onClick={createTransferLink}><AppIcon name="Link2" size={15}/> 分享 / 复制付款链接（金额可留空）</button>
               <p className="anon-hint">链接只会预填收款人、金额和备注；打开后仍需登录并输入支付密码确认，不会自动扣款。手续费 1%（不足 1 鹏币按 1 鹏币收取），由付款方额外承担；收款方收到完整金额。预计手续费：{transferAmount && Number(transferAmount) > 0 ? Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币；预计总扣款：{transferAmount && Number(transferAmount) > 0 ? Number(transferAmount) + Math.max(1, Math.ceil(Number(transferAmount) * 0.01)) : 0} 鹏币。当前余额：{data.coins} 鹏币</p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setShowTransfer(false)} disabled={transferBusy}>取消</button>
