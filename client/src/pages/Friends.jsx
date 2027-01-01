@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import { appAlert, appConfirm } from '../components/AppDialog.jsx';
 import Portal from '../components/Portal.jsx';
 
@@ -119,7 +120,7 @@ export default function Friends() {
       <div className="container friends-container">
         <div className="friends-page-heading">
           <div><span className="page-eyebrow">CONNECTIONS · CAMPUS</span><h1 className="page-title" style={{ margin: 0 }}>好友与亲密关系</h1><p>管理好友请求，查看和维护已建立的关系。</p></div>
-          <button className="btn btn-secondary" onClick={() => navigate('/notifications')}>🔔 通知</button>
+          <button className="btn btn-secondary" onClick={() => navigate('/notifications')}><AppIcon name="Bell" size={15}/> 通知</button>
         </div>
         <div className="friends-tabs" role="tablist" aria-label="好友页面分区">
           {[
@@ -138,7 +139,7 @@ export default function Friends() {
         {friendsTab === 'relationships' && <section className="friends-panel">
         {/* 多重亲密关系 */}
         <div className="detail-card" style={{ marginBottom: 16 }}>
-          <h3 style={{ fontSize: 15, marginBottom: 12 }}>💞 我的亲密关系（{bonds.filter((b) => b.status === 'accepted').length}）</h3>
+          <h3 style={{ fontSize: 15, marginBottom: 12 }}><AppIcon name="HeartHandshake" size={17}/> 我的亲密关系（{bonds.filter((b) => b.status === 'accepted').length}）</h3>
           <p style={{ fontSize: 13, color: 'var(--text-light)', lineHeight: 1.7, margin: '0 0 12px' }}>
             可以和多位好友建立不同的关系称呼，例如朋友、同桌、球友或学习搭子。每段关系都需要双方同意。
           </p>
@@ -150,7 +151,7 @@ export default function Friends() {
                 <div style={{ fontSize: 14, fontWeight: 700 }}>
                   {bond.peer_nickname}
                   <span className="profile-tag" style={{ marginLeft: 8, background: 'var(--primary)', color: '#fff', border: 'none' }}>
-                    💞 {bond.relation_type}
+                    <AppIcon name="HeartHandshake" size={14}/> {bond.relation_type}
                   </span>
                 </div>
                 <div className="post-time">{bond.status === 'accepted' ? `绑定于 ${bond.decided_at?.slice(0, 10) || '—'}` : bond.is_requester ? '等待对方同意…' : '对方已向你发起申请'}</div>
@@ -176,7 +177,7 @@ export default function Friends() {
         {/* 收到的绑定申请 */}
         {requests.length > 0 && (
           <>
-            <h3 style={{ fontSize: 15, margin: '0 0 10px' }}>📨 亲密关系申请</h3>
+            <h3 style={{ fontSize: 15, margin: '0 0 10px' }}><AppIcon name="Mail" size={17}/> 亲密关系申请</h3>
             {requests.map((r) => (
               <div key={r.id} className="admin-post">
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -198,7 +199,7 @@ export default function Friends() {
         {/* 收到的好友申请 */}
         {friendRequests.length > 0 && (
           <>
-            <h3 style={{ fontSize: 15, margin: '0 0 10px' }}>👋 好友申请（{friendRequests.length}）</h3>
+            <h3 style={{ fontSize: 15, margin: '0 0 10px' }}><AppIcon name="UserPlus" size={17}/> 好友申请（{friendRequests.length}）</h3>
             {friendRequests.map((r) => (
               <div key={r.uid} className="admin-post">
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -216,10 +217,10 @@ export default function Friends() {
 
         {friendsTab === 'friends' && <section className="friends-panel">
         {/* 好友列表 */}
-        <h3 style={{ fontSize: 15, margin: '18px 0 10px' }}>👥 我的好友（{friends.length}）</h3>
+        <h3 style={{ fontSize: 15, margin: '18px 0 10px' }}><AppIcon name="Users" size={17}/> 我的好友（{friends.length}）</h3>
         {friends.length === 0 ? (
           <div className="empty">
-            <div className="empty-icon">👋</div>
+            <div className="empty-icon"><AppIcon name="Users" size={28}/></div>
             <div>还没有好友，去首页逛逛加个好友吧</div>
           </div>
         ) : friends.map((f) => (
