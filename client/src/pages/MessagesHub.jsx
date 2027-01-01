@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/IconPicker.jsx';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
@@ -115,7 +116,7 @@ export default function MessagesHub() {
             {groups.map((g) => (
               <button key={g.id} className="hub-item" onClick={() => navigate(`/groups/${g.id}`)}>
                 <span className="hub-avatar">
-                  {g.avatar ? <img src={g.avatar} alt="" /> : (g.is_all ? '🏫' : '👥')}
+                  {g.avatar ? <img src={g.avatar} alt="" /> : (g.is_all ? <AppIcon name="School" size={20}/> : <AppIcon name="Users" size={20}/>)}
                 </span>
                 <span className="hub-body">
                   <span className="hub-name">
@@ -176,7 +177,7 @@ export default function MessagesHub() {
                 <label className="form-label">群头像（可选）</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span className="avatar" style={{ width: 56, height: 56, fontSize: 22 }}>
-                    {groupAvatar ? <img src={groupAvatar} alt="" /> : '👥'}
+                    {groupAvatar ? <img src={groupAvatar} alt="" /> : <AppIcon name="Users" size={20}/>}
                   </span>
                   <label className="btn btn-secondary" style={{ cursor: 'pointer', padding: '8px 14px' }}>
                     {avatarBusy ? '上传中...' : '选择图片'}
