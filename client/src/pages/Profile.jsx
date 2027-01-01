@@ -133,7 +133,7 @@ export default function Profile() {
     try {
       const uploaded = await api.uploadCameraTemp(photo.blob, photo.name || '校园照片.jpg');
       if (!uploaded?.downloadUrl || !uploaded?.url) throw new Error('服务器没有返回下载地址');
-      setCameraDownloadLinks(rows => ({ ...rows, [photo.id]: { url: uploaded.downloadUrl, expiresAt: Date.now() + (uploaded.expiresIn || 1800) * 1000 } }));
+      setCameraDownloadLinks(rows => ({ ...rows, [photo.id]: { url: uploaded.downloadUrl, expiresAt: Date.now() + (uploaded.expiresIn || 600) * 1000 } }));
     } catch (err) { console.warn('相册照片下载失败', err); appAlert('生成下载链接失败，请检查网络后重试。'); }
   };
 
@@ -687,12 +687,6 @@ export default function Profile() {
                 <div style={{ padding: 9 }}><div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>{new Date(photo.createdAt).toLocaleString()}</div>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 8 }}><input type="checkbox" checked={!!photo.showOnProfile} onChange={() => toggleCameraPhotoOnProfile(photo)} /> 展示在主页</label>
                   <button type="button" className="btn btn-secondary btn-block" onClick={() => downloadCameraPhoto(photo)}>生成下载链接</button>
-                  {cameraDownloadLinks[photo.id] && <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
-                    <div style={{ fontSize: 11, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>链接有效期至：{new Date(cameraDownloadLinks[photo.id].expiresAt).toLocaleTimeString()}</div>
-                    <button type="button" className="btn btn-primary btn-block" onClick={() => window.open(cameraDownloadLinks[photo.id].url, '_blank', 'noopener')}>打开下载</button>
-                    <button type="button" className="btn btn-secondary btn-block" onClick={() => copyCameraDownloadLink(cameraDownloadLinks[photo.id].url)}>复制下载链接</button>
-                  </div>}
-                  <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 7, color: 'var(--danger, #c33)' }} onClick={() => removeCameraPhoto(photo)}>删除本地照片</button>
                   {cameraDownloadLinks[photo.id] && <div style={{ marginTop: 7, display: 'grid', gap: 6 }}>
                     {cameraDownloadLinks[photo.id].expiresAt > Date.now() ? <a className="btn btn-primary btn-block" href={cameraDownloadLinks[photo.id].url} target="_blank" rel="noopener noreferrer">下载照片（10分钟内有效）</a> : <span className="muted" style={{ fontSize: 11 }}>下载链接已过期，请重新生成</span>}
                     <button type="button" className="btn btn-secondary btn-block" onClick={async () => { try { await navigator.clipboard.writeText(cameraDownloadLinks[photo.id].url); await appAlert('下载链接已复制'); } catch { appAlert('复制失败，请直接点击下载照片'); } }}>复制下载地址</button>
