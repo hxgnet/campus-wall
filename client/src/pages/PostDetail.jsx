@@ -366,7 +366,7 @@ export default function PostDetail() {
             </div>
           ))}
           <p className="anon-hint" style={{ marginTop: 12 }}>
-            {user ? `以「${user.nickname}」的身份评论` : <AppIcon name="Lock" size={15}/> 登录后即可评论、点赞、收藏}
+            {user ? `以「${user.nickname}」的身份评论` : <><AppIcon name="Lock" size={15}/> 登录后即可评论、点赞、收藏</>}
           </p>
           {user ? (
             <Composer placeholder="写下你的评论，可发送图片 / 视频 / 语音 / 表情包..." onSubmit={submitComment} />
