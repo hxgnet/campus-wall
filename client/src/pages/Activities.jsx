@@ -21,7 +21,7 @@ export default function Activities() {
           {query.loading ? (
             <div className="loading">加载中...</div>
           ) : posts.length === 0 ? (
-            <div className="empty"><div className="empty-icon">📭</div><div>暂无活动</div></div>
+            <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无活动</div></div>
           ) : (
             posts.map((p) => <PostCard key={p.id} post={p} onLikeChange={onLikeChange} />)
           )}
