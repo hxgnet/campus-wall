@@ -276,7 +276,7 @@ export default function Feed() {
           <div className="activity-carousel-shade" />
           {activeActivity ? (
             <div className="activity-carousel-content" key={activeActivity.id}>
-              <span className="activity-carousel-kicker">🎉 近期活动</span>
+              <span className="activity-carousel-kicker"><AppIcon name="PartyPopper" size={15}/> 近期活动</span>
               <h2>{activeActivity.title || activeActivity.content?.split('\\n')[0]?.slice(0, 32) || '校园活动'}</h2>
               <p>{(activeActivity.content || '点击查看活动详情').slice(0, 100)}</p>
               <span className="activity-carousel-link">{activeActivity.activity_signup_required ? '活动报名 / 查看详情' : '查看活动详情'} <b>→</b></span>
@@ -304,8 +304,8 @@ export default function Feed() {
 
         <div className="feed-tools">
           <div className="feed-mode-tabs" role="tablist" aria-label="动态范围">
-            <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => changeFeedMode('all')}>🌐 推荐</button>
-            <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } changeFeedMode('following'); }}>❤️ 关注</button>
+            <button type="button" className={`feed-mode-tab ${feedMode === 'all' ? 'active' : ''}`} onClick={() => changeFeedMode('all')}><AppIcon name="Globe" size={15}/> 推荐</button>
+            <button type="button" className={`feed-mode-tab ${feedMode === 'following' ? 'active' : ''}`} onClick={() => { if (!localStorage.getItem('token')) { navigate('/login'); return; } changeFeedMode('following'); }}><AppIcon name="Heart" size={15}/> 关注</button>
           </div>
           <div className={`feed-toolbar feed-transition ${feedMode === 'following' ? 'following-mode' : ''}`}>
             <div className="toolbar-scroll">
