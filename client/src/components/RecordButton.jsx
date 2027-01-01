@@ -1,3 +1,4 @@
+import { AppIcon } from './IconPicker.jsx';
 import { useEffect, useRef, useState } from 'react';
 import Portal from './Portal.jsx';
 
@@ -25,7 +26,7 @@ export default function RecordButton({ onRecorded, disabled }) {
       streamRef.current = null;
     }
     if (!blob.size) {
-      alert('没有录到声音，请重试，或用「📎 发送文件」上传语音');
+      alert('没有录到声音，请重试，或用「发送文件」上传语音');
       return;
     }
     const ext = type.includes('mp4') ? 'm4a' : 'webm';
@@ -113,7 +114,7 @@ export default function RecordButton({ onRecorded, disabled }) {
         onClick={recording ? stop : start}
         title={recording ? '点击结束录音' : '录制语音'}
       >
-        {recording ? `⏹ ${seconds}s` : starting ? '⏳' : '🎙️'}
+        {recording ? <><AppIcon name="Square" size={16}/> {seconds}s</> : starting ? <AppIcon name="LoaderCircle" size={18}/> : <AppIcon name="Mic" size={18}/>}
       </button>
       <input
         ref={fileInputRef}
