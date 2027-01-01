@@ -13,7 +13,7 @@ import {
 import { exportChatHistoryFile, importChatHistoryFile, getChatHistoryCount } from '../chatHistory.js';
 
 const CACHE_ITEMS = [
-  { key: 'posts', icon: '📰', title: '帖子与内容', desc: '首页、各板块、帖子详情和相关内容' },
+  { key: 'posts', icon: 'Newspaper', title: '帖子与内容', desc: '首页、各板块、帖子详情和相关内容' },
   { key: 'profiles', icon: 'UserRound', title: '用户资料', desc: '公开主页、头像、关注信息' },
   { key: 'messages', icon: 'MessageCircle', title: '私信数据', desc: '私信会话列表及允许预热的聊天数据' },
   { key: 'groups', icon: 'Users', title: '群聊数据', desc: '群列表、群资料和群消息' },
@@ -212,15 +212,15 @@ export default function Settings() {
         </div>
         <div className="settings-tabs" role="tablist" aria-label="设置分类">
           {[
-            { id: 'display', label: '显示与主题', icon: '◐' },
-            { id: 'cache', label: '存储与缓存', icon: '▤' },
-            { id: 'account', label: '账号', icon: '◎' },
-            { id: 'about', label: '帮助', icon: 'ⓘ' },
+            { id: 'display', label: '显示与主题', icon: 'SunMoon' },
+            { id: 'cache', label: '存储与缓存', icon: 'Database' },
+            { id: 'account', label: '账号', icon: 'UserRound' },
+            { id: 'about', label: '帮助', icon: 'CircleHelp' },
           ].map((tab) => (
             <button key={tab.id} type="button" role="tab" aria-selected={settingsTab === tab.id}
               className={settingsTab === tab.id ? 'settings-tab active' : 'settings-tab'}
               onClick={() => changeSettingsTab(tab.id)}>
-              <span>{tab.icon}</span>{tab.label}
+              <AppIcon name={tab.icon} size={17}/>{tab.label}
             </button>
           ))}
         </div>
@@ -258,7 +258,7 @@ export default function Settings() {
                 onClick={() => setUiStyle(style.id)}>
                 <span className={'visual-style-preview visual-style-preview-' + style.preview}><i></i><i></i><i></i></span>
                 <span className="visual-style-copy"><strong>{style.name}</strong><small>{style.desc}</small></span>
-                {uiStyle === style.id && <span className="visual-style-check">✓ 当前风格</span>}
+                {uiStyle === style.id && <span className="visual-style-check"><AppIcon name="Check" size={14}/> 当前风格</span>}
               </button>
             ))}
           </div>
@@ -266,12 +266,12 @@ export default function Settings() {
         </div><div className="settings-section">
           <div className="settings-section-title">外观与体验</div>
           <button className="settings-row" onClick={toggle}>
-            <span className="settings-row-icon">🌗</span>
+            <span className="settings-row-icon"><AppIcon name="Moon" size={19}/></span>
             <span className="settings-row-main"><span className="settings-row-title">深色模式</span><span className="settings-row-desc">切换浅色或深色界面</span></span>
             <span className={'settings-switch' + (dark ? ' on' : '')} />
           </button>
           <button className="settings-row" onClick={toggleMotion}>
-            <span className="settings-row-icon">🎬</span>
+            <span className="settings-row-icon"><AppIcon name="Clapperboard" size={19}/></span>
             <span className="settings-row-main"><span className="settings-row-title">界面过渡动画</span><span className="settings-row-desc">关闭后减少界面动画效果</span></span>
             <span className={'settings-switch' + (motion ? ' on' : '')} />
           </button>
@@ -294,7 +294,7 @@ export default function Settings() {
               ))}
             </div>
             <div style={{ marginTop: 18, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
-              <strong>🎨 HSB 自定义调色</strong>
+              <strong><AppIcon name="Palette" size={17}/> HSB 自定义调色</strong>
               <div style={{ height: 42, borderRadius: 10, background: customThemeColor, margin: '10px 0 14px', border: '1px solid var(--border)' }} />
               {[['色相 Hue', hue, setHue, 360], ['饱和度 Saturation', saturation, setSaturation, 100], ['明度 Brightness', brightness, setBrightness, 100]].map(([label, value, setter, max]) => (
                 <label key={label} style={{ display: 'block', marginBottom: 12 }}>
