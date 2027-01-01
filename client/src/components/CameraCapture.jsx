@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { lockBodyScroll } from '../utils/scrollLock.js';
 import { createPortal } from 'react-dom';
 import { AppIcon } from './IconPicker.jsx';
+import { api } from '../api.js';
 
 const FILTERS = [
   { id:'none', name:'原片', group:'基础', css:'none' },
@@ -110,33 +111,32 @@ export default function CameraCapture({ onClose, onCapture }) {
   },[attempt,facing]);
   const savePhotoToDevice=async(photo,name)=>{
     if(!photo||!photo.size)return;
+    let remoteUrl='';
     try{
-      // Convert the captured image to a Base64 data URL, then restore it to a Blob
-      // before downloading. This keeps the original JPEG bytes and filename.
-      const base64=await new Promise((resolve,reject)=>{
-        const reader=new FileReader();
-        reader.onload=()=>resolve(String(reader.result||''));
-        reader.onerror=()=>reject(reader.error||new Error('照片 Base64 转换失败'));
-        reader.readAsDataURL(photo);
-      });
-      const comma=base64.indexOf(',');
-      if(comma<0)throw new Error('照片 Base64 数据格式无效');
-      const header=base64.slice(0,comma);
-      const raw=atob(base64.slice(comma+1));
-      const mime=header.match(/^data:([^;]+)/)?.[1]||photo.type||'image/jpeg';
-      const bytes=new Uint8Array(raw.length);
-      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-      const restored=new Blob([bytes],{type:mime});
-      const url=URL.createObjectURL(restored);
+      // 先上传到当前校园墙自己的服务器存储，再通过图片 URL 下载原文件。
+      const uploaded=await api.uploadCameraTemp(photo,name||'campus-camera.jpg');
+      remoteUrl=uploaded.url;
+      if(!remoteUrl)throw new Error('服务器没有返回图片地址');
+      const response=await fetch(remoteUrl,{cache:'no-store'});
+      if(!response.ok)throw new Error('图片链接暂时无法读取');
+      const downloaded=await response.blob();
+      if(!downloaded.size)throw new Error('下载到的图片为空');
+      const objectUrl=URL.createObjectURL(downloaded);
       const a=document.createElement('a');
-      a.href=url;
+      a.href=objectUrl;
       a.download=name||('校园照片_'+new Date().toISOString().replace(/[:.]/g,'-')+'.jpg');
       a.style.display='none';
       document.body.appendChild(a);
       a.click();
       a.remove();
-      window.setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }catch(err){console.warn('Base64 还原或保存照片失败',err);alert('照片转换或下载失败，请检查设备存储空间后重试。');}
+      window.setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+      // 留出 Android/WebView 启动下载的时间，随后请求服务器删除临时原图。
+      window.setTimeout(()=>api.deleteCameraTemp(remoteUrl).catch(err=>console.warn('临时照片清理失败',err)),45000);
+    }catch(err){
+      console.warn('服务器临时图片下载失败',err);
+      if(remoteUrl)api.deleteCameraTemp(remoteUrl).catch(()=>{});
+      alert('照片上传或下载失败，请检查网络后重试。');
+    }
   };
   const deliverCapture=payload=>{
     if(payload?.photoBlob)savePhotoToDevice(payload.photoBlob);
