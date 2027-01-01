@@ -135,7 +135,7 @@ export default function Search() {
             </div>
 
             {tab === 'all' && allEmpty && (
-              <div className="empty"><div className="empty-icon">🔍</div><div>没有找到相关内容</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Search" size={28}/></div><div>没有找到相关内容</div></div>
             )}
 
             {showUsers && users.length > 0 && (
@@ -166,7 +166,7 @@ export default function Search() {
                     {groups.map((g) => (
                       <div key={g.id} className="search-user-row" onClick={() => enterGroup(g)}>
                         <div className="search-user-avatar">
-                          {g.avatar ? <img src={g.avatar} alt="" /> : <span>👥</span>}
+                          {g.avatar ? <img src={g.avatar} alt="" /> : <span><AppIcon name="Users" size={20}/></span>}
                         </div>
                         <div className="search-user-main">
                           <div className="search-user-name">{g.name}</div>
@@ -233,17 +233,17 @@ export default function Search() {
                 <div className="search-header"><span>相关帖子 · {results.length} 条</span></div>
                 {postQuery.loading ? <div className="loading">搜索中...</div> :
                   results.length === 0 ? (
-                    <div className="empty"><div className="empty-icon">🔍</div><div>没有找到相关帖子</div></div>
+                    <div className="empty"><div className="empty-icon"><AppIcon name="Search" size={28}/></div><div>没有找到相关帖子</div></div>
                   ) : results.map((p) => <PostCard key={p.id} post={p} />)
                 }
               </section>
             )}
 
             {tab === 'users' && !users.length && (
-              <div className="empty"><div className="empty-icon">🔍</div><div>没有找到相关用户</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Search" size={28}/></div><div>没有找到相关用户</div></div>
             )}
             {tab === 'groups' && !groupQuery.loading && !groups.length && (
-              <div className="empty"><div className="empty-icon">🔍</div><div>没有找到相关群聊</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Search" size={28}/></div><div>没有找到相关群聊</div></div>
             )}
           </>
         ) : (
@@ -272,7 +272,7 @@ export default function Search() {
         )}
 
         <section className="hot-section">
-          <h3>🔥 热门帖子</h3>
+          <h3><AppIcon name="Flame" size={17}/> 热门帖子</h3>
           {hotPosts.length === 0 ? (
             <div className="search-hint">暂无热门帖子</div>
           ) : (
@@ -284,7 +284,7 @@ export default function Search() {
                     <div className="hot-content">{p.content}</div>
                     <div className="hot-meta">
                       <span className={`post-cat cat-${p.category}`}>{p.category}</span>
-                      {p.is_hot && <span className="status-badge status-approved">🔥 热门</span>}
+                      {p.is_hot && <span className="status-badge status-approved"><AppIcon name="Flame" size={13}/> 热门</span>}
                       <span>{p.likes || 0} 赞</span>
                       <span>{p.created_at}</span>
                     </div>
