@@ -1,3 +1,4 @@
+import { AppIcon } from '../components/IconPicker.jsx';
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { api, EMOJIS } from '../api.js';
@@ -63,7 +64,7 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
             <div key={i} className="composer-media-item">
               {m.type === 'image' && <img src={m.url} alt="" />}
               {m.type === 'video' && <video src={m.url} muted />}
-              {m.type === 'audio' && <span>🎙️ 语音</span>}
+              {m.type === 'audio' && <span><AppIcon name="Mic" size={15}/> 语音</span>}
               <button type="button" onClick={() => setMedia(media.filter((_, j) => j !== i))}>×</button>
             </div>
           ))}
@@ -80,7 +81,7 @@ function Composer({ placeholder, onSubmit, autoFocus = false, compact = false })
         <button type="button" className="media-btn" onClick={() => setShowEmoji(!showEmoji)} title="表情">😊</button>
         <button type="button" className="media-btn" onClick={() => setShowSticker(!showSticker)} title="表情包">🧩</button>
         <label className="media-btn" title="图片/视频/语音">
-          🖼️
+          <AppIcon name="Image" size={16}/>
           <input type="file" accept="image/*,video/*,audio/*" multiple hidden onChange={(e) => { uploadFiles(e.target.files); e.target.value = ''; }} />
         </label>
         <RecordButton onRecorded={sendVoice} disabled={busy} />
@@ -244,7 +245,7 @@ export default function PostDetail() {
 
           {post.quote_post_id && (
             <div className="quote-card" onClick={() => navigate(`/post/${post.quote_post_id}`)}>
-              <div className="quote-head">📎 引用 @{post.quote_nickname || '同学'} · {post.quote_category || '帖子'}</div>
+              <div className="quote-head"><AppIcon name="Paperclip" size={15}/> 引用 @{post.quote_nickname || '同学'} · {post.quote_category || '帖子'}</div>
               <div className="quote-body">{post.quote_content?.slice(0, 160) || '（原帖内容已删除）'}</div>
             </div>
           )}
@@ -258,7 +259,7 @@ export default function PostDetail() {
           {post.activity_signup_required && (
             <div className="activity-signup-box">
               <div>
-                <div className="activity-signup-title">🎫 活动报名</div>
+                <div className="activity-signup-title"><AppIcon name="Ticket" size={17}/> 活动报名</div>
                 <div className="activity-signup-meta">
                   {post.signup_count || 0} 人已报名
                   {post.activity_signup_deadline ? ` · 截止 ${post.activity_signup_deadline}` : ''}
@@ -271,13 +272,13 @@ export default function PostDetail() {
           )}
 
           <div className="post-footer">
-            <button className={`post-action ${liked ? 'liked' : ''}`} onClick={handleLike}><span>{liked ? '❤️' : '🤍'}</span><span>{post.likes}</span></button>
-            <button className={`post-action ${favorited ? 'liked' : ''}`} onClick={handleFavorite}><span>{favorited ? '⭐' : '☆'}</span><span>{favorited ? '已收藏' : '收藏'}</span></button>
-            <span className="post-action"><span>👁️</span><span>{post.views}</span></span>
-            <button className="post-action" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setForwardAnchor({ top: r.top, bottom: r.bottom, left: r.left, width: r.width }); setForwarding(true); }}><span>📤</span><span>转发</span></button>
-            <button className="post-action" onClick={() => navigate(`/create?quote=${post.id}`)}><span>✏️</span><span>引用发帖</span></button>
-            <button className="post-action" onClick={() => { setReportCommentId(null); setShowReport(true); }}><span>🚩</span><span>举报</span></button>
-            {isSuper && <button className="post-action" onClick={superDelete} style={{ color: 'var(--danger)' }}><span>🗑️</span><span>超管删除</span></button>}
+            <button className={`post-action ${liked ? 'liked' : ''}`} onClick={handleLike}><span><AppIcon name={liked ? 'Heart' : 'Heart'} size={17} fill={liked ? 'currentColor' : 'none'}/></span><span>{post.likes}</span></button>
+            <button className={`post-action ${favorited ? 'liked' : ''}`} onClick={handleFavorite}><span><AppIcon name="Star" size={17} fill={favorited ? 'currentColor' : 'none'}/></span><span>{favorited ? '已收藏' : '收藏'}</span></button>
+            <span className="post-action"><span><AppIcon name="Eye" size={17}/></span><span>{post.views}</span></span>
+            <button className="post-action" onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setForwardAnchor({ top: r.top, bottom: r.bottom, left: r.left, width: r.width }); setForwarding(true); }}><span><AppIcon name="Share2" size={17}/></span><span>转发</span></button>
+            <button className="post-action" onClick={() => navigate(`/create?quote=${post.id}`)}><span><AppIcon name="Pencil" size={17}/></span><span>引用发帖</span></button>
+            <button className="post-action" onClick={() => { setReportCommentId(null); setShowReport(true); }}><span><AppIcon name="Flag" size={17}/></span><span>举报</span></button>
+            {isSuper && <button className="post-action" onClick={superDelete} style={{ color: 'var(--danger)' }}><span><AppIcon name="Trash2" size={17}/></span><span>超管删除</span></button>}
             {!post.is_anonymous && post.user_id ? (
               <span className="post-author" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
                 onClick={() => navigate(`/profile/${post.user_id}`)}>
@@ -288,7 +289,7 @@ export default function PostDetail() {
                 <span className="post-nick">@{post.nickname}</span>
               </span>
             ) : (
-              <span className="post-nick" style={{ marginLeft: 'auto' }}>🎭 匿名同学</span>
+              <span className="post-nick" style={{ marginLeft: 'auto' }}><AppIcon name="UserRound" size={15}/> 匿名同学</span>
             )}
           </div>
         </div>
@@ -317,7 +318,7 @@ export default function PostDetail() {
                 {c.content && <div className="comment-content">{c.content}</div>}
                 <MediaView media={c.media} small />
                 <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
-                  <button className="reply-link" onClick={() => likeComment(c.id)}>👍 {c.likes}</button>
+                  <button className="reply-link" onClick={() => likeComment(c.id)}><AppIcon name="ThumbsUp" size={14}/> {c.likes}</button>
                   <button className="reply-link" onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}>回复</button>
                   {canDeleteComment(c) && (
                     <button className="reply-link" style={{ color: 'var(--danger)' }} onClick={() => deleteComment(c.id)}>删除</button>
@@ -351,7 +352,7 @@ export default function PostDetail() {
                         {r.content && <div className="comment-content">{r.content}</div>}
                         <MediaView media={r.media} small />
                         <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
-                          <button className="reply-link" onClick={() => likeComment(r.id)}>👍 {r.likes}</button>
+                          <button className="reply-link" onClick={() => likeComment(r.id)}><AppIcon name="ThumbsUp" size={14}/> {r.likes}</button>
                           {canDeleteComment(r) && (
                             <button className="reply-link" style={{ color: 'var(--danger)' }} onClick={() => deleteComment(r.id)}>删除</button>
                           )}
@@ -365,7 +366,7 @@ export default function PostDetail() {
             </div>
           ))}
           <p className="anon-hint" style={{ marginTop: 12 }}>
-            {user ? `以「${user.nickname}」的身份评论` : '🔒 登录后即可评论、点赞、收藏'}
+            {user ? `以「${user.nickname}」的身份评论` : <AppIcon name="Lock" size={15}/> 登录后即可评论、点赞、收藏}
           </p>
           {user ? (
             <Composer placeholder="写下你的评论，可发送图片 / 视频 / 语音 / 表情包..." onSubmit={submitComment} />
@@ -380,7 +381,7 @@ export default function PostDetail() {
       {showReport && (
         <Portal><div className="modal-overlay" onClick={() => setShowReport(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3>{reportCommentId ? '🚩 举报评论' : '🚩 举报帖子'}</h3>
+            <h3>{reportCommentId ? '举报评论' : '举报帖子'}</h3>
             <div className="form-group">
               <textarea className="form-textarea" placeholder="请说明举报原因..." value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
             </div>
