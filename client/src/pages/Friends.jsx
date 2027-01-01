@@ -93,7 +93,7 @@ export default function Friends() {
 
   const accept = (r) => run(async () => {
     await api.acceptIntimacy(r.uid);
-  }, `你和 ${r.nickname} 已绑定为「${r.relation_type}」💞`);
+  }, `你和 ${r.nickname} 已绑定为「${r.relation_type}」`);
 
   const reject = (r) => run(async () => {
     await api.rejectIntimacy(r.uid);
