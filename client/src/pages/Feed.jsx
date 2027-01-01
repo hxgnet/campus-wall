@@ -309,8 +309,8 @@ export default function Feed() {
           </div>
           <div className={`feed-toolbar feed-transition ${feedMode === 'following' ? 'following-mode' : ''}`}>
             <div className="toolbar-scroll">
-              <button className={`sort-tab ${sort === 'new' ? 'active' : ''}`} onClick={() => setSort('new')}>🆕 最新</button>
-              <button className={`sort-tab ${sort === 'hot' ? 'active' : ''}`} onClick={() => setSort('hot')}>🔥 最热</button>
+              <button className={`sort-tab ${sort === 'new' ? 'active' : ''}`} onClick={() => setSort('new')}><AppIcon name="Clock" size={14}/>最新</button>
+              <button className={`sort-tab ${sort === 'hot' ? 'active' : ''}`} onClick={() => setSort('hot')}><AppIcon name="TrendingUp" size={14}/>最热</button>
               <span className="toolbar-divider" />
               <div className="cat-tab-track" ref={categoryTrackRef}>
                 <span className={`cat-tab-indicator ${categoryIndicator.visible ? 'ready' : ''}`} style={{ width: categoryIndicator.width, transform: `translateX(${categoryIndicator.x}px)` }} aria-hidden="true" />
@@ -332,7 +332,7 @@ export default function Feed() {
         <div className={`feed-list ${feedLayoutMode === 'grid' ? 'feed-grid-mode' : 'feed-single-mode'}`}>
           {loading && posts.length === 0 ? <FeedPostSkeleton /> :
             posts.length === 0 ? (
-              <div className="empty"><div className="empty-icon">📭</div><div>{feedMode === 'following' ? '你关注的人还没有发布动态' : '还没有帖子，快来发第一条吧！'}</div></div>
+              <div className="empty"><div>{feedMode === 'following' ? '你关注的人还没有发布动态' : '还没有帖子，快来发第一条吧！'}</div></div>
             ) : posts.map((p) => <PostCard key={p.id} post={p} layoutMode={feedLayoutMode} onLikeChange={onLikeChange} favorited={favoriteIds.has(String(p.id))} onFavoriteChange={onFavoriteChange} />)
           }
           {loadingMore && posts.length > 0 && <div className="loading">加载更多...</div>}
