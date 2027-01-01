@@ -1,3 +1,4 @@
+import { AppIcon } from './IconPicker.jsx';
 import React from 'react';
 import { clearLocalCache } from '../queryCache.js';
 
@@ -79,7 +80,7 @@ export default class AppErrorBoundary extends React.Component {
       return (
         <main className="page" role="alert" style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', padding: 24 }}>
           <section className="container" style={{ textAlign: 'center', maxWidth: 420 }}>
-            <div style={{ fontSize: 42, marginBottom: 12 }}>🛠️</div>
+            <div style={{ fontSize: 42, marginBottom: 12 }}><AppIcon name="Wrench" size={40}/></div>
             <h2>页面加载遇到问题</h2>
             <p style={{ color: 'var(--text-light)', lineHeight: 1.7 }}>页面启动发生了组件错误。已自动尝试清除应用自己的页面数据缓存；账号、帖子和服务器数据不会被删除。</p>
             {(this.state.errorMessage || this.state.componentStack) && (
