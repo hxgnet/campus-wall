@@ -1658,7 +1658,7 @@ app.get('/api/camera/temp/download/:token', async (req, res) => {
       buffer = await fs.promises.readFile(target);
       contentType = fileStorage.provider === 'local' ? (EXT_MIME[path.extname(filenameOnDisk).toLowerCase()] || 'application/octet-stream') : contentType;
     } else {
-      const base = config.supabase.url.replace(/\\/+$/, '');
+      const base = config.supabase.url.replace(/\/+$/, '');
       const prefix = `${base}/storage/v1/object/public/${config.supabase.bucket}/`;
       if (!String(payload.url).startsWith(prefix)) return res.status(403).end();
       const upstream = await fetch(String(payload.url), { cache: 'no-store' });
