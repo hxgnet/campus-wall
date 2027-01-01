@@ -284,7 +284,7 @@ export default function CreatePost() {
                     {item.kind === 'image' && item.preview ? <img src={item.preview} alt={item.name} style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }} /> : null}
                     {item.kind === 'video' && item.preview ? <video src={item.preview} muted playsInline preload="metadata" style={{ width: '100%', height: 112, objectFit: 'cover', display: 'block' }} /> : null}
                     {item.kind === 'audio' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', fontSize: 30 }}><AppIcon name="Mic" size={30}/></div> : null}
-                    {item.kind === 'file' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', padding: 8, textAlign: 'center', fontSize: 12 }}}><AppIcon name="Paperclip" size={24}/><span>{item.name}</span></div> : null}
+                    {item.kind === 'file' ? <div style={{ height: 112, display: 'grid', placeItems: 'center', padding: 8, textAlign: 'center', fontSize: 12 }}><AppIcon name="Paperclip" size={24}/><span>{item.name}</span></div> : null}
                     <div style={{ padding: '6px 7px', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
                     <button type="button" onClick={() => removeMedia(item.id)} aria-label="移除媒体" style={{ position: 'absolute', top: 5, right: 5, width: 26, height: 26, border: 0, borderRadius: 20, color: '#fff', background: 'rgba(0,0,0,.68)', fontSize: 18 }}>×</button>
                   </div>
