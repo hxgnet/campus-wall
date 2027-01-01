@@ -30,6 +30,18 @@ const PRIVATE_FIELDS = [
 ];
 
 const STATUS_TEXT = { approved: '已通过', pending: '审核中', rejected: '已驳回' };
+const CAMERA_GALLERY_DB = 'campus-camera-gallery-v1';
+const readLocalCameraAlbum = async () => {
+  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+  const rows = await new Promise((resolve,reject) => { const r=db.transaction('photos','readonly').objectStore('photos').getAll(); r.onsuccess=()=>resolve(r.result||[]); r.onerror=()=>reject(r.error); });
+  db.close(); return rows.sort((a,b)=>b.createdAt-a.createdAt);
+};
+const updateLocalCameraPhoto = async (photo) => {
+  const db = await new Promise((resolve,reject) => { const r=indexedDB.open(CAMERA_GALLERY_DB,1); r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error); });
+  await new Promise((resolve,reject) => { const tx=db.transaction('photos','readwrite'); tx.objectStore('photos').put(photo); tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error); });
+  db.close();
+};
+
 
 export default function Profile() {
   const { id } = useParams();
@@ -73,6 +85,9 @@ export default function Profile() {
   const [myBond, setMyBond] = useState(null);
   const [quickCounts, setQuickCounts] = useState({ notifications: 0, friends: 0 });
   const [profileTab, setProfileTab] = useState('posts');
+  const [cameraPhotos, setCameraPhotos] = useState([]);
+  const [cameraPhotosLoading, setCameraPhotosLoading] = useState(false);
+  const [cameraPhotoUrls, setCameraPhotoUrls] = useState({});
   const [interactions, setInteractions] = useState({ liked: [], favorited: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
   const [showProfileShare, setShowProfileShare] = useState(false);
@@ -80,6 +95,36 @@ export default function Profile() {
   const [profileAvatarQrSrc, setProfileAvatarQrSrc] = useState('');
   const profileQrRef = useRef(null);
   const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
+
+  useEffect(() => {
+    if (!isMe) { setCameraPhotos([]); return undefined; }
+    let active = true;
+    setCameraPhotosLoading(true);
+    readLocalCameraAlbum().then(rows => { if (active) setCameraPhotos(rows); }).catch(err => console.warn('读取本机拍摄相册失败', err)).finally(() => { if (active) setCameraPhotosLoading(false); });
+    return () => { active = false; };
+  }, [isMe, id]);
+
+  useEffect(() => {
+    const urls = {};
+    cameraPhotos.forEach(photo => { if (photo.blob) urls[photo.id] = URL.createObjectURL(photo.blob); });
+    setCameraPhotoUrls(urls);
+    return () => Object.values(urls).forEach(url => URL.revokeObjectURL(url));
+  }, [cameraPhotos]);
+
+  const toggleCameraPhotoOnProfile = async photo => {
+    const updated = { ...photo, showOnProfile: !photo.showOnProfile };
+    try { await updateLocalCameraPhoto(updated); setCameraPhotos(rows => rows.map(row => row.id === photo.id ? updated : row)); }
+    catch (err) { console.warn('更新主页相册展示状态失败', err); appAlert('保存失败，请稍后重试。'); }
+  };
+
+  const downloadCameraPhoto = async photo => {
+    try {
+      const uploaded = await api.uploadCameraTemp(photo.blob, photo.name || '校园照片.jpg');
+      if (!uploaded?.downloadUrl || !uploaded?.url) throw new Error('服务器没有返回下载地址');
+      const link = document.createElement('a'); link.href = uploaded.downloadUrl; link.target = '_blank'; link.rel = 'noopener'; link.style.position = 'fixed'; link.style.left = '-9999px'; document.body.appendChild(link); link.click(); link.remove();
+      window.setTimeout(() => api.deleteCameraTemp(uploaded.url).catch(err => console.warn('临时照片清理失败', err)), 600000);
+    } catch (err) { console.warn('相册照片下载失败', err); appAlert('生成下载链接失败，请检查网络后重试。'); }
+  };
 
   useEffect(() => {
     if (!isMe || !user) { setQuickCounts({ notifications: 0, friends: 0 }); return; }
@@ -602,12 +647,28 @@ export default function Profile() {
 
         <div className="profile-interaction-tabs" role="tablist" aria-label="主页内容栏目">
           <button type="button" className={profileTab === 'posts' ? 'active' : ''} onClick={() => setProfileTab('posts')}><AppIcon name="FileText" size={15}/> 帖子</button>
+          {isMe && <button type="button" className={profileTab === 'album' ? 'active' : ''} onClick={() => setProfileTab('album')}><AppIcon name="Images" size={15}/> 拍摄相册</button>}
           {(isMe || profile.show_liked_posts) && <button type="button" className={profileTab === 'liked' ? 'active' : ''} onClick={() => setProfileTab('liked')}><AppIcon name="Heart" size={15}/> 点赞</button>}
           {(isMe || profile.show_favorited_posts) && <button type="button" className={profileTab === 'favorited' ? 'active' : ''} onClick={() => setProfileTab('favorited')}><AppIcon name="Star" size={15}/> 收藏</button>}
           {(isMe || profile.show_commented_posts) && <button type="button" className={profileTab === 'commented' ? 'active' : ''} onClick={() => setProfileTab('commented')}><AppIcon name="MessageCircle" size={15}/> 评论</button>}
         </div>
-        {profileTab === 'posts' ? (
+        {profileTab === 'album' ? (
+          <section className="profile-tab-content">
+            <h3 style={{ marginBottom: 8 }}>本机拍摄相册</h3>
+            <p className="muted" style={{ fontSize: 12, marginBottom: 12 }}>照片仅保存在当前设备。勾选“展示在主页”后，会在本设备的个人主页帖子栏目上方显示；其他设备不会自动同步。</p>
+            {cameraPhotosLoading ? <div className="loading">正在读取相册…</div> : cameraPhotos.length === 0 ? <div className="empty">还没有通过校园相机拍摄的照片</div> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
+              {cameraPhotos.map(photo => <article key={photo.id} style={{ minWidth: 0, border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden', background: 'var(--bg-secondary)' }}>
+                {cameraPhotoUrls[photo.id] && <img src={cameraPhotoUrls[photo.id]} alt="本机拍摄照片" style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }} />}
+                <div style={{ padding: 9 }}><div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>{new Date(photo.createdAt).toLocaleString()}</div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 8 }}><input type="checkbox" checked={!!photo.showOnProfile} onChange={() => toggleCameraPhotoOnProfile(photo)} /> 展示在主页</label>
+                  <button type="button" className="btn btn-secondary btn-block" onClick={() => downloadCameraPhoto(photo)}>生成下载链接</button>
+                </div>
+              </article>)}
+            </div>}
+          </section>
+        ) : profileTab === 'posts' ? (
           <>
+            {isMe && cameraPhotos.some(photo => photo.showOnProfile) && <section style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 10 }}>相册精选</h3><div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 7 }}>{cameraPhotos.filter(photo => photo.showOnProfile).map(photo => cameraPhotoUrls[photo.id] ? <img key={photo.id} src={cameraPhotoUrls[photo.id]} alt="主页相册照片" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 7 }} /> : null)}</div></section>}
             <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
             {posts.length === 0 ? (
               <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无帖子</div></div>
