@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { AppIcon } from '../components/IconPicker.jsx';
 import { appAlert, appConfirm } from '../components/AppDialog.jsx';
 
 function requestLocation() {
@@ -128,7 +129,7 @@ export default function Nearby() {
               <button type="button" className="btn btn-primary" disabled={busy} onClick={enableNearby}>{busy ? '处理中…' : '开启并获取位置'}</button>
             ) : (
               <>
-                <button type="button" className="btn btn-primary" disabled={busy} onClick={updateLocation}>{busy ? '处理中…' : '📍 手动更新位置'}</button>
+                <button type="button" className="btn btn-primary" disabled={busy} onClick={updateLocation}>{busy ? '处理中…' : <><AppIcon name="MapPin" size={15}/> 手动更新位置</>}</button>
                 <button type="button" className="btn btn-secondary" disabled={busy} onClick={disableNearby}>关闭附近展示</button>
               </>
             )}
