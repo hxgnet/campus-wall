@@ -60,8 +60,8 @@ export default function About() {
       </header>
 
       <section className="ps-about-actions" aria-label="应用入口">
-        <ActionLink href="https://www.webintoapp.com/download/apk/1745442/app-release.apk" icon="📲" title="下载 App 安装包" detail="安卓安装包 · 点击下载" external />
-        <ActionLink href="https://psxyq.pages.dev" icon="🌐" title="打开网页版" detail="psxyq.pages.dev" external />
+        <ActionLink href="https://www.webintoapp.com/download/apk/1745442/app-release.apk" icon="Smartphone" title="下载 App 安装包" detail="安卓安装包 · 点击下载" external />
+        <ActionLink href="https://psxyq.pages.dev" icon="Globe" title="打开网页版" detail="psxyq.pages.dev" external />
       </section>
       <p className="ps-about-tip"><AppIcon name="Lightbulb" size={15}/> App 更新提示：强制关闭 App 后重新打开，可自动刷新到最新网页版本。</p>
 
@@ -83,10 +83,10 @@ export default function About() {
 
       <section className="ps-about-contact">
         <div className="ps-about-contact-heading"><span><AppIcon name="Mail" size={20}/></span><div><h2>问题反馈 · 联系我们</h2><p>有建议或遇到问题？欢迎联系我们</p></div></div>
-        <ActionLink href="mailto:hx_gnet@qq.com" icon="✉️" title="反馈邮箱" detail="hx_gnet@qq.com" />
+        <ActionLink href="mailto:hx_gnet@qq.com" icon="Mail" title="反馈邮箱" detail="hx_gnet@qq.com" />
         <div className="ps-about-contact-item"><span className="ps-about-action-icon"><AppIcon name="Newspaper" size={18}/></span><span className="ps-about-action-copy"><strong>公众号「鹏山实验学校」</strong><small>PSXX202109</small></span></div>
         <div className="ps-about-contact-item"><span className="ps-about-action-icon"><AppIcon name="Wrench" size={18}/></span><span className="ps-about-action-copy"><strong>服务号「虎孝服务」</strong><small>客服 UID：hxGnet</small></span></div>
-        <ActionLink href="https://work.weixin.qq.com/ca/cawcde6393385f3cec" icon="💬" title="在线微信客服" detail="点击联系人工客服" external />
+        <ActionLink href="https://work.weixin.qq.com/ca/cawcde6393385f3cec" icon="MessageCircle" title="在线微信客服" detail="点击联系人工客服" external />
       </section>
 
       <footer className="ps-about-footer">弘扬大鹏精神<br /><strong>志趣高远 · 精神豪迈 · 追求自由 · 超越自我</strong></footer>
