@@ -980,7 +980,7 @@ export default function Admin() {
       <div className="page">
         <div className="container" style={{ maxWidth: 380, marginTop: 60 }}>
           <div className="detail-card">
-            <h2 style={{ textAlign: 'center', marginBottom: 20 }}>🔐 管理员登录</h2>
+            <h2 style={{ textAlign: 'center', marginBottom: 20 }}><AppIcon name="LockKeyhole" size={19}/> 管理员登录</h2>
             <form onSubmit={login}>
               <div className="form-group">
                 <input type="password" className="form-input" placeholder="请输入独立管理员管理密码" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required autoFocus />
@@ -1050,15 +1050,15 @@ export default function Admin() {
             </div>
             {loading ? <div className="loading">加载中...</div> :
               posts.length === 0 ? (
-                <div className="empty"><div className="empty-icon">📭</div><div>暂无帖子</div></div>
+                <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无帖子</div></div>
               ) : posts.map((p) => (
                 <div className="admin-post" key={p.id}>
                   <div className="admin-post-head">
                     <span className={`post-cat cat-${p.category}`}>{p.category}</span>
                     {p.is_anonymous && <span className="anon-badge">匿名</span>}
                     <span className={`status-badge status-${p.admin_reviewed ? p.status : 'pending'}`}>{p.status === 'rejected' ? '已拒绝' : p.admin_reviewed ? '已复核' : '待复核 · 已公开'}</span>
-                    {p.is_hot && <span className="status-badge status-approved">🔥 热门</span>}
-                    {p.is_pinned && <span className="status-badge status-approved">📌 置顶</span>}
+                    {p.is_hot && <span className="status-badge status-approved"><AppIcon name="Flame" size={13}/> 热门</span>}
+                    {p.is_pinned && <span className="status-badge status-approved"><AppIcon name="Pin" size={13}/> 置顶</span>}
                     <span className="post-time">{p.created_at}</span>
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 6 }}>@{p.nickname} · ❤️ {p.likes} · 👁️ {p.views}</div>
@@ -1074,12 +1074,12 @@ export default function Admin() {
                     <button className="btn-secondary" onClick={() => openDetail(p.id)} disabled={detailLoading}>详情</button>
                     {p.status === 'approved' && (
                       <button className={p.is_hot ? 'btn-warning' : 'btn-secondary'} onClick={() => toggleHot(p)}>
-                        {p.is_hot ? '取消热门' : '🔥 设为热门'}
+                        {p.is_hot ? '取消热门' : <><AppIcon name="Flame" size={14}/> 设为热门</>}
                       </button>
                     )}
                     {p.status === 'approved' && isSuper && (
                       <button className={p.is_pinned ? 'btn-warning' : 'btn-secondary'} onClick={() => togglePin(p)}>
-                        {p.is_pinned ? '取消置顶' : '📌 置顶'}
+                        {p.is_pinned ? '取消置顶' : <><AppIcon name="Pin" size={14}/> 置顶</>}
                       </button>
                     )}
                     <button className="btn-success" onClick={() => updateStatus(p.id, 'approved')}>通过</button>
@@ -1097,7 +1097,7 @@ export default function Admin() {
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
               {[
-                { k: 'pending', l: '⏳ 待复核（已上架）' },
+                { k: 'pending', l: '待复核（已上架）' },
                 { k: 'approved', l: '已复核' },
                 { k: 'rejected', l: '已拒绝' },
                 { k: 'all', l: '全部' },
@@ -1107,7 +1107,7 @@ export default function Admin() {
             </div>
             {stickerLoading ? <div className="loading">加载中...</div> :
               stickerPacks.length === 0 ? (
-                <div className="empty"><div className="empty-icon">🧩</div><div>暂无表情包投稿</div></div>
+                <div className="empty"><div className="empty-icon"><AppIcon name="Puzzle" size={28}/></div><div>暂无表情包投稿</div></div>
               ) : stickerPacks.map((p) => (
                 <div className="admin-post" key={p.id}>
                   <div className="admin-post-head">
@@ -1115,7 +1115,7 @@ export default function Admin() {
                     <span className={`status-badge status-${p.admin_reviewed ? p.status : 'pending'}`}>
                       {p.status === 'rejected' ? '已拒绝' : p.admin_reviewed ? '已复核 · 已上架' : '待复核 · 已上架'}
                     </span>
-                    <span className="status-badge status-approved">🪙 {p.price > 0 ? p.price : '免费'}</span>
+                    <span className="status-badge status-approved"><AppIcon name="Coins" size={13}/> {p.price > 0 ? p.price : '免费'}</span>
                     <span className="post-time">{p.created_at}</span>
                   </div>
                   <div className="post-time" style={{ marginBottom: 6 }}>
@@ -1154,18 +1154,18 @@ export default function Admin() {
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
               {[
-                { k: 'pending', l: '⏳ 待处理' },
-                { k: 'resolved', l: '✅ 已处理' },
-                { k: 'valid', l: '✔️ 有效' },
-                { k: 'invalid', l: '✖️ 无效' },
-                { k: 'ignored', l: '🙈 已忽略' },
+                { k: 'pending', l: '待处理' },
+                { k: 'resolved', l: '已处理' },
+                { k: 'valid', l: '有效' },
+                { k: 'invalid', l: '无效' },
+                { k: 'ignored', l: '已忽略' },
                 { k: 'all', l: '全部' },
               ].map((t) => (
                 <button key={t.k} className={`cat-tab ${reportStatus === t.k ? 'active' : ''}`} onClick={() => setReportStatus(t.k)}>{t.l}</button>
               ))}
             </div>
             {reports.length === 0 ? (
-              <div className="empty"><div className="empty-icon">🚩</div><div>暂无举报</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Flag" size={28}/></div><div>暂无举报</div></div>
             ) : reports.map((r) => (
               <div className="admin-post" key={r.id}>
                 <div className="admin-post-head">
@@ -1237,13 +1237,13 @@ export default function Admin() {
         {isSuper && tab === 'applications' && (
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
-              {[{ k: 'pending', l: '⏳ 待处理' }, { k: 'approved', l: '✅ 已通过' }, { k: 'rejected', l: '❌ 已驳回' }, { k: 'all', l: '全部' }].map((t) => (
+              {[{ k: 'pending', l: '待处理' }, { k: 'approved', l: '已通过' }, { k: 'rejected', l: '已驳回' }, { k: 'all', l: '全部' }].map((t) => (
                 <button key={t.k} className={`cat-tab ${appFilter === t.k ? 'active' : ''}`} onClick={() => setAppFilter(t.k)}>{t.l}</button>
               ))}
             </div>
             {appLoading ? <div className="loading">加载中...</div> :
               applications.length === 0 ? (
-                <div className="empty"><div className="empty-icon">📨</div><div>暂无申请</div></div>
+                <div className="empty"><div className="empty-icon"><AppIcon name="Mail" size={28}/></div><div>暂无申请</div></div>
               ) : applications.map((a) => (
                 <div className="admin-post" key={a.id}>
                   <div className="admin-post-head">
@@ -1280,16 +1280,16 @@ export default function Admin() {
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
               {[
-                { k: 'pending', l: '⏳ 待审批' },
-                { k: 'approved', l: '✅ 已通过' },
-                { k: 'rejected', l: '❌ 已驳回' },
+                { k: 'pending', l: '待审批' },
+                { k: 'approved', l: '已通过' },
+                { k: 'rejected', l: '已驳回' },
                 { k: 'all', l: '全部' },
               ].map((t) => (
                 <button key={t.k} className={`cat-tab ${delFilter === t.k ? 'active' : ''}`} onClick={() => setDelFilter(t.k)}>{t.l}</button>
               ))}
             </div>
             {deletionRequests.length === 0 ? (
-              <div className="empty"><div className="empty-icon">🗑️</div><div>暂无注销申请</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Trash2" size={28}/></div><div>暂无注销申请</div></div>
             ) : deletionRequests.map((r) => (
               <div className="admin-post" key={r.id}>
                 <div className="admin-post-head">
@@ -1330,7 +1330,7 @@ export default function Admin() {
         {isSuper && tab === 'activity' && (
           <>
             <form className="admin-post" onSubmit={publishActivity}>
-              <h3 style={{ fontSize: 16, marginBottom: 8 }}>🎉 发布校园活动</h3>
+              <h3 style={{ fontSize: 16, marginBottom: 8 }}><AppIcon name="PartyPopper" size={17}/> 发布校园活动</h3>
               <p className="muted" style={{ marginBottom: 12 }}>发布后会直接出现在用户端「近期活动」页面，并以已审核状态展示。</p>
               <div className="form-group">
                 <label className="form-label">活动标题</label>
@@ -1364,13 +1364,13 @@ export default function Admin() {
                 </>
               )}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
-                <span className="post-time">发布板块：🎉 活动 · {categories.some((c) => c.name === '活动' && c.is_activity) ? '已启用' : '请先在板块管理中启用活动板块'}</span>
+                <span className="post-time">发布板块：活动 · {categories.some((c) => c.name === '活动' && c.is_activity) ? '已启用' : '请先在板块管理中启用活动板块'}</span>
                 <button type="submit" className="btn btn-primary" disabled={activityBusy || !categories.some((c) => c.name === '活动' && c.is_activity)}>{activityBusy ? '发布中...' : '立即发布活动'}</button>
               </div>
             </form>
             <div className="admin-post">
               <h3 style={{ fontSize: 15, marginBottom: 10 }}>最近发布的活动</h3>
-              {activityPosts.length === 0 ? <div className="empty"><div className="empty-icon">🎉</div><div>还没有活动帖子</div></div> : activityPosts.map((p) => (
+              {activityPosts.length === 0 ? <div className="empty"><div className="empty-icon"><AppIcon name="PartyPopper" size={28}/></div><div>还没有活动帖子</div></div> : activityPosts.map((p) => (
                 <div key={p.id} style={{ padding: '9px 0', borderBottom: '1px solid var(--border)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                     <strong>{String(p.content || '').split('\n')[0] || '活动'}</strong>
@@ -1422,7 +1422,7 @@ export default function Admin() {
         {isSuper && tab === 'logs' && (
           <>
             {logs.length === 0 ? (
-              <div className="empty"><div className="empty-icon">📜</div><div>暂无操作记录</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="ScrollText" size={28}/></div><div>暂无操作记录</div></div>
             ) : logs.map((l) => (
               <div className="admin-post" key={l.id}>
                 <div className="admin-post-head">
@@ -1441,7 +1441,7 @@ export default function Admin() {
 
         {tab === 'chatlogs' && isSuper && (
           <div className="admin-post">
-            <h3 style={{ fontSize: 16, marginBottom: 8 }}>🔎 用户私信记录</h3>
+            <h3 style={{ fontSize: 16, marginBottom: 8 }}><AppIcon name="Search" size={17}/> 用户私信记录</h3>
             <p className="muted" style={{ marginBottom: 10 }}>先选择一个用户，再查看 TA 聊过的对象；选择聊天对象后展示双方完整私信。此处只读查看，不会将消息标记为已读。</p>
             <input className="form-input" style={{ marginBottom: 8 }} placeholder="搜索用户昵称 / 用户名 / UID" value={chatUserSearch} onChange={(e) => setChatUserSearch(e.target.value)} />
             <select className="form-input" value={chatSelectedUid} onChange={(e) => selectChatUser(e.target.value)}>
@@ -1455,7 +1455,7 @@ export default function Admin() {
               <div className="admin-detail-section" style={{ marginTop: 14 }}>
                 <h4>与该用户聊过的人（{chatPeers.length}）</h4>
                 {chatPeers.length === 0 ? (
-                  <div className="empty"><div className="empty-icon">💬</div><div>该用户暂无私信会话</div></div>
+                  <div className="empty"><div className="empty-icon"><AppIcon name="MessageCircle" size={28}/></div><div>该用户暂无私信会话</div></div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
                     {chatPeers.map((peer) => (
@@ -1473,9 +1473,9 @@ export default function Admin() {
             )}
             {chatPeerUid && (
               <div className="admin-detail-section" style={{ marginTop: 14 }}>
-                <h4>完整聊天记录 · {chatSelectedUid} ↔ {chatPeerUid}</h4>
+                <h4><AppIcon name="MessagesSquare" size={16}/> 完整聊天记录 · {chatSelectedUid} ↔ {chatPeerUid}</h4>
                 {chatPeerLoading ? <div className="loading">正在加载聊天记录...</div> : chatPeerMessages.length === 0 ? (
-                  <div className="empty"><div className="empty-icon">📭</div><div>没有找到聊天内容</div></div>
+                  <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>没有找到聊天内容</div></div>
                 ) : (
                   <div style={{ maxHeight: 520, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 7 }}>
                     {chatPeerMessages.map((m) => {
@@ -1511,12 +1511,12 @@ export default function Admin() {
               <button className="btn btn-primary" onClick={load}>搜索</button>
             </div>
             {adminGroups.length === 0 ? (
-              <div className="empty"><div className="empty-icon">💬</div><div>暂无群聊</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="MessageCircle" size={28}/></div><div>暂无群聊</div></div>
             ) : adminGroups.map((g) => (
               <div key={g.id} className="admin-post" style={{ marginBottom: 8 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <span className="avatar" style={{ width: 40, height: 40 }}>
-                    {g.avatar ? <img src={g.avatar} alt="" /> : '👥'}
+                    {g.avatar ? <img src={g.avatar} alt="" /> : <AppIcon name="Users" size={22}/>}
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600 }}>{g.name}{g.is_all ? '（全体成员群）' : ''}</div>
@@ -1535,7 +1535,7 @@ export default function Admin() {
           <>
             <div className="admin-post" style={{ marginBottom: 12 }}>
               <div className="admin-post-head">
-                <strong>🟢 当前在线用户（{onlineUsers.length}）</strong>
+                <strong><AppIcon name="CircleDot" size={14}/> 当前在线用户（{onlineUsers.length}）</strong>
                 <button type="button" className="btn-secondary" onClick={async () => {
                   try { setOnlineUsers(await api.getOnlineUsers()); } catch (e) { alert(e.message); }
                 }}>刷新</button>
@@ -1552,7 +1552,7 @@ export default function Admin() {
               <input className="form-input" placeholder="搜索昵称 / 用户名 / UID" value={userSearch} onChange={(e) => setUserSearch(e.target.value)} />
             </div>
             {filteredUsers.length === 0 ? (
-              <div className="empty"><div className="empty-icon">👥</div><div>暂无用户</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Users" size={28}/></div><div>暂无用户</div></div>
             ) : filteredUsers.map((u) => (
               <div className="admin-post" key={u.uid}>
                 <div className="admin-post-head" style={{ cursor: 'pointer' }} onClick={() => openUserDetail(u.uid)} title="点击查看该用户全部信息">
@@ -1562,7 +1562,7 @@ export default function Admin() {
                   <span className="post-time">{u.created_at}</span>
                   <span style={{ fontSize: 12, color: 'var(--primary)' }}>查看详情 →</span>
                 </div>
-                <div className="post-time" style={{ marginBottom: 4 }}>UID: {u.uid} · 信誉分：{u.reputation != null ? u.reputation : '—'} · 🪙 鹏币：{u.coins ?? 0}</div>
+                <div className="post-time" style={{ marginBottom: 4 }}>UID: {u.uid} · 信誉分：{u.reputation != null ? u.reputation : '—'} · <AppIcon name="Coins" size={13}/> 鹏币：{u.coins ?? 0}</div>
                 {(u.department || u.grade != null || u.tag) && (
                   <div className="post-time" style={{ marginBottom: 4 }}>
                     {u.department === 'primary' ? '小学部' : u.department === 'middle' ? '初中部' : ''}
@@ -1574,7 +1574,7 @@ export default function Admin() {
                   </div>
                 )}
                 {isSuper && (u.latitude != null || u.longitude != null) && (
-                  <div className="post-time" style={{ marginBottom: 4, color: 'var(--warning)' }}>📍 经纬度：{u.latitude}, {u.longitude}</div>
+                  <div className="post-time" style={{ marginBottom: 4, color: 'var(--warning)' }}><AppIcon name="MapPin" size={14}/> 经纬度：{u.latitude}, {u.longitude}</div>
                 )}
                 {(u.real_name || u.class_name || u.address || u.email || u.wechat || u.qq || u.phone || u.bio) && (
                   <div className="post-time" style={{ marginBottom: 4, fontSize: 12, lineHeight: 1.7 }}>
@@ -1621,7 +1621,7 @@ export default function Admin() {
               共 {identities.length} 名已实名用户 · 身份证号默认脱敏，点击「显示完整」查看明文
             </div>
             {identities.length === 0 ? (
-              <div className="empty"><div className="empty-icon">🪪</div><div>暂无实名用户</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Contact" size={28}/></div><div>暂无实名用户</div></div>
             ) : identities.map((u) => {
               const masked = u.id_card ? `${u.id_card.slice(0, 6)}********${u.id_card.slice(14)}` : '';
               const shown = idRevealed[u.uid] ? u.id_card : masked;
@@ -1633,12 +1633,12 @@ export default function Admin() {
                     <span className="post-time">实名于 {u.id_verified_at || '—'}</span>
                   </div>
                   <div className="post-time" style={{ fontSize: 12, lineHeight: 1.8 }}>
-                    {u.hometown && <div>🏠 老家地址：{u.hometown}</div>}
-                    {u.birth_date && <div>🎂 出生日期：{u.birth_date}</div>}
-                    {u.gender && <div>⚧ 性别：{u.gender}</div>}
-                    {u.id_card_last4 && <div>🔢 身份证后四位：{u.id_card_last4}</div>}
+                    {u.hometown && <div><AppIcon name="House" size={14}/> 老家地址：{u.hometown}</div>}
+                    {u.birth_date && <div><AppIcon name="CalendarDays" size={14}/> 出生日期：{u.birth_date}</div>}
+                    {u.gender && <div>性别：{u.gender}</div>}
+                    {u.id_card_last4 && <div>身份证后四位：{u.id_card_last4}</div>}
                     <div>
-                      🆔 身份证号：<span style={{ fontFamily: 'monospace' }}>{shown || '—'}</span>
+                      身份证号：<span style={{ fontFamily: 'monospace' }}>{shown || '—'}</span>
                       {u.id_card && (
                         <button className="link-btn" style={{ marginLeft: 8, fontSize: 12 }} onClick={() => setIdRevealed((r) => ({ ...r, [u.uid]: !r[u.uid] }))}>
                           {idRevealed[u.uid] ? '隐藏' : '显示完整'}
@@ -1656,7 +1656,7 @@ export default function Admin() {
           <>
             {coinStats ? (
               <div className="detail-card" style={{ marginBottom: 12 }}>
-                <h3 style={{ fontSize: 15, marginBottom: 10 }}>🪙 全服务器鹏币资金状况</h3>
+                <h3 style={{ fontSize: 15, marginBottom: 10 }}><AppIcon name="Coins" size={17}/> 全服务器鹏币资金状况</h3>
                 <div className="admin-detail-grid">
                   <div className="admin-detail-item"><span className="admin-detail-label">流通总余额</span><span style={{ fontWeight: 700 }}>{coinStats.total_balance}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">持有用户</span><span>{coinStats.holders} / {coinStats.total_users}</span></div>
@@ -1722,7 +1722,7 @@ export default function Admin() {
               <button className="btn btn-secondary" style={{ fontSize: 12, padding: '5px 12px' }} onClick={markAlertsRead}>全部标为已读</button>
             </div>
             {alerts.length === 0 ? (
-              <div className="empty"><div className="empty-icon">🛡️</div><div>暂无安全告警</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="ShieldCheck" size={28}/></div><div>暂无安全告警</div></div>
             ) : alerts.map((a) => (
               <div className="admin-post" key={a.id}>
                 <div className="admin-post-head">
@@ -1759,8 +1759,8 @@ export default function Admin() {
           <>
             <div className="cat-tabs" style={{ paddingTop: 0 }}>
               {[
-                { k: 'pending', l: '⏳ 待打款' },
-                { k: 'paid', l: '✅ 已打款' },
+                { k: 'pending', l: '待打款' },
+                { k: 'paid', l: '已打款' },
                 { k: 'rejected', l: '已拒绝' },
                 { k: 'all', l: '全部' },
               ].map((t) => (
@@ -1768,7 +1768,7 @@ export default function Admin() {
               ))}
             </div>
             {withdrawals.length === 0 ? (
-              <div className="empty"><div className="empty-icon">💸</div><div>暂无提现申请</div></div>
+              <div className="empty"><div className="empty-icon"><AppIcon name="Banknote" size={28}/></div><div>暂无提现申请</div></div>
             ) : withdrawals.map((w) => (
               <div className="admin-post" key={w.id}>
                 <div className="admin-post-head">
@@ -1799,7 +1799,7 @@ export default function Admin() {
         {isSuper && tab === 'notify' && (
           <>
           <form className="admin-post" onSubmit={sendNotify}>
-            <h3 style={{ fontSize: 15, marginBottom: 10 }}>📢 发布首页公告</h3>
+            <h3 style={{ fontSize: 15, marginBottom: 10 }}><AppIcon name="Megaphone" size={17}/> 发布首页公告</h3>
             <div className="form-group"><input className="form-input" maxLength={100} placeholder="公告标题" value={announcementTitle} onChange={(e) => setAnnouncementTitle(e.target.value)} /></div>
             <div className="form-group">
               <textarea className="form-textarea" placeholder="输入公告内容，将在首页循环展示..." value={notifyContent} onChange={(e) => setNotifyContent(e.target.value)} />
@@ -2348,7 +2348,7 @@ export default function Admin() {
                         <span className={`status-badge status-${p.status}`}>{p.status === 'pending' ? '待审核' : p.status === 'approved' ? '已通过' : '已驳回'}</span>
                         {p.is_anonymous && <span>匿名</span>}
                         <span>{p.created_at}</span>
-                        <span>👍 {p.likes} · 👁 {p.views}</span>
+                        <span><AppIcon name="ThumbsUp" size={13}/> {p.likes} · <AppIcon name="Eye" size={13}/> {p.views}</span>
                       </div>
                       <div style={{ fontSize: 13, whiteSpace: 'pre-wrap' }}>{p.content}</div>
                       {p.images && p.images.length > 0 && (
@@ -2393,7 +2393,7 @@ export default function Admin() {
             </details>
 
             <div className="admin-detail-actions">
-              <button className="btn btn-primary" onClick={() => copyUserInfo(userDetail)}>📋 复制用户信息</button>
+              <button className="btn btn-primary" onClick={() => copyUserInfo(userDetail)}><AppIcon name="ClipboardCopy" size={15}/> 复制用户信息</button>
               <button className="btn btn-success" onClick={() => restoreReputation(userDetail.user.uid, userDetail.user.reputation)}>恢复信誉分</button>
               {userDetail.user.banned ? (
                 <button className="btn btn-success" onClick={() => { unbanUser(userDetail.user.uid); }}>解封</button>
@@ -2459,8 +2459,8 @@ export default function Admin() {
                   <label style={{ fontSize: 12, color: 'var(--text-light)' }}>身份标签（手动设置）</label>
                   <select className="form-input" style={{ fontSize: 13 }} value={editTag} onChange={(e) => setEditTag(e.target.value)}>
                     <option value="">（由年级自动判定）</option>
-                    <option value="student">📚 在校生</option>
-                    <option value="graduate">🎓 毕业生</option>
+                    <option value="student">在校生</option>
+                    <option value="graduate">毕业生</option>
                   </select>
                 </div>
               </div>
@@ -2471,7 +2471,7 @@ export default function Admin() {
 
             {isSuper && (editingApp.latitude != null || editingApp.longitude != null) && (
               <div className="admin-detail-section">
-                <h4>📍 经纬度</h4>
+                <h4><AppIcon name="MapPin" size={15}/> 经纬度</h4>
                 <div className="admin-detail-grid">
                   <div className="admin-detail-item"><span className="admin-detail-label">纬度</span><span>{editingApp.latitude}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">经度</span><span>{editingApp.longitude}</span></div>
@@ -2515,7 +2515,7 @@ export default function Admin() {
                 <label className="form-label">群头像</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <span className="avatar" style={{ width: 48, height: 48, fontSize: 18 }}>
-                    {groupEdit.avatar ? <img src={groupEdit.avatar} alt="" /> : '👥'}
+                    {groupEdit.avatar ? <img src={groupEdit.avatar} alt="" /> : <AppIcon name="Users" size={22}/>}
                   </span>
                   <label className="btn btn-secondary" style={{ cursor: 'pointer', padding: '7px 12px', fontSize: 12 }}>
                     {groupAvatarBusy ? '上传中...' : '上传群头像'}
