@@ -792,12 +792,17 @@ app.get('/api/auth/me', auth, async (req, res) => {  const user = await db.prepa
             douyin_id, kuaishou_id, bilibili_id, xiaohongshu_id, weibo_id,
             show_douyin_id, show_kuaishou_id, show_bilibili_id, show_xiaohongshu_id, show_weibo_id, avatar_upload_used,
             show_real_name, show_class_name, show_address, show_email, show_wechat, show_qq, show_phone,
-            grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified,
+            grade, tag, grade_set_by_admin, show_uid, custom_tag, tag_color, coins, department, id_verified, id_card,
             supabase_uid, is_location_account, bound_email
      FROM users WHERE id = ?`
   ).get(req.user.dbId);
   // 经纬度(latitude/longitude)永远不返回给任何用户，包括本人
   const out = { ...user };
+  // 已实名用户若旧身份证密文无法用当前密钥解密，提示其重新提交实名资料。
+  // 只向本人返回布尔状态，绝不返回身份证密文或明文。
+  const idCardReadable = Boolean(user?.id_verified && user?.id_card && decryptSensitive(user.id_card));
+  out.id_recovery_required = Boolean(user?.id_verified && !idCardReadable);
+  delete out.id_card;
   // 旧邮箱用户（有邮箱但未迁移到 Supabase）需强制改密；标记给前端展示遮罩
   out.must_reset_password = needsPasswordReset(user);
   delete out.supabase_uid; // 内部关联 ID 不外露
