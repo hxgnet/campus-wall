@@ -2042,7 +2042,8 @@ export default function Admin() {
               <button type="button" className={userDetailTab==='activity'?'active':''} aria-pressed={userDetailTab==='activity'} onClick={()=>setUserDetailTab('activity')}>动态与关系</button>
             </nav>
 
-            <details className="admin-detail-section admin-collapsible-section" data-panel="overview">
+            <div className="admin-user-content">
+<details className="admin-detail-section admin-collapsible-section" data-panel="overview">
               <summary className="admin-detail-summary">账号信息</summary>
               <div className="admin-detail-section-content">
               
@@ -2426,6 +2427,8 @@ export default function Admin() {
               )}
             </div>
             </details>
+
+            </div>
 
             <div className="admin-detail-actions">
               <button className="btn btn-primary" onClick={() => copyUserInfo(userDetail)}><AppIcon name="ClipboardCopy" size={15}/> 复制用户信息</button>
