@@ -194,13 +194,14 @@ export default {
       if (method === 'GET' && url.pathname === '/api/media/download') {
         const source = url.searchParams.get('url');
         const supabaseBase = String(env.SUPABASE_URL || '').replace(/\/+$/, '');
-        const bucket = String(env.SUPABASE_BUCKET || '');
-        if (!source || !supabaseBase || !bucket) return new Response('下载配置不可用', { status: 503 });
+        const configuredBucket = String(env.SUPABASE_BUCKET || '').trim();
+        const allowedBuckets = new Set([configuredBucket, 'campus-images', 'szxyq-images'].filter(Boolean));
+        if (!source || !supabaseBase || !allowedBuckets.size) return new Response('下载配置不可用', { status: 503 });
         let target;
         try { target = new URL(source); } catch { return new Response('无效媒体地址', { status: 400 }); }
         const expected = new URL(supabaseBase);
-        const allowedPrefix = `/storage/v1/object/public/${encodeURIComponent(bucket)}/`;
-        if (target.origin !== expected.origin || !target.pathname.startsWith(allowedPrefix)) {
+        const allowedPath = [...allowedBuckets].some(bucket => target.pathname.startsWith(`/storage/v1/object/public/${encodeURIComponent(bucket)}/`));
+        if (target.origin !== expected.origin || !allowedPath) {
           return new Response('不允许下载该媒体地址', { status: 403 });
         }
         const upstream = await fetch(target.toString(), { headers: request.headers.get('Range') ? { Range: request.headers.get('Range') } : {} });
@@ -209,7 +210,8 @@ export default {
         const safeName = rawName.replace(/[\r\n"\\]/g, '_').slice(0, 120) || 'media';
         const headers = new Headers();
         headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
-        headers.set('Content-Disposition', `attachment; filename="${safeName}"`);
+        const asciiName = safeName.replace(/[^\\x20-\\x7E]/g, '_');
+        headers.set('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
         headers.set('Cache-Control', 'private, no-store');
         if (upstream.headers.get('Content-Length')) headers.set('Content-Length', upstream.headers.get('Content-Length'));
         if (upstream.headers.get('Content-Range')) headers.set('Content-Range', upstream.headers.get('Content-Range'));
