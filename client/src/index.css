@@ -1975,3 +1975,95 @@ button:disabled,[role="button"][aria-disabled="true"]{
  .admin-user-hero-tags>span{font-size:9px!important;padding:3px 6px!important}
  .admin-detail-grid{grid-template-columns:1fr!important}
 }
+
+
+/* ===== Global theme contract: all application surfaces and overlays ===== */
+/* Shared surfaces */
+:root{
+  --surface:var(--paper);
+  --surface-raised:var(--paper);
+  --surface-muted:var(--canvas);
+  --text-primary:var(--ink);
+  --text-secondary:var(--muted);
+  --border-subtle:var(--line);
+  --theme-focus:color-mix(in srgb,var(--primary) 18%,transparent);
+}
+body{background:var(--canvas);color:var(--ink)}
+/* Dialogs and popovers */
+.modal-card,.modal-content,.dialog-card,.app-dialog,.confirm-dialog,
+.profile-editor-v2,.profile-editor-v2-section,
+.profile-editor-v2-private,.profile-editor-v2-switch{
+  color:var(--ink)!important;background:var(--paper)!important;
+  border-color:var(--line)!important;
+}
+.modal-title,.modal-card h1,.modal-card h2,.modal-card h3,
+.dialog-card h1,.dialog-card h2,.dialog-card h3,
+.profile-editor-v2-heading strong,.profile-editor-v2-section-title strong,
+.profile-editor-v2-switch b{color:var(--ink)!important}
+.modal-sub,.modal-card small,.dialog-card small,
+.profile-editor-v2-heading small,.profile-editor-v2-section-title small,
+.profile-editor-v2-switch small{color:var(--muted)!important}
+.modal-card .form-input,.modal-card .form-select,.modal-card .form-textarea,
+.dialog-card .form-input,.dialog-card .form-select,.dialog-card .form-textarea{
+  color:var(--ink)!important;background:var(--paper)!important;border-color:var(--line)!important;
+}
+.modal-card .btn-secondary,.dialog-card .btn-secondary{
+  color:var(--ink)!important;background:var(--canvas)!important;border-color:var(--line)!important;
+}
+.modal-card .btn-primary,.dialog-card .btn-primary{color:#fff!important;background:var(--primary)!important;border-color:var(--primary)!important}
+/* Profile editor: remove its previous fixed blue/white palette */
+.profile-editor-v2{
+  color:var(--ink)!important;
+  background:var(--paper)!important;
+  border:1px solid var(--line)!important;
+  box-shadow:var(--shadow)!important;
+}
+.profile-editor-v2-head,.profile-editor-v2-footer{
+  color:var(--ink)!important;background:var(--paper)!important;border-color:var(--line)!important;
+}
+.profile-editor-v2-mark{
+  color:#fff!important;
+  background:var(--primary)!important;
+  border-color:color-mix(in srgb,var(--primary) 35%,var(--line))!important;
+  box-shadow:0 6px 18px color-mix(in srgb,var(--primary) 22%,transparent)!important;
+}
+.profile-editor-v2-close,.profile-editor-v2-cancel{
+  color:var(--ink)!important;background:var(--canvas)!important;border-color:var(--line)!important;
+}
+.profile-editor-v2-section{
+  color:var(--ink)!important;background:var(--canvas)!important;
+  border-color:var(--line)!important;box-shadow:none!important;
+}
+.profile-editor-v2-section-title>span{
+  color:var(--primary)!important;
+  background:color-mix(in srgb,var(--primary) 13%,var(--paper))!important;
+}
+.profile-editor-v2-field>label,.profile-editor-v2-private>label:first-child{color:var(--muted)!important}
+.profile-editor-v2-private,.profile-editor-v2-switch{
+  color:var(--ink)!important;background:var(--paper)!important;border-color:var(--line)!important;
+}
+.profile-editor-v2 .form-input,.profile-editor-v2 .form-select,.profile-editor-v2 .form-textarea{
+  color:var(--ink)!important;background:var(--paper)!important;border-color:var(--line)!important;
+}
+.profile-editor-v2 .form-input:focus,.profile-editor-v2 .form-select:focus,.profile-editor-v2 .form-textarea:focus{
+  border-color:var(--primary)!important;box-shadow:0 0 0 3px var(--theme-focus)!important;
+}
+.profile-editor-v2-switch-ui{background:var(--line)!important}
+.profile-editor-v2-switch input:checked+.profile-editor-v2-switch-ui{background:var(--primary)!important}
+.profile-editor-v2-save{
+  color:#fff!important;background:var(--primary)!important;border-color:var(--primary)!important;
+  box-shadow:0 7px 18px color-mix(in srgb,var(--primary) 22%,transparent)!important;
+}
+/* Universal form controls, including controls in nested panels */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),
+textarea,select{
+  accent-color:var(--primary);
+}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--primary)}
+/* Common selected, active and focus states */
+[aria-selected=true],[aria-pressed=true],.is-active,.active-tab,.selected{
+  --selection-accent:var(--primary);
+}
+:where(button,a,[role=button],input,textarea,select):focus-visible{
+  outline-color:color-mix(in srgb,var(--primary) 58%,transparent)!important;
+}
