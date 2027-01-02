@@ -224,6 +224,11 @@ export default function Messages() {
             messages.length === 0 ? <div className="search-hint">还没有消息，说点什么吧～</div> :
             messages.map((m) => (
               <div key={m.id} className={`chat-row ${m.from_uid === user.uid ? 'mine' : ''}`}>
+                {m.from_uid !== user.uid && (
+                  <span className="post-avatar chat-avatar">
+                    {peer?.avatar ? <img src={peer.avatar} alt="" /> : (peer?.nickname || uid || '?')[0]}
+                  </span>
+                )}
                 <div className="chat-bubble-wrap">
                   <div className="chat-sender" style={{ fontSize: 12, lineHeight: 1.35, color: "var(--muted)", marginBottom: 4, padding: "0 4px" }}>{m.from_uid === user.uid ? (user.nickname || '我') : (peer?.nickname || uid)}</div>
                   <div
@@ -250,10 +255,10 @@ export default function Messages() {
                     </>
                   )}
                   </div>
-                </div>
-                <div className="chat-time">
-                  {m.created_at}
-                  {m.from_uid === user.uid && <span style={{ marginLeft: 6, color: m.read ? 'var(--primary)' : 'var(--text-light)' }}>{m.read ? '已读' : '未读'}</span>}
+                  <div className="chat-time">
+                    {m.created_at}
+                    {m.from_uid === user.uid && <span style={{ marginLeft: 6, color: m.read ? 'var(--primary)' : 'var(--text-light)' }}>{m.read ? '已读' : '未读'}</span>}
+                  </div>
                 </div>
               </div>
             ))
