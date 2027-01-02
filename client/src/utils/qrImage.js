@@ -68,24 +68,26 @@ export function downloadPngBase64(dataUrl, filename) {
     }
   }
 
-  // 4. 生成 MIME 类型明确的 PNG Blob，再以 .png 文件名下载
-  const pngBlob = new Blob([bytes], { type: 'image/png' });
-  if (pngBlob.size !== bytes.length || pngBlob.type !== 'image/png') {
-    throw new Error('PNG 文件还原失败');
-  }
-  const safeName = String(filename || 'pengshan-qr.png')
+  // 4. 通过同源 Worker attachment 下载，避免 Android WebView 忽略 Blob URL 的 download 属性。
+  if (bytes.length !== binary.length) throw new Error('PNG 文件还原失败');
+  const safeName = String(filename || 'campus-qr.png')
     .replace(/[\\\\/\\r\\n"]/g, '_')
     .replace(/\\.(png|jpe?g|webp)$/i, '') + '.png';
-  const objectUrl = URL.createObjectURL(pngBlob);
-  const link = document.createElement('a');
-  link.href = objectUrl;
-  link.download = safeName;
-  link.type = 'image/png';
-  link.style.display = 'none';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-
-  // 延迟释放，给 Android WebView 的下载监听器留出读取文件的时间
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = `${import.meta.env.VITE_API_BASE || '/api'}/media/download-png`;
+  form.enctype = 'multipart/form-data';
+  form.style.display = 'none';
+  const dataInput = document.createElement('input');
+  dataInput.type = 'hidden';
+  dataInput.name = 'data';
+  dataInput.value = dataUrl;
+  const nameInput = document.createElement('input');
+  nameInput.type = 'hidden';
+  nameInput.name = 'filename';
+  nameInput.value = safeName;
+  form.append(dataInput, nameInput);
+  document.body.appendChild(form);
+  form.submit();
+  window.setTimeout(() => form.remove(), 1500);
 }
