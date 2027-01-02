@@ -331,8 +331,9 @@ export default function GroupChat() {
     const pendingJoin = joinStatus === 'pending';
     return (
       <div className="page group-chat-page">
-        <div className="container group-chat-container">
-          <div className="chat-top-links">
+        <div className="container group-chat-container chat-layout-container">
+          <div className="chat-fixed-top">
+        <div className="chat-top-links">
             <button className="back-btn" onClick={() => navigate('/messages')}>← 私信中心</button>
           </div>
           <div className="chat-header">
@@ -405,6 +406,7 @@ export default function GroupChat() {
           <div className="group-members-hint">成员：{members.slice(0, 8).map((m) => m.nickname || m.uid).join('、')}{members.length > 8 ? ' 等' : ''}</div>
         )}
 
+        </div>
         <div ref={chatBoxRef} className="chat-box" role="log" aria-live="polite" aria-label="群聊消息记录">
           {messages.length === 0 ? <div className="search-hint">还没有消息，快来聊第一句吧～</div> : messages.map((m) => {
             const mine = m.from_uid === user.uid;
