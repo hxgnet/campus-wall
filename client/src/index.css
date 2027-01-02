@@ -2067,3 +2067,45 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--prim
 :where(button,a,[role=button],input,textarea,select):focus-visible{
   outline-color:color-mix(in srgb,var(--primary) 58%,transparent)!important;
 }
+
+/* Unified direct/group chat layout: identical message geometry, scrolling and composer behavior. */
+.direct-chat-page .direct-chat-container,
+.group-chat-page .group-chat-container.chat-layout-container{
+  display:flex;flex-direction:column;min-height:calc(100dvh - 130px);
+}
+.direct-chat-page .chat-box,
+.group-chat-page .chat-box{
+  flex:1;min-height:42vh;max-height:none;overscroll-behavior:contain;
+}
+.direct-chat-page .chat-header,
+.group-chat-page .chat-header{
+  position:sticky;top:0;z-index:5;background:var(--canvas);
+  padding:12px 0;border-bottom:1px solid var(--line);
+}
+.direct-chat-page .chat-composer-area,
+.group-chat-page .chat-composer-area{
+  position:sticky;bottom:0;z-index:4;background:var(--canvas);
+  padding:9px 0 max(8px,env(safe-area-inset-bottom));
+}
+.direct-chat-page .chat-composer-area .chat-form,
+.group-chat-page .chat-composer-area .chat-form{margin:0}
+.chat-row{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.chat-row.mine{justify-content:flex-end}
+.chat-row .chat-avatar{width:34px;height:34px;flex:0 0 34px;align-self:flex-end;margin-bottom:18px}
+.chat-bubble-wrap{display:flex;flex-direction:column;min-width:0;max-width:min(78%,520px)}
+.chat-row.mine .chat-bubble-wrap{align-items:flex-end}
+.chat-bubble-wrap .chat-bubble{max-width:100%}
+.chat-bubble-wrap .chat-time{padding:0 4px}
+@media(max-width:700px){
+  .direct-chat-page .direct-chat-container,
+  .group-chat-page .group-chat-container.chat-layout-container{min-height:calc(100dvh - 145px)}
+  .direct-chat-page .chat-box,
+  .group-chat-page .chat-box{min-height:38vh;padding-bottom:12px}
+  .direct-chat-page .chat-composer-area,
+  .group-chat-page .chat-composer-area{
+    bottom:calc(58px + env(safe-area-inset-bottom));
+    margin:0 -2px;padding:9px 2px 10px;
+  }
+  .direct-chat-page .chat-header,
+  .group-chat-page .chat-header{top:60px}
+}
