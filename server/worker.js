@@ -247,7 +247,8 @@ export default {
         const upstream = await fetch(target.toString(), { headers: request.headers.get('Range') ? { Range: request.headers.get('Range') } : {} });
         if (!upstream.ok && upstream.status !== 206) return new Response('媒体下载失败', { status: upstream.status });
         const rawName = decodeURIComponent(target.pathname.split('/').pop() || 'media');
-        const safeName = rawName.replace(/[\r\n"\\]/g, '_').slice(0, 120) || 'media';
+        const requestedName = url.searchParams.get('filename') || rawName;
+        const safeName = requestedName.replace(/[\\/\r\n"]/g, '_').slice(0, 120) || rawName;
         const headers = new Headers();
         headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
         const asciiName = safeName.replace(/[^\\x20-\\x7E]/g, '_');
