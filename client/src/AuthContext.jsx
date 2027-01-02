@@ -72,11 +72,13 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const res = await api.login(email, password);
     localStorage.setItem(TOKEN_KEY, res.token);
-    localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-    setAccounts(rememberAccount(res.token, res.user));
+    // 登录后立即读取服务器端实名可恢复状态，避免旧缓存把需要恢复的账号放行。
+    const freshUser = await api.me().catch(() => res.user);
+    localStorage.setItem(USER_KEY, JSON.stringify(freshUser));
+    setAccounts(rememberAccount(res.token, freshUser));
     clearQueryCache();
-    setUser(res.user);
-    return res.user;
+    setUser(freshUser);
+    return freshUser;
   };
 
   // 邮箱注册：Supabase 默认开启确认邮件 → 响应可能只有 {registered,message} 而无 token；
