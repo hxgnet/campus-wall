@@ -2138,17 +2138,26 @@ export default function Admin() {
                   <div className="admin-detail-item"><span className="admin-detail-label">登录密码</span><span>{userDetail.user.password_configured ? '已设置（仅验证，不可查看原文）' : '未设置'}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">支付密码</span><span>{userDetail.user.pay_password_configured ? '已设置（仅验证，不可查看原文）' : '未设置'}</span></div>
                 </div>
-                <div style={{ marginTop: 12, padding: 10, border: '1px solid var(--border)', borderRadius: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                    <strong style={{ fontSize: 13 }}>登录密码哈希值</strong>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button type="button" className="btn btn-secondary" disabled={passwordHashLoading || !userDetail.user.password_configured} onClick={revealUserPasswordHash}>{passwordHashLoading ? '读取中…' : passwordHash === null ? '查看哈希值' : '隐藏哈希值'}</button>
-                      {passwordHash !== null && passwordHash && <button type="button" className="btn btn-secondary" onClick={() => copyText(passwordHash)}>复制</button>}
+                <section style={{ marginTop: 12, padding: '12px 13px', border: '1px solid var(--border)', borderRadius: 13, background: 'var(--surface, transparent)', position: 'relative', overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 10, letterSpacing: '0.16em', color: 'var(--text-light)', fontWeight: 700 }}>CREDENTIAL INSCRIPTION</div>
+                      <strong style={{ display: 'block', marginTop: 3, fontSize: 13 }}>登录凭据铭文</strong>
+                    </div>
+                    <span style={{ flexShrink: 0, fontSize: 10, padding: '4px 7px', borderRadius: 20, border: '1px solid var(--border)', color: 'var(--text-light)' }}>HASH · 只读</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10 }}>
+                    <span className="muted" style={{ fontSize: 11 }}>{userDetail.user.password_configured ? '登录密码已设置' : '尚未设置本地登录密码'}</span>
+                    <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                      <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: 11 }} disabled={passwordHashLoading || !userDetail.user.password_configured} onClick={revealUserPasswordHash}>{passwordHashLoading ? '读取中…' : passwordHash === null ? '展开铭文' : '收起'}</button>
+                      {passwordHash !== null && passwordHash && <button type="button" className="btn btn-secondary" style={{ padding: '6px 10px', fontSize: 11 }} onClick={() => copyText(passwordHash)}>复制</button>}
                     </div>
                   </div>
-                  {passwordHash !== null && <div style={{ marginTop: 8, fontSize: 12, overflowWrap: 'anywhere', wordBreak: 'break-all', fontFamily: 'monospace' }}>{passwordHash || '该账号没有本地登录密码哈希'}</div>}
-                  <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>仅超管可按需读取；读取行为会写入超管操作记录。哈希属于敏感凭据材料，请勿公开或转发。</p>
-                </div>
+                  {passwordHash !== null && <div style={{ marginTop: 9, padding: '9px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--background, transparent)', maxHeight: 76, overflow: 'auto' }}>
+                    <code style={{ display: 'block', fontSize: 11, lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-all', fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace' }}>{passwordHash || '该账号没有本地登录密码哈希'}</code>
+                  </div>}
+                  <p className="muted" style={{ fontSize: 10, lineHeight: 1.5, margin: '9px 0 0' }}>仅超管可按需读取，读取行为会写入操作记录。哈希不可还原为密码明文，请勿公开或转发。</p>
+                </section>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                   <button className="btn btn-primary" onClick={() => resetUserCredential('login')}>重置登录密码</button>
                   <button className="btn btn-secondary" onClick={() => resetUserCredential('payment')}>重置支付密码</button>
