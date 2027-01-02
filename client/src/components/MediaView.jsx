@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Portal from './Portal.jsx';
+import { downloadBlobAttachment } from '../utils/serverDownload.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
-const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
+const downloadUrl = (url, filename = '') => `${API_BASE}/media/download?url=${encodeURIComponent(url)}${filename ? `&filename=${encodeURIComponent(filename)}` : ''}`;
 
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
 export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, verticalList = false, onImageClick, onVideoClick, previewImages, previewMedia, previewStartIndex = 0 }) {
@@ -48,20 +49,25 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   
 
-  const saveMedia = (e, url, type, originalName) => {
+  const saveMedia = async (e, url, type, originalName) => {
     e.preventDefault();
     e.stopPropagation();
     if (!url) return;
-    // 通过同源 API 代理下载，避免 Supabase 跨域 CORS 阻止 Blob 下载；响应带 attachment。
-    const a = document.createElement('a');
-    const localUrl = /^(blob:|data:)/i.test(url);
-    a.href = localUrl ? url : downloadUrl(url);
     const pathName = (() => { try { return new URL(url, window.location.origin).pathname; } catch { return ''; } })();
     const urlName = pathName.split('/').pop() || '';
-    const fallbackExt = type === 'video' ? '.mp4' : '.jpg';
+    const fallbackExt = type === 'video' ? '.mp4' : type === 'audio' ? '.mp3' : '.jpg';
     const ext = (String(originalName || urlName).match(/\.[a-z0-9]{2,6}$/i) || [fallbackExt])[0];
-    if (localUrl) a.download = String(originalName || `campus-media-${Date.now()}${ext}`);
-    // 同窗口请求 attachment 响应，兼容 Android WebView 的下载监听器。
+    const filename = String(originalName || ('campus-media-' + Date.now() + ext));
+    if (/^(blob:|data:)/i.test(url)) {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('读取本地媒体失败');
+        await downloadBlobAttachment(await response.blob(), filename, type === 'video' ? 'video/mp4' : type === 'audio' ? 'audio/mpeg' : 'image/jpeg');
+      } catch (error) { window.alert(error?.message || '媒体下载失败'); }
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = downloadUrl(url, filename);
     a.rel = 'noopener noreferrer';
     a.style.display = 'none';
     document.body.appendChild(a);
@@ -100,7 +106,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
         <a
           key={`${m.url}-${i}`}
           className="media-file"
-          href={downloadUrl(m.url)}
+          href={downloadUrl(m.url, m.name)}
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
         >
@@ -114,7 +120,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
       return (
         <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
           <video src={m.url} controls preload="metadata" playsInline className="media-video" onError={() => setVideoErrors((prev) => ({ ...prev, [m.url]: true }))} />
-          {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={downloadUrl(m.url)} rel="noopener noreferrer">下载原视频</a></div>}
+          {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={downloadUrl(m.url, m.name)} rel="noopener noreferrer">下载原视频</a></div>}
           <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : (() => { const index = browseItems.findIndex(item => item.url === m.url); if (index >= 0) setPreviewIndex(index); else setVideoPreview(m); })()}>⛶ 查看帖子 / 放大播放</button>
           <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video', m.name)}>⬇ 保存</button>
         </div>
