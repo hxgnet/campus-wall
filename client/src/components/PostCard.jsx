@@ -80,13 +80,12 @@ function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favori
         images={post.images}
         stacked
         fullImage
-        onImageClick={() => navigate(`/post/${post.id}`)}
         onVideoClick={() => navigate(`/post/${post.id}`)}
       />
       )}
 
       {post.category !== '活动' && layoutMode !== 'grid' && (
-        <MediaView media={post.media} images={post.images} stacked onImageClick={() => navigate(`/post/${post.id}`)} onVideoClick={() => navigate(`/post/${post.id}`)} />
+        <MediaView media={post.media} images={post.images} stacked onVideoClick={() => navigate(`/post/${post.id}`)} />
       )}
 
       <div className="post-meta">
@@ -115,7 +114,7 @@ function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favori
       )}
 
       {post.category !== '活动' && layoutMode === 'grid' && (
-        <MediaView media={post.media} images={post.images} stacked onImageClick={() => navigate(`/post/${post.id}`)} onVideoClick={() => navigate(`/post/${post.id}`)} />
+        <MediaView media={post.media} images={post.images} stacked onVideoClick={() => navigate(`/post/${post.id}`)} />
       )}
 
       {post.activity_signup_required && (
