@@ -2109,3 +2109,39 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--prim
   .direct-chat-page .chat-header,
   .group-chat-page .chat-header{top:60px}
 }
+
+/* Chat scroll fix: the message pane owns vertical gestures, including gestures begun on bubbles. */
+.direct-chat-page .direct-chat-container,
+.group-chat-page .group-chat-container{
+  display:flex!important;flex-direction:column!important;
+  height:calc(100dvh - 155px);min-height:0!important;max-height:calc(100dvh - 155px);
+}
+.direct-chat-page .chat-top-links,.group-chat-page .chat-top-links,
+.direct-chat-page .chat-header,.group-chat-page .chat-header,
+.direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area,
+.direct-chat-page .chat-legal,.group-chat-page .chat-legal{flex:0 0 auto}
+.direct-chat-page .chat-box,.group-chat-page .chat-box{
+  flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;scrollbar-gutter:stable;
+}
+.direct-chat-page .chat-row,.group-chat-page .chat-row,
+.direct-chat-page .chat-bubble-wrap,.group-chat-page .chat-bubble-wrap,
+.direct-chat-page .chat-bubble,.group-chat-page .chat-bubble,
+.direct-chat-page .chat-sender,.group-chat-page .chat-sender{
+  touch-action:pan-y!important;
+}
+.report-evidence-tools{display:flex;align-items:center;gap:10px;margin:10px 0 6px}
+.report-image-picker{position:relative;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.report-evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.report-evidence-item{position:relative;aspect-ratio:1;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--canvas)}
+.report-evidence-item img{width:100%;height:100%;object-fit:cover;display:block}
+.report-evidence-item>button{position:absolute;right:5px;top:5px;width:25px;height:25px;border:0;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:18px;line-height:1}
+@media(max-width:700px){
+ .direct-chat-page .direct-chat-container,.group-chat-page .group-chat-container{
+   height:calc(100dvh - 176px);max-height:calc(100dvh - 176px);min-height:0!important;
+ }
+ .direct-chat-page .chat-box,.group-chat-page .chat-box{min-height:0!important;height:0!important;flex:1 1 0!important;padding:12px 4px 18px}
+ .report-evidence-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
