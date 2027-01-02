@@ -61,7 +61,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
     const fallbackExt = type === 'video' ? '.mp4' : '.jpg';
     const ext = (String(originalName || urlName).match(/\.[a-z0-9]{2,6}$/i) || [fallbackExt])[0];
     if (localUrl) a.download = String(originalName || `campus-media-${Date.now()}${ext}`);
-    else a.target = '_blank';
+    // 同窗口请求 attachment 响应，兼容 Android WebView 的下载监听器。
     a.rel = 'noopener noreferrer';
     a.style.display = 'none';
     document.body.appendChild(a);
@@ -101,7 +101,6 @@ export default function MediaView({ media, images, small = false, stacked = fals
           key={`${m.url}-${i}`}
           className="media-file"
           href={downloadUrl(m.url)}
-          target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
         >
@@ -115,7 +114,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
       return (
         <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
           <video src={m.url} controls preload="metadata" playsInline className="media-video" onError={() => setVideoErrors((prev) => ({ ...prev, [m.url]: true }))} />
-          {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={downloadUrl(m.url)} target="_blank" rel="noopener noreferrer">下载原视频</a></div>}
+          {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={downloadUrl(m.url)} rel="noopener noreferrer">下载原视频</a></div>}
           <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : (() => { const index = browseItems.findIndex(item => item.url === m.url); if (index >= 0) setPreviewIndex(index); else setVideoPreview(m); })()}>⛶ 查看帖子 / 放大播放</button>
           <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video', m.name)}>⬇ 保存</button>
         </div>
@@ -285,7 +284,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
       {videoPreview && (
         <Portal><div className="video-modal" role="dialog" aria-modal="true" aria-label="视频播放" onClick={() => setVideoPreview(null)}>
           <video src={videoPreview.url} controls autoPlay playsInline onError={() => setVideoErrors((prev) => ({ ...prev, [videoPreview.url]: true }))} onClick={(e) => e.stopPropagation()} />
-          {videoErrors[videoPreview.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>请下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={videoPreview.url} download={videoPreview.name || undefined} target="_blank" rel="noopener noreferrer">下载原视频</a></div>}
+          {videoErrors[videoPreview.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>请下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={downloadUrl(videoPreview.url)} rel="noopener noreferrer">下载原视频</a></div>}
           <button type="button" className="image-modal-close" aria-label="关闭视频" onClick={(e) => { e.stopPropagation(); setVideoPreview(null); }}>×</button>
         </div></Portal>
       )}
