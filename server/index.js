@@ -1610,6 +1610,51 @@ app.post('/api/notifications/read', auth, async (req, res) => {
   res.json({ ok: true });
 });
 
+// ---------- Persistent public camera gallery ----------
+app.get('/api/users/:id/camera-gallery', async (req, res) => {
+  try {
+    const rows = await db.prepare(
+      `SELECT id, url, original_name, created_at FROM camera_gallery
+       WHERE user_uid = ? AND is_public = TRUE ORDER BY id DESC LIMIT 100`
+    ).all(req.params.id);
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    return res.json(rows);
+  } catch (error) {
+    console.error('[camera/gallery] public list failed:', error.message);
+    return res.status(500).json({ error: '主页相册加载失败' });
+  }
+});
+
+app.post('/api/camera/gallery', auth, upload.single('photo'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: '请选择拍摄照片' });
+  if (!/^image\\//i.test(req.file.mimetype || '') && !['.jpg','.jpeg','.png','.webp','.heic','.heif'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
+    return res.status(400).json({ error: '只允许上传照片' });
+  }
+  try {
+    const originalName = String(req.file.originalname || '校园照片.jpg').replace(/[\\\\/\\?%*:|"<>]/g, '_').slice(0, 120);
+    const safeUid = String(req.user.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const key = `camera-gallery/${safeUid}/${Date.now()}-${crypto.randomBytes(8).toString('hex')}-${originalName}`;
+    const url = await fileStorage.saveFile(req.file, key);
+    const saved = await db.prepare(
+      `INSERT INTO camera_gallery (user_uid, url, original_name, is_public)
+       VALUES (?, ?, ?, TRUE) RETURNING id, url, original_name, created_at`
+    ).get(req.user.uid, url, originalName);
+    return res.json(saved);
+  } catch (error) {
+    console.error('[camera/gallery] permanent upload failed:', error.message);
+    return res.status(500).json({ error: '公开照片上传失败，请稍后重试' });
+  }
+});
+
+app.patch('/api/camera/gallery/:id', auth, async (req, res) => {
+  const isPublic = req.body?.isPublic === true;
+  const result = await db.prepare(
+    'UPDATE camera_gallery SET is_public = ? WHERE id = ? AND user_uid = ?'
+  ).run(isPublic, req.params.id, req.user.uid);
+  if (!result.changes) return res.status(404).json({ error: '照片记录不存在或无权操作' });
+  return res.json({ ok: true, isPublic });
+});
+
 // ---------- Camera temporary photo upload / cleanup ----------
 app.post('/api/camera/temp', auth, upload.single('photo'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请选择拍摄照片' });
