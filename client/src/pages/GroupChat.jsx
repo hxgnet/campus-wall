@@ -316,7 +316,7 @@ export default function GroupChat() {
     finally { setJoinBusy(false); }
   };
 
-  if (loading) return <div className="page group-chat-page"><div className="container group-chat-container"><div className="loading">加载中...</div></div></div>;
+  if (loading) return <div className="page group-chat-page"><div className="container group-chat-container chat-layout-container"><div className="loading">加载中...</div></div></div>;
 
   if (group && !isMember) {
     const pendingJoin = joinStatus === 'pending';
