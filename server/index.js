@@ -2658,6 +2658,20 @@ app.get('/api/admin/users/:uid/detail', superAuth, async (req, res) => {
   }
 });
 
+// 超级管理员按需查看用户登录密码哈希；仅返回不可逆哈希，不返回密码明文或可解密凭据。
+app.get('/api/admin/users/:uid/password-hash', superAuth, async (req, res) => {
+  try {
+    const uid = String(req.params.uid || '').trim();
+    const user = await db.prepare('SELECT uid, password_hash FROM users WHERE uid = ?').get(uid);
+    if (!user) return res.status(404).json({ error: '用户不存在' });
+    await logAdminAction(req, 'view_user_password_hash', 'user', user.uid, '查看登录密码哈希值', '仅返回 password_hash');
+    res.json({ uid: user.uid, password_hash: user.password_hash || '' });
+  } catch (e) {
+    console.error('[admin-password-hash] error:', e.message);
+    res.status(500).json({ error: '读取密码哈希失败，请稍后重试' });
+  }
+});
+
 // 超级管理员重置凭据：只接收新密码，不提供读取/解密旧密码的接口。
 app.post('/api/admin/users/:uid/reset-credential', superAuth, async (req, res) => {
   try {
