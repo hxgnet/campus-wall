@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import BrandMark from '../components/BrandMark.jsx';
 import IdentityForm from '../components/IdentityForm.jsx';
-import { isStrongPassword, PASSWORD_HINT } from '../passwordStrength.js';
+import { isValidRegistrationPassword } from '../passwordStrength.js';
 import AgreementModal from '../components/AgreementModal.jsx';
 
 export default function Login() {
@@ -35,7 +35,7 @@ export default function Login() {
     if (!agreement) { alert('请先阅读并同意《用户协议》'); return; }
     const u = username.trim();
     if (u.length < 3 || u.length > 20) { alert('用户名需 3-20 位'); return; }
-    if (password.length < 6) { alert('密码至少 6 位'); return; }
+    if (!isValidRegistrationPassword(password)) { alert('注册密码至少 8 位，可使用任意字符'); return; }
     setLoading(true);
     try {
       const geo = await getGeo();
@@ -72,9 +72,8 @@ export default function Login() {
       alert('请输入正确的邮箱格式');
       return;
     }
-    if (password.length < 6) { alert('密码至少 6 位'); return; }
-    // 邮箱注册走 Supabase Auth，需满足强密码策略
-    if (mode === 'register' && !isStrongPassword(password)) { alert(PASSWORD_HINT); return; }
+    if (mode === 'register' && !isValidRegistrationPassword(password)) { alert('注册密码至少 8 位，可使用任意字符'); return; }
+    if (mode === 'login' && !password) { alert('请输入密码'); return; }
     setLoading(true);
     try {
       if (mode === 'login') {
@@ -105,7 +104,7 @@ export default function Login() {
     if (!agreement) { alert('请先阅读并同意《用户协议》'); return; }
     const u = username.trim();
     if (u.length < 3 || u.length > 20) { alert('用户名需 3-20 位'); return; }
-    if (password.length < 6) { alert('密码至少 6 位'); return; }
+    if (!isValidRegistrationPassword(password)) { alert('注册密码至少 8 位，可使用任意字符'); return; }
     setLoading(true);
     try {
       await registerIdentity({
@@ -150,7 +149,7 @@ export default function Login() {
                 <input className="form-input" placeholder="昵称（选填）" value={nickname} onChange={(e) => setNickname(e.target.value)} />
               </div>
               <div className="form-group">
-                <input className="form-input" type="password" placeholder="密码（至少 6 位）" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+                <input className="form-input" type="password" placeholder="密码（至少 8 位，任意字符）" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
               </div>
               <label className="anon-toggle" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
                 <input type="checkbox" checked={agreement} onChange={(e) => setAgreement(e.target.checked)} style={{ marginTop: 3 }} />
@@ -175,7 +174,7 @@ export default function Login() {
                 <input className="form-input" placeholder="昵称" value={nickname} onChange={(e) => setNickname(e.target.value)} />
               </div>
               <div className="form-group">
-                <input className="form-input" type="password" placeholder="密码（至少 6 位）" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <input className="form-input" type="password" placeholder="密码（至少 8 位，任意字符）" value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               <label className="anon-toggle" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
                 <input type="checkbox" checked={agreement} onChange={(e) => setAgreement(e.target.checked)} style={{ marginTop: 3 }} />
@@ -205,7 +204,7 @@ export default function Login() {
                 </>
               )}
               <div className="form-group">
-                <input className="form-input" type="password" placeholder={mode === 'register' ? '密码（需大小写+数字+特殊字符）' : '密码'} value={password} onChange={(e) => setPassword(e.target.value)} />
+                <input className="form-input" type="password" placeholder={mode === 'register' ? '密码（至少 8 位，任意字符）' : '密码'} value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
               {mode === 'register' && (
                 <label className="anon-toggle" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
