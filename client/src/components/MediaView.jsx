@@ -244,6 +244,22 @@ export default function MediaView({ media, images, small = false, stacked = fals
           <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onWheel={handleWheel} onDoubleClick={() => { if (viewRef.current.zoom > 1) resetImageView(); else applyView(2.5, { x: 0, y: 0 }); }}>
             <img draggable="false" key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />
           </div>
+          {browseItems.length > 1 && (
+            <div className="image-modal-filmstrip" aria-label="照片快速切换" onClick={(e) => e.stopPropagation()}>
+              {browseItems.map((photo, index) => (
+                <button
+                  type="button"
+                  key={`${photo.url}-preview-${index}`}
+                  className={`image-modal-thumb ${previewIndex === index ? 'active' : ''}`}
+                  aria-label={`查看第 ${index + 1} 张照片`}
+                  aria-current={previewIndex === index ? 'true' : undefined}
+                  onClick={() => setPreviewIndex(index)}
+                >
+                  <img src={photo.url} alt={`第 ${index + 1} 张照片缩略图`} loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
           {canBrowse && (
             <>
               <button type="button" className="image-modal-nav image-modal-prev" aria-label="上一张图片" onClick={(e) => stepImage(e, -1)}>‹</button>
