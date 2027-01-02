@@ -705,7 +705,7 @@ export default function Profile() {
           </section>
         ) : profileTab === 'posts' ? (
           <>
-            {publicCameraPhotos.length > 0 && <section style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 10 }}>相册精选</h3><div className="profile-camera-public-grid">{publicCameraPhotos.map((photo) => <article key={photo.id} className="profile-camera-public-item"><MediaView images={[photo.url]} /><a className="btn btn-secondary btn-block" href={photo.url} target="_blank" rel="noopener noreferrer">打开图片原始 URL</a></article>)}</div></section>}
+            {publicCameraPhotos.length > 0 && <section style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 10 }}>相册精选</h3><div className="profile-camera-public-grid">{publicCameraPhotos.map((photo, index) => <article key={photo.id} className="profile-camera-public-item"><MediaView images={[photo.url]} previewImages={publicCameraPhotos.map((item) => item.url)} previewStartIndex={index} /><a className="btn btn-secondary btn-block" href={photo.url} target="_blank" rel="noopener noreferrer">打开图片原始 URL</a></article>)}</div></section>}
             <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
             {posts.length === 0 ? (
               <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无帖子</div></div>
