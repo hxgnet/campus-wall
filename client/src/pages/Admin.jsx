@@ -62,6 +62,13 @@ const PROFILE_HISTORY_LABELS = {
   show_phone:'公开手机号', show_uid:'公开UID'
 };
 
+function parseReportMedia(value) {
+  try {
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
 export default function Admin() {
   const [loggedIn, setLoggedIn] = useState(() => api.isAdmin() && sessionStorage.getItem('admin_disabled') !== '1');
   const [role, setRole] = useState(sessionStorage.getItem('admin_role') || '');
@@ -1192,6 +1199,12 @@ export default function Admin() {
                 <div style={{ fontSize: 13, marginBottom: 8 }}>
                   <strong>举报原因：</strong>{r.reason}
                 </div>
+                {parseReportMedia(r.media).length > 0 && (
+                  <div style={{ marginBottom: 10 }}>
+                    <strong style={{ display: 'block', fontSize: 12, marginBottom: 6 }}>举报图片证据</strong>
+                    <MediaView media={parseReportMedia(r.media)} small />
+                  </div>
+                )}
                 {(r.reporter_nickname || r.reporter_username) && (
                   <div style={{ fontSize: 13, marginBottom: 8 }}>
                     <strong>举报人：</strong>{r.reporter_nickname || '—'}{r.reporter_username ? ` (@${r.reporter_username})` : ''}
