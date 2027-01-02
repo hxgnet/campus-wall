@@ -89,6 +89,8 @@ export default function Admin() {
   const [userDetail, setUserDetail] = useState(null);
   const [userDetailTab, setUserDetailTab] = useState('overview');
   const [userDetailLoading, setUserDetailLoading] = useState(false);
+  const [passwordHash, setPasswordHash] = useState(null);
+  const [passwordHashLoading, setPasswordHashLoading] = useState(false);
   const userDetailRequestRef = useRef(0);
   const [userProfileHistory, setUserProfileHistory] = useState([]);
   const [profileHistoryLoading, setProfileHistoryLoading] = useState(false);
@@ -457,6 +459,8 @@ export default function Admin() {
     const requestId = ++userDetailRequestRef.current;
     setUserDetailTab('overview');
     setUserDetail(null);
+    setPasswordHash(null);
+    setPasswordHashLoading(false);
     setUserProfileHistory([]);
     setUserEdit({});
     setProfileHistoryLoading(true);
@@ -533,6 +537,17 @@ export default function Admin() {
       await load();
       if (userDetail && userDetail.user.uid === uid) await openUserDetail(uid);
     } catch (e) { alert(e.message); }
+  };
+
+  const revealUserPasswordHash = async () => {
+    if (!userDetail?.user?.uid) return;
+    if (passwordHash !== null) { setPasswordHash(null); return; }
+    setPasswordHashLoading(true);
+    try {
+      const result = await api.getUserPasswordHash(userDetail.user.uid);
+      setPasswordHash(result.password_hash || '');
+    } catch (e) { alert(e.message || '读取密码哈希失败'); }
+    finally { setPasswordHashLoading(false); }
   };
 
   const resetUserCredential = async (type) => {
@@ -2122,6 +2137,17 @@ export default function Admin() {
                 <div className="admin-detail-grid">
                   <div className="admin-detail-item"><span className="admin-detail-label">登录密码</span><span>{userDetail.user.password_configured ? '已设置（仅验证，不可查看原文）' : '未设置'}</span></div>
                   <div className="admin-detail-item"><span className="admin-detail-label">支付密码</span><span>{userDetail.user.pay_password_configured ? '已设置（仅验证，不可查看原文）' : '未设置'}</span></div>
+                </div>
+                <div style={{ marginTop: 12, padding: 10, border: '1px solid var(--border)', borderRadius: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: 13 }}>登录密码哈希值</strong>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button type="button" className="btn btn-secondary" disabled={passwordHashLoading || !userDetail.user.password_configured} onClick={revealUserPasswordHash}>{passwordHashLoading ? '读取中…' : passwordHash === null ? '查看哈希值' : '隐藏哈希值'}</button>
+                      {passwordHash !== null && passwordHash && <button type="button" className="btn btn-secondary" onClick={() => copyText(passwordHash)}>复制</button>}
+                    </div>
+                  </div>
+                  {passwordHash !== null && <div style={{ marginTop: 8, fontSize: 12, overflowWrap: 'anywhere', wordBreak: 'break-all', fontFamily: 'monospace' }}>{passwordHash || '该账号没有本地登录密码哈希'}</div>}
+                  <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>仅超管可按需读取；读取行为会写入超管操作记录。哈希属于敏感凭据材料，请勿公开或转发。</p>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                   <button className="btn btn-primary" onClick={() => resetUserCredential('login')}>重置登录密码</button>
