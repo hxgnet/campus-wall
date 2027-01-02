@@ -159,6 +159,46 @@ export default {
         });
       }
 
+      // 统一附件下载入口：所有本机生成的数据/媒体均由服务器返回 attachment，兼容 Android WebView。
+      if (method === 'POST' && url.pathname === '/api/media/download-attachment') {
+        let form;
+        try { form = await request.formData(); } catch { return new Response('无效的附件请求', { status: 400 }); }
+        const requestedName = String(form.get('filename') || 'campus-wall-export');
+        const requestedType = String(form.get('contentType') || 'application/octet-stream').slice(0, 120);
+        const dataUrl = String(form.get('data') || '');
+        const content = form.get('content');
+        let bytes;
+        let contentType = requestedType;
+        if (dataUrl) {
+          if (dataUrl.length > 58 * 1024 * 1024 || !/^data:[^;,]+;base64,/i.test(dataUrl)) {
+            return new Response('媒体数据无效或文件过大', { status: 413 });
+          }
+          const comma = dataUrl.indexOf(',');
+          const mime = dataUrl.slice(5, dataUrl.indexOf(';')) || requestedType;
+          let binary;
+          try { binary = atob(dataUrl.slice(comma + 1)); } catch { return new Response('媒体编码无效', { status: 400 }); }
+          if (!binary.length || binary.length > 40 * 1024 * 1024) return new Response('文件超过 40MB 限制', { status: 413 });
+          bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+          contentType = mime;
+        } else if (typeof content === 'string') {
+          if (content.length > 55 * 1024 * 1024) return new Response('导出文件过大', { status: 413 });
+          bytes = new TextEncoder().encode(content);
+          if (bytes.length > 40 * 1024 * 1024) return new Response('导出文件超过 40MB 限制', { status: 413 });
+        } else {
+          return new Response('缺少附件内容', { status: 400 });
+        }
+        const filename = requestedName.replace(/[\\/\\r\\n"]/g, '_').slice(0, 120) || 'campus-wall-export';
+        const asciiName = filename.replace(/[^\\x20-\\x7E]/g, '_');
+        const headers = new Headers();
+        headers.set('Content-Type', contentType);
+        headers.set('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+        headers.set('Content-Length', String(bytes.length));
+        headers.set('Cache-Control', 'private, no-store');
+        headers.set('X-Content-Type-Options', 'nosniff');
+        return new Response(bytes, { status: 200, headers });
+      }
+
       // 二维码 PNG 下载：通过真实 HTTP attachment 响应交给 Android WebView 下载器，确保文件名和 .png 后缀不丢失。
       if (method === 'POST' && url.pathname === '/api/media/download-png') {
         let form;
