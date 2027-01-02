@@ -118,7 +118,16 @@ export default function GroupChat() {
     return () => clearInterval(timer);
   }, [id, user?.uid]);
 
-  useEffect(() => { const box = chatBoxRef.current; if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'auto' }); }, [messages]);
+  useEffect(() => {
+    const box = chatBoxRef.current;
+    if (!box) return undefined;
+    let secondFrame = 0;
+    const firstFrame = requestAnimationFrame(() => {
+      box.scrollTop = box.scrollHeight;
+      secondFrame = requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    });
+    return () => { cancelAnimationFrame(firstFrame); if (secondFrame) cancelAnimationFrame(secondFrame); };
+  }, [messages]);
 
   const uploadFiles = async (files) => {
     if (!files || files.length === 0) return;
