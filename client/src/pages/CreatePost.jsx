@@ -328,7 +328,7 @@ export default function CreatePost() {
         </form>
       </div>
 
-      {showCamera && <CameraCapture onClose={() => setShowCamera(false)} onCapture={captureMedia} />}
+      {showCamera && <CameraCapture user={user} onClose={() => setShowCamera(false)} onCapture={captureMedia} />}
       <AgreementModal open={showAgreement} onClose={() => setShowAgreement(false)} />
     </div>
   );
