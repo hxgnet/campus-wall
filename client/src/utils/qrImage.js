@@ -71,8 +71,8 @@ export function downloadPngBase64(dataUrl, filename) {
   // 4. 通过同源 Worker attachment 下载，避免 Android WebView 忽略 Blob URL 的 download 属性。
   if (bytes.length !== binary.length) throw new Error('PNG 文件还原失败');
   const safeName = String(filename || 'campus-qr.png')
-    .replace(/[\\\\/\\r\\n"]/g, '_')
-    .replace(/\\.(png|jpe?g|webp)$/i, '') + '.png';
+    .replace(/[\/\\\r\n"]/g, '_')
+    .replace(/\.(png|jpe?g|webp)$/i, '') + '.png';
   const form = document.createElement('form');
   form.method = 'POST';
   form.action = `${import.meta.env.VITE_API_BASE || '/api'}/media/download-png`;
