@@ -2252,3 +2252,8 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--prim
  .image-modal .image-modal-save{right:10px!important;bottom:max(7px,env(safe-area-inset-bottom))!important}
  .image-modal .image-modal-close{top:max(10px,env(safe-area-inset-top))!important;right:10px!important}
 }
+
+/* Mixed media thumbnails and in-viewer video playback. */
+.image-modal-stage video.image-swap{display:block;width:auto;height:auto;max-width:96vw;max-height:calc(100dvh - 160px);object-fit:contain;background:#000}
+.image-modal .image-modal-thumb video{display:block;width:100%;height:100%;object-fit:cover}
+.image-modal .image-modal-thumb-play{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:15px;text-shadow:0 1px 5px #000;background:rgba(0,0,0,.12);pointer-events:none}
