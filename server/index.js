@@ -131,6 +131,17 @@ const upload = multer({
 });
 
 // 帖子 / 私信 / 评论 / 表情包：仅支持图片、视频（文件数量不设上限，单个 40MB）
+const cameraGalleryUpload = multer({
+  storage,
+  limits: { fileSize: 40 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    const ext = path.extname(String(file.originalname || '')).toLowerCase();
+    const imageExt = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif'];
+    if (/^image\\//i.test(file.mimetype || '') || imageExt.includes(ext)) cb(null, true);
+    else cb(new Error('只允许上传照片'));
+  },
+});
+
 const mediaUpload = multer({
   storage,
   limits: { fileSize: 40 * 1024 * 1024, files: 100 },
@@ -1631,7 +1642,7 @@ app.get('/api/users/:id/camera-gallery', async (req, res) => {
   }
 });
 
-app.post('/api/camera/gallery', auth, upload.single('photo'), async (req, res) => {
+app.post('/api/camera/gallery', auth, cameraGalleryUpload.single('photo'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请选择拍摄照片' });
   if (!String(req.file.mimetype || '').toLowerCase().startsWith('image/') && !['.jpg','.jpeg','.png','.webp','.heic','.heif'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
     return res.status(400).json({ error: '只允许上传照片' });
