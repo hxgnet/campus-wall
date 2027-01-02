@@ -5,3 +5,7 @@ export const PASSWORD_HINT = '密码需同时包含大小写字母、数字和�
 export function isStrongPassword(pwd) {
   return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])/.test(String(pwd || ''));
 }
+// 注册密码规则：至少 8 个字符，不限制字符种类。
+export function isValidRegistrationPassword(pwd) {
+  return Array.from(String(pwd ?? '')).length >= 8;
+}
