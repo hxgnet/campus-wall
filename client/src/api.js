@@ -213,10 +213,10 @@ export const api = {
     request(`/comments/${id}`, { method: 'DELETE', headers: adminHeaders() }),
 
   // Reports
-  report: (postId, commentId, reason) =>
-    request('/reports', { method: 'POST', body: JSON.stringify({ postId, commentId, reason }) }),
-  reportUser: (reportedUid, reason) =>
-    request('/reports', { method: 'POST', body: JSON.stringify({ reportedUid, reason }) }),
+  report: (postId, commentId, reason, media = []) =>
+    request('/reports', { method: 'POST', body: JSON.stringify({ postId, commentId, reason, media }) }),
+  reportUser: (reportedUid, reason, media = []) =>
+    request('/reports', { method: 'POST', body: JSON.stringify({ reportedUid, reason, media }) }),
 
   // Blocks
   getBlocks: () => request('/blocks'),
