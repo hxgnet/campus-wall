@@ -240,11 +240,26 @@ export default {
         let target;
         try { target = new URL(source); } catch { return new Response('无效媒体地址', { status: 400 }); }
         const expected = new URL(supabaseBase);
-        const allowedPath = [...allowedBuckets].some(bucket => target.pathname.startsWith(`/storage/v1/object/public/${encodeURIComponent(bucket)}/`));
+        const allowedPath = [...allowedBuckets].some(bucket => {
+          const encodedBucket = encodeURIComponent(bucket);
+          return [
+            `/storage/v1/object/public/${encodedBucket}/`,
+            `/storage/v1/object/sign/${encodedBucket}/`,
+            `/storage/v1/object/authenticated/${encodedBucket}/`,
+          ].some(prefix => target.pathname.startsWith(prefix));
+        });
         if (target.origin !== expected.origin || !allowedPath) {
           return new Response('不允许下载该媒体地址', { status: 403 });
         }
-        const upstream = await fetch(target.toString(), { headers: request.headers.get('Range') ? { Range: request.headers.get('Range') } : {} });
+        const upstreamHeaders = new Headers();
+        if (request.headers.get('Range')) upstreamHeaders.set('Range', request.headers.get('Range'));
+        if (target.pathname.includes('/storage/v1/object/authenticated/')) {
+          if (env.SUPABASE_SERVICE_KEY) {
+            upstreamHeaders.set('apikey', env.SUPABASE_SERVICE_KEY);
+            upstreamHeaders.set('Authorization', `Bearer ${env.SUPABASE_SERVICE_KEY}`);
+          }
+        }
+        const upstream = await fetch(target.toString(), { headers: upstreamHeaders });
         if (!upstream.ok && upstream.status !== 206) return new Response('媒体下载失败', { status: upstream.status });
         const rawName = decodeURIComponent(target.pathname.split('/').pop() || 'media');
         const requestedName = url.searchParams.get('filename') || rawName;
