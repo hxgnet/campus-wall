@@ -1587,11 +1587,12 @@ app.get('/api/favorites', auth, async (req, res) => {
 // 未登录用户不可举报
 app.post('/api/reports', auth, async (req, res) => {
   const { postId, commentId, reason, reportedUid } = req.body;
+  const media = Array.isArray(req.body.media) ? req.body.media.filter((item) => item && item.type === 'image' && item.url).slice(0, 6) : [];
   if (!reason || !String(reason).trim()) return res.status(400).json({ error: '请填写举报原因' });
   if (!postId && !commentId && !reportedUid) return res.status(400).json({ error: '请选择举报对象' });
   if (reportedUid && reportedUid === req.user.uid) return res.status(400).json({ error: '不能举报自己' });
-  await db.prepare(`INSERT INTO reports (post_id, comment_id, user_id, reason, reported_uid) VALUES (?, ?, ?, ?, ?) RETURNING id`)
-    .run(postId || null, commentId || null, req.user.dbId, String(reason).trim(), reportedUid || null);
+  await db.prepare(`INSERT INTO reports (post_id, comment_id, user_id, reason, reported_uid, media) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`)
+    .run(postId || null, commentId || null, req.user.dbId, String(reason).trim(), reportedUid || null, JSON.stringify(media));
   res.json({ ok: true, message: '举报已提交，管理员会尽快处理' });
 });
 
