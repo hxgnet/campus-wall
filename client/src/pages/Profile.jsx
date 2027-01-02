@@ -6,6 +6,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { AppIcon } from '../components/IconPicker.jsx';
 import PostCard from '../components/PostCard.jsx';
+import MediaView from '../components/MediaView.jsx';
 import ForwardModal from '../components/ForwardModal.jsx';
 import { makeQueryKey, useCachedQuery } from '../queryCache.js';
 import Portal from '../components/Portal.jsx';
@@ -93,7 +94,7 @@ export default function Profile() {
   const [cameraPhotos, setCameraPhotos] = useState([]);
   const [cameraPhotosLoading, setCameraPhotosLoading] = useState(false);
   const [cameraPhotoUrls, setCameraPhotoUrls] = useState({});
-  const [cameraDownloadLinks, setCameraDownloadLinks] = useState({});
+  const [publicCameraPhotos, setPublicCameraPhotos] = useState([]);
   const [interactions, setInteractions] = useState({ liked: [], favorited: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
   const [showProfileShare, setShowProfileShare] = useState(false);
@@ -103,8 +104,10 @@ export default function Profile() {
   const profileUrl = `${window.location.origin}/profile/${encodeURIComponent(id || '')}`;
 
   useEffect(() => {
-    if (!isMe) { setCameraPhotos([]); return undefined; }
     let active = true;
+    api.getCameraGallery(id).then(rows => { if (active) setPublicCameraPhotos(Array.isArray(rows) ? rows : []); })
+      .catch(err => { console.warn('读取公开相册失败', err); if (active) setPublicCameraPhotos([]); });
+    if (!isMe) { setCameraPhotos([]); return () => { active = false; }; }
     setCameraPhotosLoading(true);
     readLocalCameraAlbum().then(rows => { if (active) setCameraPhotos(rows); }).catch(err => console.warn('读取本机拍摄相册失败', err)).finally(() => { if (active) setCameraPhotosLoading(false); });
     return () => { active = false; };
@@ -118,17 +121,22 @@ export default function Profile() {
   }, [cameraPhotos]);
 
   const toggleCameraPhotoOnProfile = async photo => {
-    const updated = { ...photo, showOnProfile: !photo.showOnProfile };
-    try { await updateLocalCameraPhoto(updated); setCameraPhotos(rows => rows.map(row => row.id === photo.id ? updated : row)); }
-    catch (err) { console.warn('更新主页相册展示状态失败', err); appAlert('保存失败，请稍后重试。'); }
-  };
-
-  const downloadCameraPhoto = async photo => {
+    const nextVisible = !photo.showOnProfile;
     try {
-      const uploaded = await api.uploadCameraTemp(photo.blob, photo.name || '校园照片.jpg');
-      if (!uploaded?.downloadUrl || !uploaded?.url) throw new Error('服务器没有返回下载地址');
-      setCameraDownloadLinks(rows => ({ ...rows, [photo.id]: { url: uploaded.downloadUrl, expiresAt: Date.now() + (uploaded.expiresIn || 600) * 1000 } }));
-    } catch (err) { console.warn('相册照片下载失败', err); appAlert('生成查看链接失败，请检查网络后重试。'); }
+      let serverPhoto = photo.serverId ? { id: photo.serverId, url: photo.publicUrl } : null;
+      if (nextVisible && !serverPhoto) {
+        if (!photo.blob) throw new Error('本机原图不存在，请先恢复照片');
+        serverPhoto = await api.uploadCameraGallery(photo.blob, photo.name || '校园照片.jpg');
+      } else if (serverPhoto) {
+        await api.setCameraGalleryVisibility(serverPhoto.id, nextVisible);
+      }
+      const updated = { ...photo, showOnProfile: nextVisible,
+        ...(serverPhoto ? { serverId: serverPhoto.id, publicUrl: serverPhoto.url } : {}) };
+      await updateLocalCameraPhoto(updated);
+      setCameraPhotos(rows => rows.map(row => row.id === photo.id ? updated : row));
+      const refreshed = await api.getCameraGallery(id);
+      setPublicCameraPhotos(Array.isArray(refreshed) ? refreshed : []);
+    } catch (err) { console.warn('更新公开主页相册失败', err); appAlert(err.message || '保存失败，请稍后重试。'); }
   };
 
   const removeCameraPhoto = async photo => {
@@ -136,7 +144,6 @@ export default function Profile() {
     try {
       await deleteLocalCameraPhoto(photo.id);
       setCameraPhotos(rows => rows.filter(row => row.id !== photo.id));
-      setCameraDownloadLinks(rows => { const next = { ...rows }; delete next[photo.id]; return next; });
     } catch (err) { console.warn('删除本机照片失败', err); appAlert('删除失败，请稍后重试。'); }
   };
 
@@ -674,17 +681,13 @@ export default function Profile() {
         {profileTab === 'album' ? (
           <section className="profile-tab-content">
             <h3 style={{ marginBottom: 8 }}>本机拍摄相册</h3>
-            <p className="muted" style={{ fontSize: 12, marginBottom: 12 }}>照片仅保存在当前设备。勾选“展示在主页”后，会在本设备的个人主页帖子栏目上方显示；其他设备不会自动同步。</p>
+            <p className="muted" style={{ fontSize: 12, marginBottom: 12 }}>勾选“展示在主页”会将照片上传到公开相册，任何人都能查看；取消勾选只会从主页隐藏。本机相册仍独立保留。</p>
             {cameraPhotosLoading ? <div className="loading">正在读取相册…</div> : cameraPhotos.length === 0 ? <div className="empty">还没有通过校园相机拍摄的照片</div> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
               {cameraPhotos.map(photo => <article key={photo.id} style={{ minWidth: 0, border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden', background: 'var(--bg-secondary)' }}>
                 {cameraPhotoUrls[photo.id] && <img src={cameraPhotoUrls[photo.id]} alt="本机拍摄照片" style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }} />}
                 <div style={{ padding: 9 }}><div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>{new Date(photo.createdAt).toLocaleString()}</div>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 8 }}><input type="checkbox" checked={!!photo.showOnProfile} onChange={() => toggleCameraPhotoOnProfile(photo)} /> 展示在主页</label>
-                  <button type="button" className="btn btn-secondary btn-block" onClick={() => downloadCameraPhoto(photo)}>生成下载链接</button>
-                  {cameraDownloadLinks[photo.id] && <div style={{ marginTop: 7, display: 'grid', gap: 6 }}>
-                    {cameraDownloadLinks[photo.id].expiresAt > Date.now() ? <a className="btn btn-primary btn-block" href={cameraDownloadLinks[photo.id].url} target="_blank" rel="noopener noreferrer">打开照片（30分钟内有效）</a> : <span className="muted" style={{ fontSize: 11 }}>照片链接已过期，请重新生成</span>}
-                    <button type="button" className="btn btn-secondary btn-block" onClick={async () => { try { await navigator.clipboard.writeText(cameraDownloadLinks[photo.id].url); await appAlert('下载链接已复制'); } catch { appAlert('复制失败，请直接点击下载照片'); } }}>复制照片链接</button>
-                  </div>}
+                  <span className="muted" style={{ fontSize: 11 }}>{photo.showOnProfile ? '已上传并公开展示' : '仅保存在本机'}</span>
                   <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 7 }} onClick={() => removeCameraPhoto(photo)}>删除本地照片</button>
                 </div>
               </article>)}
@@ -692,7 +695,7 @@ export default function Profile() {
           </section>
         ) : profileTab === 'posts' ? (
           <>
-            {isMe && cameraPhotos.some(photo => photo.showOnProfile) && <section style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 10 }}>相册精选</h3><div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 7 }}>{cameraPhotos.filter(photo => photo.showOnProfile).map(photo => cameraPhotoUrls[photo.id] ? <img key={photo.id} src={cameraPhotoUrls[photo.id]} alt="主页相册照片" style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 7 }} /> : null)}</div></section>}
+            {publicCameraPhotos.length > 0 && <section style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 10 }}>相册精选</h3><MediaView images={publicCameraPhotos.map(photo => photo.url)} compactGrid /></section>}
             <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
             {posts.length === 0 ? (
               <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无帖子</div></div>
