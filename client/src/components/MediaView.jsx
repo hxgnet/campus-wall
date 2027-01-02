@@ -5,7 +5,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
 
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
-export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, verticalList = false, onImageClick, onVideoClick, previewImages, previewStartIndex = 0 }) {
+export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, verticalList = false, onImageClick, onVideoClick, previewImages, previewMedia, previewStartIndex = 0 }) {
   const [previewIndex, setPreviewIndex] = useState(null);
   const [liveItem, setLiveItem] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -20,8 +20,12 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
   const stickerItems = items.filter((m) => m.type === 'sticker');
   const stackedImages = stacked && !small && !fullImage;
-  const browseItems = previewImages?.length ? previewImages.map((url) => ({ type: 'image', url })) : imageItems;
-  const canBrowse = !small && (previewImages?.length > 1 || (stacked && imageItems.length > 1));
+  const browseItems = previewMedia?.length
+    ? previewMedia.map(item => typeof item === 'string' ? { type: 'image', url: item } : item)
+    : previewImages?.length
+      ? previewImages.map((url) => ({ type: 'image', url }))
+      : items.filter(item => item.type === 'video' || !['audio', 'file', 'sticker'].includes(item.type));
+  const canBrowse = !small && browseItems.length > 1;
 
   useEffect(() => {
     if (previewIndex !== null && previewIndex >= browseItems.length) setPreviewIndex(null);
@@ -50,13 +54,15 @@ export default function MediaView({ media, images, small = false, stacked = fals
     if (!url) return;
     // 通过同源 API 代理下载，避免 Supabase 跨域 CORS 阻止 Blob 下载；响应带 attachment。
     const a = document.createElement('a');
-    a.href = downloadUrl(url);
+    const localUrl = /^(blob:|data:)/i.test(url);
+    a.href = localUrl ? url : downloadUrl(url);
     const pathName = (() => { try { return new URL(url, window.location.origin).pathname; } catch { return ''; } })();
     const urlName = pathName.split('/').pop() || '';
     const fallbackExt = type === 'video' ? '.mp4' : '.jpg';
     const ext = (String(originalName || urlName).match(/\.[a-z0-9]{2,6}$/i) || [fallbackExt])[0];
-    a.download = `campus-media-${Date.now()}${ext}`;
-    a.rel = 'noopener';
+    if (localUrl) a.download = String(originalName || `campus-media-${Date.now()}${ext}`);
+    else a.target = '_blank';
+    a.rel = 'noopener noreferrer';
     a.style.display = 'none';
     document.body.appendChild(a);
     a.click();
@@ -77,7 +83,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
         e.stopPropagation();
         if (m.type === 'live' && m.video) { setLiveItem(m); return; }
         if (onImageClick) onImageClick(m, imageIndex);
-        else setPreviewIndex(previewImages?.length ? previewStartIndex : imageIndex);
+        else setPreviewIndex(previewMedia?.length || previewImages?.length ? previewStartIndex : Math.max(0, browseItems.findIndex(item => item.url === m.url)));
       }}
     >
       <img src={m.url} alt={`帖子图片 ${imageIndex + 1}`} loading="lazy" />
@@ -94,8 +100,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
         <a
           key={`${m.url}-${i}`}
           className="media-file"
-          href={m.url}
-          download={m.name || '文件'}
+          href={downloadUrl(m.url)}
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
@@ -128,7 +133,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
     e.stopPropagation();
     setPreviewIndex((current) => (current + direction + browseItems.length) % browseItems.length);
   };
-  const currentImage = previewIndex === null ? null : browseItems[previewIndex];
+  const currentMedia = previewIndex === null ? null : browseItems[previewIndex];
   useEffect(() => {
     applyView(1, { x: 0, y: 0 });
     pointers.current.clear();
@@ -233,16 +238,20 @@ export default function MediaView({ media, images, small = false, stacked = fals
             : renderImage(m, imageItems.indexOf(m))
         ))}
       </div>
-      {currentImage && (
+      {currentMedia && (
         <Portal><div
           className="image-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="图片预览"
+          aria-label="媒体预览"
           onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}
         >
           <div className="image-modal-stage" onClick={(e) => e.stopPropagation()} onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerUp} onWheel={handleWheel} onDoubleClick={() => { if (viewRef.current.zoom > 1) resetImageView(); else applyView(2.5, { x: 0, y: 0 }); }}>
-            <img draggable="false" key={currentImage.url} className="image-swap" src={currentImage.url} alt={`帖子图片 ${previewIndex + 1}`} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />
+            {currentMedia.type === 'video' ? (
+              <video key={currentMedia.url} className="image-swap" src={currentMedia.url} controls autoPlay playsInline preload="metadata" onClick={e => e.stopPropagation()} style={{ maxWidth: '96vw', maxHeight: 'calc(100dvh - 160px)', objectFit: 'contain' }} />
+            ) : (
+              <img draggable="false" key={currentMedia.url} className="image-swap" src={currentMedia.url} alt={`媒体 ${previewIndex + 1}`} style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }} />
+            )}
           </div>
           {browseItems.length > 1 && (
             <div className="image-modal-filmstrip" aria-label="照片快速切换" onClick={(e) => e.stopPropagation()}>
@@ -251,24 +260,26 @@ export default function MediaView({ media, images, small = false, stacked = fals
                   type="button"
                   key={`${photo.url}-preview-${index}`}
                   className={`image-modal-thumb ${previewIndex === index ? 'active' : ''}`}
-                  aria-label={`查看第 ${index + 1} 张照片`}
+                  aria-label={`查看第 ${index + 1} 个媒体`}
                   aria-current={previewIndex === index ? 'true' : undefined}
                   onClick={() => setPreviewIndex(index)}
                 >
-                  <img src={photo.url} alt={`第 ${index + 1} 张照片缩略图`} loading="lazy" />
+                  {photo.type === 'video'
+                    ? <><video src={photo.url} muted playsInline preload="metadata" /><span className="image-modal-thumb-play">▶</span></>
+                    : <img src={photo.url} alt={`第 ${index + 1} 张照片缩略图`} loading="lazy" />}
                 </button>
               ))}
             </div>
           )}
           {canBrowse && (
             <>
-              <button type="button" className="image-modal-nav image-modal-prev" aria-label="上一张图片" onClick={(e) => stepImage(e, -1)}>‹</button>
-              <button type="button" className="image-modal-nav image-modal-next" aria-label="下一张图片" onClick={(e) => stepImage(e, 1)}>›</button>
+              <button type="button" className="image-modal-nav image-modal-prev" aria-label="上一个媒体" onClick={(e) => stepImage(e, -1)}>‹</button>
+              <button type="button" className="image-modal-nav image-modal-next" aria-label="下一个媒体" onClick={(e) => stepImage(e, 1)}>›</button>
               <span className="image-modal-counter">{previewIndex + 1} / {browseItems.length}</span>
             </>
           )}
           <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
-          <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
+          <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentMedia.url, currentMedia.type === 'video' ? 'video' : 'image', currentMedia.name)}>{currentMedia.type === 'video' ? '⬇ 保存视频' : '⬇ 保存图片'}</button>
         </div></Portal>
       )}
       {videoPreview && (
