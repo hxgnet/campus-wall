@@ -2145,3 +2145,43 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--prim
  .direct-chat-page .chat-box,.group-chat-page .chat-box{min-height:0!important;height:0!important;flex:1 1 0!important;padding:12px 4px 18px}
  .report-evidence-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+
+/* Keep chat navigation and conversation actions pinned above the message viewport. */
+.direct-chat-page .direct-chat-container,
+.group-chat-page .group-chat-container.chat-layout-container{
+  display:flex!important;flex-direction:column!important;
+  height:calc(100dvh - 140px);min-height:0!important;max-height:calc(100dvh - 140px);
+  overflow:visible;
+}
+.chat-fixed-top{
+  position:sticky;top:0;z-index:70;flex:0 0 auto;
+  background:var(--canvas);padding-bottom:4px;border-bottom:1px solid var(--line);
+}
+.chat-fixed-top .chat-top-links{margin:0;padding:8px 0 5px}
+.chat-fixed-top .chat-header{position:static!important;top:auto!important;z-index:auto!important}
+.direct-chat-page .chat-box,.group-chat-page .chat-box{
+  flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
+  touch-action:pan-y!important;
+}
+.direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{
+  position:sticky!important;bottom:0!important;z-index:75;flex:0 0 auto;
+  background:var(--canvas);border-top:1px solid var(--line);
+  padding:9px 0 max(8px,env(safe-area-inset-bottom));
+}
+.direct-chat-page .chat-composer-area .chat-form,.group-chat-page .chat-composer-area .chat-form{margin:0}
+@media(max-width:700px){
+ .direct-chat-page .direct-chat-container,.group-chat-page .group-chat-container.chat-layout-container{
+   height:calc(100dvh - 178px);max-height:calc(100dvh - 178px);min-height:0!important;
+ }
+ .chat-fixed-top{top:60px}
+ .chat-fixed-top .chat-top-links{padding:4px 0}
+ .direct-chat-page .chat-box,.group-chat-page .chat-box{
+   flex:1 1 0!important;height:0!important;min-height:0!important;padding:10px 4px 14px;
+ }
+ .direct-chat-page .chat-composer-area,.group-chat-page .chat-composer-area{
+   bottom:calc(67px + env(safe-area-inset-bottom))!important;padding:8px 0 9px;
+ }
+}
