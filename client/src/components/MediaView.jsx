@@ -1,4 +1,3 @@
-import { AppIcon } from './IconPicker.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import Portal from './Portal.jsx';
 
@@ -22,7 +21,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const stickerItems = items.filter((m) => m.type === 'sticker');
   const stackedImages = stacked && !small && !fullImage;
   const browseItems = previewImages?.length ? previewImages.map((url) => ({ type: 'image', url })) : imageItems;
-  const canBrowse = !small && browseItems.length > 1;
+  const canBrowse = !small && (previewImages?.length > 1 || (stacked && imageItems.length > 1));
 
   useEffect(() => {
     if (previewIndex !== null && previewIndex >= browseItems.length) setPreviewIndex(null);
@@ -84,7 +83,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
       <img src={m.url} alt={`帖子图片 ${imageIndex + 1}`} loading="lazy" />
       {m.type === 'live' && <span className="media-live-badge">实况</span>}
       {(!stackedImages || imageIndex === 0) && (
-        <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'image')}><AppIcon name="Download" size={15}/> 保存</button>
+        <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'image')}>⬇ 保存</button>
       )}
     </a>
   );
@@ -101,7 +100,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
         >
-          <span className="media-file-icon"><AppIcon name="Paperclip" size={18}/></span>
+          <span className="media-file-icon">📎</span>
           <span className="media-file-name">{m.name || '文件'}</span>
           <span className="media-file-go">下载</span>
         </a>
@@ -113,13 +112,13 @@ export default function MediaView({ media, images, small = false, stacked = fals
           <video src={m.url} controls preload="metadata" playsInline className="media-video" onError={() => setVideoErrors((prev) => ({ ...prev, [m.url]: true }))} />
           {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={m.url} download={m.name || undefined} target="_blank" rel="noopener noreferrer">下载原视频</a></div>}
           <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : setVideoPreview(m)}>⛶ 查看帖子 / 放大播放</button>
-          <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video', m.name)}><AppIcon name="Download" size={15}/> 保存</button>
+          <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video', m.name)}>⬇ 保存</button>
         </div>
       );
     }
     return (
       <div key={`${m.url}-${i}`} className="media-audio" onClick={(e) => e.stopPropagation()}>
-        <span className="media-audio-icon"><AppIcon name="Mic" size={20}/></span>
+        <span className="media-audio-icon">🎙️</span>
         <audio src={m.url} controls preload="metadata" />
       </div>
     );
@@ -127,7 +126,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   const stepImage = (e, direction) => {
     e.stopPropagation();
-    setPreviewIndex((current) => (current + direction + browseItems.length) % browseItems.length);
+    setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
   };
   const currentImage = previewIndex === null ? null : browseItems[previewIndex];
   useEffect(() => {
@@ -252,24 +251,8 @@ export default function MediaView({ media, images, small = false, stacked = fals
               <span className="image-modal-counter">{previewIndex + 1} / {browseItems.length}</span>
             </>
           )}
-          {canBrowse && (
-            <div className="image-modal-thumbnails" role="group" aria-label="图片快速跳转">
-              {browseItems.map((item, index) => (
-                <button
-                  type="button"
-                  key={`${item.url}-thumb-${index}`}
-                  className={`image-modal-thumb ${index === previewIndex ? 'active' : ''}`}
-                  aria-label={`跳转到第 ${index + 1} 张图片`}
-                  aria-current={index === previewIndex ? 'true' : undefined}
-                  onClick={(e) => { e.stopPropagation(); setPreviewIndex(index); }}
-                >
-                  <img src={item.url} alt="" loading="lazy" />
-                </button>
-              ))}
-            </div>
-          )}
           <button type="button" className="image-modal-close" aria-label="关闭图片预览" onClick={(e) => { e.stopPropagation(); setPreviewIndex(null); }}>×</button>
-          <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}><AppIcon name="Download" size={15}/> 保存图片</button>
+          <button type="button" className="media-save image-modal-save" onClick={(e) => saveMedia(e, currentImage.url, 'image')}>⬇ 保存图片</button>
         </div></Portal>
       )}
       {videoPreview && (
