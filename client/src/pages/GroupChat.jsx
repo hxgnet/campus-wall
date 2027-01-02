@@ -345,6 +345,7 @@ export default function GroupChat() {
               <div className="post-time">UID {group.uid} · 群聊</div>
             </div>
           </div>
+          </div>
           <div className="group-join-card">
             <div className="group-join-icon"><AppIcon name="Users" size={28}/></div>
             <div className="group-join-title">{group.name}</div>
