@@ -1657,3 +1657,120 @@ button:disabled,[role="button"][aria-disabled="true"]{
 .icon-picker-grid button.selected svg{color:var(--primary)}
 .icon-picker-grid button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon-picker-empty{grid-column:1/-1;padding:20px;text-align:center;color:var(--muted);font-size:12px}
+
+ 
+/* Admin user modal layout repair: segmented navigation and independent content scrolling */
+.admin-detail-overlay{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:calc(12px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;
+}
+.admin-detail-overlay .admin-detail-box[data-active-tab]{
+  display:flex!important;
+  flex-direction:column!important;
+  width:min(680px,100%)!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+  min-height:0!important;
+  overflow:hidden!important;
+  padding:14px!important;
+  box-sizing:border-box!important;
+}
+.admin-detail-overlay .admin-user-header,
+.admin-detail-overlay .admin-detail-head,
+.admin-detail-overlay .admin-user-hero,
+.admin-detail-overlay .admin-user-tabs,
+.admin-detail-overlay .admin-detail-actions{
+  flex:0 0 auto!important;
+  min-width:0;
+}
+.admin-detail-overlay .admin-user-header,
+.admin-detail-overlay .admin-detail-head{
+  position:relative!important;
+  top:auto!important;
+  margin:0 0 10px!important;
+  padding:4px 0 10px!important;
+}
+.admin-detail-overlay .admin-user-hero{
+  margin:0 0 10px!important;
+  min-width:0;
+}
+.admin-detail-overlay .admin-user-tabs{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  gap:6px!important;
+  overflow-x:auto!important;
+  overflow-y:hidden!important;
+  padding:2px 1px 9px!important;
+  margin:0 0 4px!important;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+}
+.admin-detail-overlay .admin-user-tabs::-webkit-scrollbar{display:none}
+.admin-detail-overlay .admin-user-tabs button{
+  flex:0 0 auto!important;
+  min-height:34px!important;
+  padding:7px 11px!important;
+  border-radius:10px!important;
+  font-size:12px!important;
+  white-space:nowrap!important;
+}
+.admin-detail-overlay .admin-user-tabs button.active{
+  background:var(--primary)!important;
+  color:#fff!important;
+  border-color:var(--primary)!important;
+  box-shadow:0 3px 10px color-mix(in srgb,var(--primary) 22%,transparent)!important;
+}
+.admin-detail-overlay .admin-user-content{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:0 2px 8px 0!important;
+}
+.admin-detail-overlay .admin-user-content [data-panel]{min-width:0}
+.admin-detail-overlay .admin-detail-box[data-active-tab="overview"] [data-panel]:not([data-panel="overview"]),
+.admin-detail-overlay .admin-detail-box[data-active-tab="edit"] [data-panel]:not([data-panel="edit"]),
+.admin-detail-overlay .admin-detail-box[data-active-tab="security"] [data-panel]:not([data-panel="security"]),
+.admin-detail-overlay .admin-detail-box[data-active-tab="activity"] [data-panel]:not([data-panel="activity"]){
+  display:none!important;
+}
+.admin-detail-overlay .admin-user-content .admin-detail-grid{
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))!important;
+  min-width:0;
+}
+.admin-detail-overlay .admin-user-content .admin-detail-item,
+.admin-detail-overlay .admin-user-content .form-group{min-width:0;overflow-wrap:anywhere}
+.admin-detail-overlay .admin-user-content input,
+.admin-detail-overlay .admin-user-content textarea,
+.admin-detail-overlay .admin-user-content select{max-width:100%;min-width:0;box-sizing:border-box}
+.admin-detail-overlay .admin-detail-actions{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  gap:7px!important;
+  padding:10px 0 0!important;
+  margin:8px 0 0!important;
+  border-top:1px solid var(--border)!important;
+  background:var(--paper)!important;
+}
+.admin-detail-overlay .admin-detail-actions .btn{
+  flex:1 1 auto;
+  min-width:fit-content;
+}
+@media(max-width:700px){
+  .admin-detail-overlay{padding:calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom))!important}
+  .admin-detail-overlay .admin-detail-box[data-active-tab]{
+    width:100%!important;
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+    border-radius:16px!important;
+    padding:12px!important;
+  }
+  .admin-detail-overlay .admin-user-hero{gap:10px!important}
+  .admin-detail-overlay .admin-user-hero-tags{flex-wrap:wrap!important}
+  .admin-detail-overlay .admin-detail-actions .btn{flex:1 1 calc(50% - 7px);font-size:12px}
+}
