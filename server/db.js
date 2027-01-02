@@ -386,6 +386,7 @@ const DDL = `
     user_id INTEGER,
     reported_uid TEXT,
     reason TEXT NOT NULL,
+    media TEXT NOT NULL DEFAULT '[]',
     status TEXT DEFAULT 'pending',
     created_at TEXT NOT NULL DEFAULT ${LOCAL_NOW}
   );
@@ -400,6 +401,7 @@ const DDL = `
   );
 
   ALTER TABLE reports ADD COLUMN IF NOT EXISTS reported_uid TEXT;
+  ALTER TABLE reports ADD COLUMN IF NOT EXISTS media TEXT NOT NULL DEFAULT '[]';
   ALTER TABLE users ADD COLUMN IF NOT EXISTS show_liked_posts BOOLEAN NOT NULL DEFAULT FALSE;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS show_commented_posts BOOLEAN NOT NULL DEFAULT FALSE;
   ALTER TABLE users ADD COLUMN IF NOT EXISTS show_favorited_posts BOOLEAN NOT NULL DEFAULT FALSE;
