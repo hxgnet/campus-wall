@@ -188,8 +188,8 @@ export default {
         } else {
           return new Response('缺少附件内容', { status: 400 });
         }
-        const filename = requestedName.replace(/[\\/\\r\\n"]/g, '_').slice(0, 120) || 'campus-wall-export';
-        const asciiName = filename.replace(/[^\\x20-\\x7E]/g, '_');
+        const filename = requestedName.split('/').join('_').split('\\\\').join('_').replaceAll('\\r', '_').replaceAll('\\n', '_').replaceAll('"', '_').slice(0, 120) || 'campus-wall-export';
+        const asciiName = Array.from(filename).map(ch => { const code = ch.charCodeAt(0); return code >= 32 && code <= 126 ? ch : '_'; }).join('');
         const headers = new Headers();
         headers.set('Content-Type', contentType);
         headers.set('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
@@ -251,7 +251,7 @@ export default {
         const safeName = requestedName.replace(/[\\/\r\n"]/g, '_').slice(0, 120) || rawName;
         const headers = new Headers();
         headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
-        const asciiName = safeName.replace(/[^\\x20-\\x7E]/g, '_');
+        const asciiName = Array.from(safeName).map(ch => { const code = ch.charCodeAt(0); return code >= 32 && code <= 126 ? ch : '_'; }).join('');
         headers.set('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
         headers.set('Cache-Control', 'private, no-store');
         if (upstream.headers.get('Content-Length')) headers.set('Content-Length', upstream.headers.get('Content-Length'));
