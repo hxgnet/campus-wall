@@ -93,7 +93,9 @@ export default function Profile() {
   const [profileTab, setProfileTab] = useState('posts');
   const [cameraPhotos, setCameraPhotos] = useState([]);
   const [cameraPhotosLoading, setCameraPhotosLoading] = useState(false);
+  const [cameraPhotoUploading, setCameraPhotoUploading] = useState(() => new Set());
   const [cameraPhotoUrls, setCameraPhotoUrls] = useState({});
+  const [cameraPhotoPreview, setCameraPhotoPreview] = useState(null);
   const [publicCameraPhotos, setPublicCameraPhotos] = useState([]);
   const [interactions, setInteractions] = useState({ liked: [], favorited: [], commented: [] });
   const [interactionsLoading, setInteractionsLoading] = useState(false);
@@ -121,7 +123,9 @@ export default function Profile() {
   }, [cameraPhotos]);
 
   const toggleCameraPhotoOnProfile = async photo => {
+    if (cameraPhotoUploading.has(photo.id)) return;
     const nextVisible = !photo.showOnProfile;
+    setCameraPhotoUploading(current => new Set(current).add(photo.id));
     try {
       let serverPhoto = photo.serverId ? { id: photo.serverId, url: photo.publicUrl } : null;
       if (nextVisible && !serverPhoto) {
@@ -136,7 +140,12 @@ export default function Profile() {
       setCameraPhotos(rows => rows.map(row => row.id === photo.id ? updated : row));
       const refreshed = await api.getCameraGallery(id);
       setPublicCameraPhotos(Array.isArray(refreshed) ? refreshed : []);
-    } catch (err) { console.warn('更新公开主页相册失败', err); appAlert(err.message || '保存失败，请稍后重试。'); }
+    } catch (err) {
+      console.warn('更新公开主页相册失败', err);
+      appAlert(err.message || '保存失败，请稍后重试。');
+    } finally {
+      setCameraPhotoUploading(current => { const next = new Set(current); next.delete(photo.id); return next; });
+    }
   };
 
   const removeCameraPhoto = async photo => {
@@ -683,11 +692,12 @@ export default function Profile() {
             <h3 style={{ marginBottom: 8 }}>本机拍摄相册</h3>
             <p className="muted" style={{ fontSize: 12, marginBottom: 12 }}>勾选“展示在主页”会将照片上传到公开相册，任何人都能查看；取消勾选只会从主页隐藏。本机相册仍独立保留。</p>
             {cameraPhotosLoading ? <div className="loading">正在读取相册…</div> : cameraPhotos.length === 0 ? <div className="empty">还没有通过校园相机拍摄的照片</div> : <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
-              {cameraPhotos.map(photo => <article key={photo.id} style={{ minWidth: 0, border: '1px solid var(--border-color)', borderRadius: 10, overflow: 'hidden', background: 'var(--bg-secondary)' }}>
-                {cameraPhotoUrls[photo.id] && <img src={cameraPhotoUrls[photo.id]} alt="本机拍摄照片" style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }} />}
-                <div style={{ padding: 9 }}><div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 8 }}>{new Date(photo.createdAt).toLocaleString()}</div>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 8 }}><input type="checkbox" checked={!!photo.showOnProfile} onChange={() => toggleCameraPhotoOnProfile(photo)} /> 展示在主页</label>
+              {cameraPhotos.map(photo => <article key={photo.id} style={{ minWidth: 0, border: '1px solid var(--line)', borderRadius: 12, overflow: 'hidden', background: 'var(--paper)' }}>
+                {cameraPhotoUrls[photo.id] && <button type="button" aria-label="预览本机照片" onClick={() => setCameraPhotoPreview(photo.id)} style={{ display: 'block', width: '100%', padding: 0, border: 0, background: 'transparent' }}><img src={cameraPhotoUrls[photo.id]} alt="本机拍摄照片" style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }} /></button>}
+                <div style={{ padding: 9 }}><div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 8 }}>{new Date(photo.createdAt).toLocaleString()}</div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 8 }}><input type="checkbox" checked={!!photo.showOnProfile} disabled={cameraPhotoUploading.has(photo.id)} onChange={() => toggleCameraPhotoOnProfile(photo)} /> {cameraPhotoUploading.has(photo.id) ? '正在上传服务器…' : '展示在主页'}</label>
                   <span className="muted" style={{ fontSize: 11 }}>{photo.showOnProfile ? '已上传并公开展示' : '仅保存在本机'}</span>
+                  {photo.publicUrl && <a className="btn btn-secondary btn-block" style={{ marginTop: 7 }} href={photo.publicUrl} target="_blank" rel="noopener noreferrer">打开图片原始 URL</a>}
                   <button type="button" className="btn btn-secondary btn-block" style={{ marginTop: 7 }} onClick={() => removeCameraPhoto(photo)}>删除本地照片</button>
                 </div>
               </article>)}
@@ -695,7 +705,7 @@ export default function Profile() {
           </section>
         ) : profileTab === 'posts' ? (
           <>
-            {publicCameraPhotos.length > 0 && <section style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 10 }}>相册精选</h3><MediaView images={publicCameraPhotos.map(photo => photo.url)} compactGrid /></section>}
+            {publicCameraPhotos.length > 0 && <section style={{ marginBottom: 18 }}><h3 style={{ marginBottom: 10 }}>相册精选</h3><div className="profile-camera-public-grid">{publicCameraPhotos.map((photo) => <article key={photo.id} className="profile-camera-public-item"><MediaView images={[photo.url]} /><a className="btn btn-secondary btn-block" href={photo.url} target="_blank" rel="noopener noreferrer">打开图片原始 URL</a></article>)}</div></section>}
             <h3 style={{ marginBottom: 12 }}>{isMe ? '我的帖子' : 'TA 的帖子'}</h3>
             {posts.length === 0 ? (
               <div className="empty"><div className="empty-icon"><AppIcon name="Inbox" size={28}/></div><div>暂无帖子</div></div>
@@ -721,6 +731,7 @@ export default function Profile() {
       </div>
 
       {showProfileShare && (
+        {cameraPhotoPreview && cameraPhotoUrls[cameraPhotoPreview] && <Portal><div className="image-modal" role="dialog" aria-modal="true" aria-label="本机照片预览" onClick={() => setCameraPhotoPreview(null)}><div className="image-modal-stage" onClick={(e) => e.stopPropagation()}><img className="image-swap" src={cameraPhotoUrls[cameraPhotoPreview]} alt="本机照片预览" /></div><button type="button" className="image-modal-close" onClick={() => setCameraPhotoPreview(null)} aria-label="关闭预览">×</button></div></Portal>}
         <Portal><div className="modal-overlay" onClick={() => setShowProfileShare(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">分享个人主页</div>
