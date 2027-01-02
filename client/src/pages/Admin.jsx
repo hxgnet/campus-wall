@@ -1838,7 +1838,7 @@ export default function Admin() {
       </div>
       {modalImg && <div className="image-modal" onClick={() => setModalImg(null)}><img src={modalImg} alt="" /></div>}
 
-      {userDetail && (<Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}><div className="modal-box admin-detail-box" style={{maxHeight:'85vh',overflowY:'auto'}} onClick={e=>e.stopPropagation()}><header className="admin-user-header">
+      {userDetail && (<Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}><div className="modal-box admin-detail-box" data-active-tab={userDetailTab} style={{maxHeight:'85vh',overflowY:'auto'}} onClick={e=>e.stopPropagation()}><header className="admin-user-header">
               <div className="admin-user-heading">
                 <span className="admin-user-heading-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg></span>
                 <div className="admin-user-heading-copy"><span className="admin-user-eyebrow">USER MANAGEMENT · CONTROL CENTER</span><h3>用户档案</h3><p>账号资料、权限、安全与活动记录</p></div>
