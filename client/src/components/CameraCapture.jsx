@@ -7,27 +7,65 @@ import { api } from '../api.js';
 const CAMERA_GALLERY_DB = 'campus-camera-gallery-v1';
 const CAMERA_WATERMARK_TEXT = "GHXser&鹏山实验";
 const CAMERA_WATERMARK_LOGO = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1080 1080\"><path fill=\"white\" fill-rule=\"evenodd\" d=\"M 283,114 L 278,119 L 274,128 L 274,138 L 278,147 L 367,236 L 365,237 L 355,233 L 331,228 L 305,227 L 287,229 L 250,240 L 233,249 L 216,261 L 199,277 L 180,303 L 168,329 L 160,366 L 161,402 L 171,438 L 181,458 L 192,474 L 218,500 L 236,512 L 252,520 L 280,529 L 301,532 L 323,532 L 352,527 L 370,521 L 385,513 L 386,514 L 386,802 L 337,810 L 291,810 L 262,804 L 248,798 L 236,790 L 225,779 L 219,770 L 211,751 L 206,721 L 206,695 L 209,662 L 204,651 L 194,644 L 178,644 L 171,648 L 164,658 L 160,684 L 159,716 L 162,747 L 172,781 L 188,808 L 212,831 L 243,847 L 275,855 L 291,857 L 335,857 L 356,854 L 362,855 L 285,933 L 281,942 L 281,951 L 284,959 L 290,965 L 297,968 L 308,968 L 318,963 L 415,866 L 422,863 L 431,853 L 434,842 L 434,538 L 614,538 L 633,560 L 632,852 L 635,858 L 642,865 L 656,869 L 665,867 L 675,860 L 681,849 L 767,727 L 865,848 L 873,866 L 878,871 L 888,875 L 896,875 L 905,871 L 911,865 L 915,854 L 914,793 L 920,695 L 920,637 L 915,593 L 903,549 L 885,512 L 872,494 L 858,479 L 833,461 L 813,452 L 799,449 L 796,446 L 785,419 L 749,351 L 728,319 L 674,246 L 661,237 L 648,237 L 641,240 L 635,246 L 631,257 L 633,268 L 632,484 L 422,223 L 314,116 L 303,110 L 291,110 Z M 681,620 L 736,688 L 681,768 Z M 867,599 L 869,602 L 873,635 L 873,699 L 869,769 L 867,776 L 795,687 L 831,640 Z M 777,492 L 797,496 L 818,507 L 839,528 L 852,551 L 842,557 L 815,586 L 765,649 L 683,547 L 690,537 L 705,522 L 732,503 L 755,494 Z M 681,335 L 717,389 L 746,447 L 745,449 L 729,453 L 713,460 L 682,481 L 680,480 Z M 434,314 L 577,491 L 576,492 L 433,491 Z M 304,274 L 329,275 L 348,280 L 365,288 L 386,302 L 385,387 L 288,387 L 274,392 L 266,403 L 266,419 L 275,430 L 281,433 L 386,435 L 385,457 L 356,476 L 343,481 L 323,485 L 301,485 L 285,482 L 273,478 L 247,463 L 229,445 L 222,435 L 213,417 L 207,393 L 207,367 L 211,348 L 221,326 L 230,313 L 245,298 L 261,287 L 279,279 Z\"/></svg>";
-const drawCameraWatermark = async (ctx, side) => {
+const drawCameraWatermark = async (ctx, side, user = {}) => {
   const image = new Image();
   image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(CAMERA_WATERMARK_LOGO);
   await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
   const padding = Math.max(14, Math.round(side * 0.025));
   const fontSize = Math.max(14, Math.round(side * 0.022));
+  const metaSize = Math.max(11, Math.round(fontSize * 0.72));
+  const lineGap = Math.round(metaSize * 1.42);
   const logoSize = Math.round(fontSize * 1.8);
+  const userName = String(user.nickname || user.username || user.uid || '校园用户').slice(0, 32);
+  const userId = String(user.uid || user.id || '未知').slice(0, 40);
+  const timeText = new Date().toLocaleString('zh-CN', { hour12: false });
   ctx.save();
   ctx.font = '600 ' + fontSize + 'px Arial, sans-serif';
-  const textWidth = ctx.measureText(CAMERA_WATERMARK_TEXT).width;
-  const totalWidth = logoSize + Math.round(fontSize * 0.55) + textWidth;
+  const brandWidth = ctx.measureText(CAMERA_WATERMARK_TEXT).width;
+  ctx.font = '500 ' + metaSize + 'px Arial, sans-serif';
+  const metaLines = ['用户：' + userName, 'ID：' + userId, '时间：' + timeText];
+  const textWidth = Math.max(brandWidth, ...metaLines.map(line => ctx.measureText(line).width));
+  const textGap = Math.round(fontSize * 0.55);
+  const totalWidth = logoSize + textGap + textWidth;
+  const textHeight = fontSize + lineGap * 3;
+  const boxHeight = Math.max(logoSize, textHeight);
   const left = side - padding - totalWidth;
-  const top = side - padding - logoSize;
-  ctx.fillStyle = 'rgba(0,0,0,.34)';
-  ctx.fillRect(left - padding * .45, top - padding * .28, totalWidth + padding * .9, logoSize + padding * .56);
+  const top = side - padding - boxHeight;
+  ctx.fillStyle = 'rgba(0,0,0,.48)';
+  ctx.fillRect(left - padding * .45, top - padding * .28, totalWidth + padding * .9, boxHeight + padding * .56);
   ctx.shadowColor = 'rgba(0,0,0,.7)';
   ctx.shadowBlur = Math.max(2, fontSize * .2);
-  ctx.drawImage(image, left, top, logoSize, logoSize);
+  ctx.drawImage(image, left, top + (boxHeight - logoSize) / 2, logoSize, logoSize);
   ctx.fillStyle = '#fff';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(CAMERA_WATERMARK_TEXT, left + logoSize + Math.round(fontSize * .55), top + logoSize / 2);
+  ctx.textBaseline = 'top';
+  const textLeft = left + logoSize + textGap;
+  ctx.font = '600 ' + fontSize + 'px Arial, sans-serif';
+  ctx.fillText(CAMERA_WATERMARK_TEXT, textLeft, top);
+  ctx.font = '500 ' + metaSize + 'px Arial, sans-serif';
+  metaLines.forEach((line, index) => ctx.fillText(line, textLeft, top + fontSize + index * lineGap));
+  ctx.restore();
+};
+const drawCameraWatermarkOverlay = (ctx, width, height, user = {}) => {
+  const size = Math.max(12, Math.round(Math.min(width, height) * 0.018));
+  const gap = Math.round(size * 1.35);
+  const padding = Math.round(size * 0.65);
+  const lines = [
+    CAMERA_WATERMARK_TEXT,
+    '用户：' + String(user.nickname || user.username || user.uid || '校园用户').slice(0, 32),
+    'ID：' + String(user.uid || user.id || '未知').slice(0, 40),
+    '时间：' + new Date().toLocaleString('zh-CN', { hour12: false }),
+  ];
+  ctx.save();
+  ctx.font = '600 ' + size + 'px Arial, sans-serif';
+  const boxWidth = Math.max(...lines.map(line => ctx.measureText(line).width)) + padding * 2;
+  const boxHeight = lines.length * gap + padding;
+  const left = width - boxWidth - padding;
+  const top = height - boxHeight - padding;
+  ctx.fillStyle = 'rgba(0,0,0,.48)';
+  ctx.fillRect(left, top, boxWidth, boxHeight);
+  ctx.fillStyle = '#fff';
+  ctx.textBaseline = 'top';
+  lines.forEach((line, index) => ctx.fillText(line, left + padding, top + Math.round(padding / 2) + index * gap));
   ctx.restore();
 };
 const openCameraGalleryDB = () => new Promise((resolve,reject) => {
@@ -39,12 +77,13 @@ const openCameraGalleryDB = () => new Promise((resolve,reject) => {
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error);
 });
-const saveCameraGalleryPhoto = async blob => {
+const saveCameraGalleryPhoto = async (blob, type = 'image') => {
   const db = await openCameraGalleryDB();
   const id = 'camera-' + Date.now() + '-' + Math.random().toString(16).slice(2);
   await new Promise((resolve,reject) => {
     const tx = db.transaction('photos','readwrite');
-    tx.objectStore('photos').put({ id, blob, createdAt: Date.now(), showOnProfile: false, name: '校园照片_' + new Date().toISOString().replace(/[:.]/g,'-') + '.jpg' });
+    const ext = type === 'video' ? (String(blob.type || '').includes('mp4') ? '.mp4' : '.webm') : '.jpg';
+    tx.objectStore('photos').put({ id, blob, type, createdAt: Date.now(), showOnProfile: false, name: '校园媒体_' + new Date().toISOString().replace(/[:.]/g,'-') + ext });
     tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
   });
   db.close();
@@ -81,7 +120,7 @@ const FILTERS = [
   { id:'night', name:'夜色', group:'氛围', css:'brightness(1.12) saturate(1.2) contrast(1.1)' },
 ];
 
-export default function CameraCapture({ onClose, onCapture }) {
+export default function CameraCapture({ onClose, onCapture, user = {} }) {
   const videoRef=useRef(null), streamRef=useRef(null), recorderRef=useRef(null), chunksRef=useRef([]), timerRef=useRef(null),recordCanvasRef=useRef(null),rafRef=useRef(null);
   const [ready,setReady]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState('photo'),[recording,setRecording]=useState(false),[liveLeft,setLiveLeft]=useState(0),[attempt,setAttempt]=useState(0);
   const [facing,setFacing]=useState('environment'),[filter,setFilter]=useState('none'),[filterStrength,setFilterStrength]=useState(100),[brightness,setBrightness]=useState(100),[exposureEV,setExposureEV]=useState(0),[contrast,setContrast]=useState(100),[saturation,setSaturation]=useState(100),[warmth,setWarmth]=useState(0),[tint,setTint]=useState(0),[fade,setFade]=useState(0),[vignette,setVignette]=useState(0),[mirrorSelfie,setMirrorSelfie]=useState(true),[videoLimit,setVideoLimit]=useState(0),[focusMarker,setFocusMarker]=useState(null);
@@ -169,8 +208,10 @@ export default function CameraCapture({ onClose, onCapture }) {
   },[attempt,facing]);
   const deliverCapture=async payload=>{
     if(payload?.photoBlob){
-      // 等待本机副本写入完成后再关闭相机，避免页面退出时丢失照片。
-      try{await saveCameraGalleryPhoto(payload.photoBlob);}catch(err){console.warn('本地相机相册保存失败',err);alert('本机相册保存失败，请检查设备存储空间；照片仍会继续提交。');}
+      try{await saveCameraGalleryPhoto(payload.photoBlob, 'image');}catch(err){console.warn('本机相机相册保存失败',err);alert('本机相册保存失败，请检查设备存储空间；照片仍会继续提交。');}
+    }
+    if(payload?.videoBlob){
+      try{await saveCameraGalleryPhoto(payload.videoBlob, 'video');}catch(err){console.warn('本机视频相册保存失败',err);alert('本机视频保存失败，请检查设备存储空间；视频仍会继续提交。');}
     }
     onCapture(payload);
     onClose();
@@ -197,15 +238,15 @@ export default function CameraCapture({ onClose, onCapture }) {
     x.drawImage(v,sx,sy,side,side,0,0,side,side);x.filter='none';
     if(fade>0){x.save();x.globalAlpha=fade/100*.18;x.fillStyle='#eee6d4';x.fillRect(0,0,side,side);x.restore();}
     if(vignette>0){const g=x.createRadialGradient(side/2,side/2,side*.18,side/2,side/2,side*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+(vignette/100*.55)+')');x.fillStyle=g;x.fillRect(0,0,side,side);}
-    if(watermarkEnabled){try{await drawCameraWatermark(x,side);}catch(err){console.warn('相机水印绘制失败',err);}}
+    if(watermarkEnabled){try{await drawCameraWatermark(x,side,user);}catch(err){console.warn('相机水印绘制失败',err);}}
     return new Promise(resolve=>c.toBlob(resolve,'image/jpeg',quality));
   };
   const pickMime=()=>['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
-  const startRecorder=()=>{try{const v=videoRef.current;if(!v?.videoWidth)throw new Error('camera not ready');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;recordCanvasRef.current=c;const ctx=c.getContext('2d',{alpha:false});if(!ctx)throw new Error('无法创建全分辨率录像画布');const draw=()=>{if(!recordCanvasRef.current)return;ctx.filter=videoFilter;if(facing==='user'&&mirrorSelfie){ctx.save();ctx.translate(c.width,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,c.width,c.height);ctx.restore();}else ctx.drawImage(v,0,0,c.width,c.height);ctx.filter='none';rafRef.current=requestAnimationFrame(draw);};draw();const output=c.captureStream(30);streamRef.current.getAudioTracks().forEach(t=>output.addTrack(t));const mime=pickMime(),r=new MediaRecorder(output,mime?{mimeType:mime}:undefined);chunksRef.current=[];r.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data);};recorderRef.current=r;r.onstop=()=>{output.getTracks().forEach(t=>t.stop());recordCanvasRef.current=null;if(rafRef.current)cancelAnimationFrame(rafRef.current);};r.start();setRecording(true);if(videoLimit>0){videoTimerRef.current=setTimeout(async()=>{const blob=await stopRecorder();if(blob){onCapture({type:'video',videoBlob:blob});onClose();}},videoLimit*1000);}return r;}catch(e){console.error('filtered recording unavailable',e);return null;}};
+  const startRecorder=()=>{try{const v=videoRef.current;if(!v?.videoWidth)throw new Error('camera not ready');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;recordCanvasRef.current=c;const ctx=c.getContext('2d',{alpha:false});if(!ctx)throw new Error('无法创建全分辨率录像画布');const draw=()=>{if(!recordCanvasRef.current)return;ctx.filter=videoFilter;if(facing==='user'&&mirrorSelfie){ctx.save();ctx.translate(c.width,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,c.width,c.height);ctx.restore();}else ctx.drawImage(v,0,0,c.width,c.height);ctx.filter='none';if(watermarkEnabled)drawCameraWatermarkOverlay(ctx,c.width,c.height,user);rafRef.current=requestAnimationFrame(draw);};draw();const output=c.captureStream(30);streamRef.current.getAudioTracks().forEach(t=>output.addTrack(t));const mime=pickMime(),r=new MediaRecorder(output,mime?{mimeType:mime}:undefined);chunksRef.current=[];r.ondataavailable=e=>{if(e.data?.size)chunksRef.current.push(e.data);};recorderRef.current=r;r.onstop=()=>{output.getTracks().forEach(t=>t.stop());recordCanvasRef.current=null;if(rafRef.current)cancelAnimationFrame(rafRef.current);};r.start();setRecording(true);if(videoLimit>0){videoTimerRef.current=setTimeout(async()=>{const blob=await stopRecorder();if(blob){await deliverCapture({type:'video',videoBlob:blob});}},videoLimit*1000);}return r;}catch(e){console.error('filtered recording unavailable',e);return null;}};
   const stopRecorder=()=>new Promise(resolve=>{if(videoTimerRef.current){clearTimeout(videoTimerRef.current);videoTimerRef.current=null;}const r=recorderRef.current;if(!r||r.state==='inactive'){resolve(null);return;}const prior=r.onstop;r.onstop=()=>{prior?.();setRecording(false);resolve(new Blob(chunksRef.current,{type:r.mimeType||'video/webm'}));};r.stop();});
   const setHardware=async(key,value)=>{setSettings(s=>({...s,[key]:value}));const track=streamRef.current?.getVideoTracks?.()[0];if(!track)return;try{await track.applyConstraints({advanced:[{[key]:value}]});setHardwareStatus('硬件参数已应用');}catch(err){setHardwareStatus('设备拒绝了该硬件参数；软件画面调整仍可使用');console.debug('camera constraint rejected',key,value,err);}};
   const takePhoto=async()=>{if(timer){setCountdown(timer);let n=timer;timerRef.current=setInterval(()=>{n--;setCountdown(n);if(n<=0){clearInterval(timerRef.current);setCountdown(0);snapBlob().then(blob=>{if(blob){deliverCapture({type:'image',photoBlob:blob});}});}},1000);return;}const blob=await snapBlob();if(blob){deliverCapture({type:'image',photoBlob:blob});}};
-  const toggleVideo=async()=>{if(!recording){if(!startRecorder())alert('当前设备不支持录像');return;}const blob=await stopRecorder();if(blob){onCapture({type:'video',videoBlob:blob});onClose();}};
+  const toggleVideo=async()=>{if(!recording){if(!startRecorder())alert('当前设备不支持录像');return;}const blob=await stopRecorder();if(blob){await deliverCapture({type:'video',videoBlob:blob});}};
   const takeLive=async()=>{if(recording)return;const photo=await snapBlob();if(!photo)return;if(!startRecorder()){deliverCapture({type:'image',photoBlob:photo});return;}let n=3;setLiveLeft(n);timerRef.current=setInterval(async()=>{n--;setLiveLeft(n);if(n<=0){clearInterval(timerRef.current);const video=await stopRecorder();deliverCapture(video?{type:'live',photoBlob:photo,videoBlob:video}:{type:'image',photoBlob:photo});}},1000);};
   const shutter=()=>{if(!ready||countdown)return;if(mode==='photo')takePhoto();else if(mode==='video')toggleVideo();else takeLive();};
   const focusAt=async e=>{
