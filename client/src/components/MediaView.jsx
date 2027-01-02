@@ -126,7 +126,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   const stepImage = (e, direction) => {
     e.stopPropagation();
-    setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
+    setPreviewIndex((current) => (current + direction + browseItems.length) % browseItems.length);
   };
   const currentImage = previewIndex === null ? null : browseItems[previewIndex];
   useEffect(() => {
