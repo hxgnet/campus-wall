@@ -226,6 +226,7 @@ export default function Messages() {
   return (
     <div className="page direct-chat-page">
       <div className="container direct-chat-container">
+        <div className="chat-fixed-top">
         <div className="chat-top-links">
           <button className="back-btn" onClick={() => { if (window.history.length > 1) navigate(-1); else navigate('/messages'); }}>← 返回</button>
           <button className="btn-text" onClick={() => navigate('/messages')}><AppIcon name="MessageCircle" size={15}/> 私信中心</button>
@@ -242,6 +243,7 @@ export default function Messages() {
           <button className="reply-link" onClick={toggleBlock} style={{ color: 'var(--danger)' }}>
             {blocked ? '取消拉黑' : '拉黑'}
           </button>
+        </div>
         </div>
         <div ref={chatBoxRef} className="chat-box" role="log" aria-live="polite" aria-label="私信消息记录">
           {loading ? <div className="loading">加载中...</div> :
