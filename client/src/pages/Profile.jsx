@@ -730,8 +730,8 @@ export default function Profile() {
         )}
       </div>
 
+      {cameraPhotoPreview && cameraPhotoUrls[cameraPhotoPreview] && <Portal><div className="image-modal" role="dialog" aria-modal="true" aria-label="本机照片预览" onClick={() => setCameraPhotoPreview(null)}><div className="image-modal-stage" onClick={(e) => e.stopPropagation()}><img className="image-swap" src={cameraPhotoUrls[cameraPhotoPreview]} alt="本机照片预览" /></div><button type="button" className="image-modal-close" onClick={() => setCameraPhotoPreview(null)} aria-label="关闭预览">×</button></div></Portal>}
       {showProfileShare && (
-        {cameraPhotoPreview && cameraPhotoUrls[cameraPhotoPreview] && <Portal><div className="image-modal" role="dialog" aria-modal="true" aria-label="本机照片预览" onClick={() => setCameraPhotoPreview(null)}><div className="image-modal-stage" onClick={(e) => e.stopPropagation()}><img className="image-swap" src={cameraPhotoUrls[cameraPhotoPreview]} alt="本机照片预览" /></div><button type="button" className="image-modal-close" onClick={() => setCameraPhotoPreview(null)} aria-label="关闭预览">×</button></div></Portal>}
         <Portal><div className="modal-overlay" onClick={() => setShowProfileShare(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-title">分享个人主页</div>
