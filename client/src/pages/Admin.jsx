@@ -1999,8 +1999,8 @@ export default function Admin() {
       )}
 
       {userDetail && (
-        <Portal><div className="admin-user-overlay" onClick={closeUserDetail}>
-          <div className="admin-user-dialog" data-active-tab={userDetailTab} onClick={(e) => e.stopPropagation()}>
+        <Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}>
+          <div className="modal-box admin-detail-box" data-active-tab={userDetailTab} onClick={(e) => e.stopPropagation()}>
             <header className="admin-user-header">
               <div><span className="admin-user-eyebrow">PENGSHAN · USER CONTROL</span><h3>用户管理中心</h3><p>查看资料、账号状态与用户活动；所有编辑操作继续使用原有服务端逻辑。</p></div>
               <button type="button" className="admin-user-close" onClick={closeUserDetail} aria-label="关闭用户管理">×</button>
