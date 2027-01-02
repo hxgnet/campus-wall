@@ -1795,3 +1795,18 @@ button:disabled,[role="button"][aria-disabled="true"]{
 .admin-detail-overlay .admin-user-content .form-group label{color:#63788d!important;font-weight:800!important}
 .admin-detail-overlay .admin-user-content .form-input,.admin-detail-overlay .admin-user-content .form-select,.admin-detail-overlay .admin-user-content .form-textarea{min-height:42px!important;padding:10px 12px!important;border:1px solid rgba(119,151,181,.27)!important;border-radius:12px!important;background:rgba(255,255,255,.82)!important;color:#17283c!important;font-size:13px!important}
 @media(max-width:700px){.admin-detail-overlay .admin-detail-box{border-radius:22px!important}.admin-detail-overlay .admin-user-content{padding:0 10px 12px!important}.admin-detail-overlay .admin-user-hero{margin:10px!important}.admin-detail-overlay .admin-user-tabs{margin:0 10px 10px!important}}
+
+
+/* Admin profile surfaces follow the currently selected app theme */
+.admin-detail-overlay .admin-detail-box{color:var(--ink)!important;background:var(--paper)!important;border:1px solid var(--line)!important}
+.admin-detail-overlay .admin-user-header{color:var(--ink)!important;border-bottom-color:var(--line)!important}
+.admin-detail-overlay .admin-user-header p,.admin-detail-overlay .admin-user-tabs button,.admin-detail-overlay .admin-detail-label,.admin-detail-overlay .admin-user-content .form-group label{color:var(--muted)!important}
+.admin-detail-overlay .admin-user-hero,.admin-detail-overlay .admin-user-content .admin-detail-section{color:var(--ink)!important;background:var(--paper)!important;border-color:var(--line)!important;box-shadow:none!important}
+.admin-detail-overlay .admin-user-tabs{background:var(--canvas)!important;border-color:var(--line)!important}
+.admin-detail-overlay .admin-user-tabs button.active{background:var(--primary)!important;color:#fff!important;border-color:var(--primary)!important;box-shadow:0 4px 12px color-mix(in srgb,var(--primary) 24%,transparent)!important}
+.admin-detail-overlay .admin-detail-summary,.admin-detail-overlay .admin-detail-section-content,.admin-detail-overlay .admin-detail-item{color:var(--ink)!important}
+.admin-detail-overlay .admin-detail-item,.admin-detail-overlay .admin-user-content .form-group{background:var(--canvas)!important;border-color:var(--line)!important}
+.admin-detail-overlay .admin-user-content .form-input,.admin-detail-overlay .admin-user-content .form-select,.admin-detail-overlay .admin-user-content .form-textarea{color:var(--ink)!important;background:var(--paper)!important;border-color:var(--line)!important}
+.admin-detail-overlay .admin-user-content .form-input:focus,.admin-detail-overlay .admin-user-content .form-select:focus,.admin-detail-overlay .admin-user-content .form-textarea:focus{border-color:var(--primary)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)!important}
+.admin-detail-overlay .admin-detail-actions{background:var(--paper)!important;border-top-color:var(--line)!important}
+.admin-detail-overlay .admin-detail-actions .btn-primary{background:var(--primary)!important;border-color:var(--primary)!important}
