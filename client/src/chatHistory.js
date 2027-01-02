@@ -1,3 +1,4 @@
+import { downloadTextAttachment } from './utils/serverDownload.js';
 const DB_NAME = 'campus-wall-chat-history-v1';
 const DB_VERSION = 1;
 const STORE_NAME = 'messages';
@@ -135,15 +136,8 @@ export async function exportChatHistoryFile(uid) {
       message: row.message,
     })),
   };
-  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = '校园墙聊天记录-' + String(uid) + '-' + new Date().toISOString().slice(0, 10) + '.json';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const filename = '校园墙聊天记录-' + String(uid) + '-' + new Date().toISOString().slice(0, 10) + '.json';
+  downloadTextAttachment(JSON.stringify(payload), filename);
   return rows.length;
 }
 
