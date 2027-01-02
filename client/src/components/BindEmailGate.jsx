@@ -13,8 +13,9 @@ export default function BindEmailGate() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // 未登录，已绑定邮箱 / 已实名 / 定位登录账号 → 不显示
-  if (switching || !user || String(user.email || user.bound_email || '').trim() || user.id_verified || user.is_location_account) return null;
+  const recoveryRequired = Boolean(user?.id_recovery_required);
+  // 实名密文无法恢复时优先要求重新实名，即使账号已绑定邮箱也不能跳过。
+  if (switching || !user || user.is_location_account || (!recoveryRequired && (String(user.email || user.bound_email || '').trim() || user.id_verified))) return null;
 
   const bindEmail = async (e) => {
     e.preventDefault();
@@ -39,7 +40,7 @@ export default function BindEmailGate() {
     setLoading(true);
     try {
       await api.verifyIdentity(payload);
-      updateUser({ ...user, id_verified: true });
+      updateUser({ ...user, id_verified: true, id_recovery_required: false });
     } catch (err) {
       alert(err.message);
     } finally {
@@ -57,38 +58,43 @@ export default function BindEmailGate() {
     >
       <div className="modal-box" style={{ maxWidth: 380, width: '100%' }} onClick={(e) => e.stopPropagation()}>
         <h3 style={{ textAlign: 'center' }}><AppIcon name="ShieldCheck" size={18}/> 完成账号验证</h3>
-        <p style={{ fontSize: 13, color: 'var(--text-light)', textAlign: 'center', marginBottom: 16, lineHeight: 1.6 }}>
-          为保障账号安全，请任选其一完成验证后再使用：绑定邮箱，或完成身份证实名。
-        </p>
-        <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
-          <button className={`cat-tab ${gateMode === 'email' ? 'active' : ''}`} onClick={() => setGateMode('email')}><AppIcon name="Mail" size={16}/> 绑定邮箱</button>
-          <button className={`cat-tab ${gateMode === 'identity' ? 'active' : ''}`} onClick={() => setGateMode('identity')}><AppIcon name="ContactRound" size={16}/> 实名认证</button>
-        </div>
-        {gateMode === 'email' ? (
-          <form onSubmit={bindEmail}>
-            <div className="form-group">
-              <input
-                className="form-input"
-                type="email"
-                placeholder="请输入邮箱"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoFocus
-              />
-            </div>
-            <button className="btn btn-primary btn-block" disabled={loading}>
-              {loading ? '绑定中...' : '绑定邮箱'}
-            </button>
-            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>
-              绑定后即可用邮箱登录
+        {recoveryRequired ? (
+          <>
+            <p style={{ fontSize: 13, color: 'var(--text-light)', textAlign: 'center', marginBottom: 16, lineHeight: 1.7 }}>
+              检测到历史实名资料无法使用当前加密密钥读取。原有记录会保留，请重新填写实名资料以恢复账号实名状态。
             </p>
-          </form>
+            <IdentityForm onSubmit={verifyIdentity} loading={loading} submitText="重新提交实名信息" />
+          </>
         ) : (
           <>
-            <IdentityForm onSubmit={verifyIdentity} loading={loading} submitText="提交并完成实名" />
-            <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12, lineHeight: 1.6 }}>
-              五项信息需与身份证相互印证；实名后只能使用用户名登录。
+            <p style={{ fontSize: 13, color: 'var(--text-light)', textAlign: 'center', marginBottom: 16, lineHeight: 1.6 }}>
+              为保障账号安全，请任选其一完成验证后再使用：绑定邮箱，或完成身份证实名。
             </p>
+            <div className="cat-tabs" style={{ justifyContent: 'center', marginBottom: 16 }}>
+              <button className={`cat-tab ${gateMode === 'email' ? 'active' : ''}`} onClick={() => setGateMode('email')}><AppIcon name="Mail" size={16}/> 绑定邮箱</button>
+              <button className={`cat-tab ${gateMode === 'identity' ? 'active' : ''}`} onClick={() => setGateMode('identity')}><AppIcon name="ContactRound" size={16}/> 实名认证</button>
+            </div>
+            {gateMode === 'email' ? (
+              <form onSubmit={bindEmail}>
+                <div className="form-group">
+                  <input className="form-input" type="email" placeholder="请输入邮箱" value={email}
+                    onChange={(e) => setEmail(e.target.value)} autoFocus />
+                </div>
+                <button className="btn btn-primary btn-block" disabled={loading}>
+                  {loading ? '绑定中...' : '绑定邮箱'}
+                </button>
+                <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>
+                  绑定后即可用邮箱登录
+                </p>
+              </form>
+            ) : (
+              <>
+                <IdentityForm onSubmit={verifyIdentity} loading={loading} submitText="提交并完成实名" />
+                <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12, lineHeight: 1.6 }}>
+                  五项信息需与身份证相互印证；实名后只能使用用户名登录。
+                </p>
+              </>
+            )}
           </>
         )}
         <p style={{ fontSize: 12, color: 'var(--text-light)', textAlign: 'center', marginTop: 12 }}>
