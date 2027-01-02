@@ -523,12 +523,12 @@ app.post('/api/auth/register', async (req, res) => {
     }
     finalUsername = candidate;
   }
-  // 邮箱注册：账号交由 Supabase Auth 托管，直接创建已确认用户（不再依赖确认邮件）
+  // 邮箱注册：通过 Supabase Auth 标准注册接口发送邮箱确认邮件，未验证前不允许登录
   let supabaseUid = null;
   let confirmed = false;
   if (sbAuth.isEnabled()) {
     try {
-      const r = await sbAuth.signupConfirmed(cleanEmail, password);
+      const r = await sbAuth.signup(cleanEmail, password);
       supabaseUid = r.user.id;
       confirmed = r.confirmed;
     } catch (e) {
