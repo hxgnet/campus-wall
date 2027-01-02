@@ -115,8 +115,8 @@ export default function MediaView({ media, images, small = false, stacked = fals
       return (
         <div key={`${m.url}-${i}`} className="media-video-wrap" onClick={(e) => e.stopPropagation()}>
           <video src={m.url} controls preload="metadata" playsInline className="media-video" onError={() => setVideoErrors((prev) => ({ ...prev, [m.url]: true }))} />
-          {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={m.url} download={m.name || undefined} target="_blank" rel="noopener noreferrer">下载原视频</a></div>}
-          <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : setVideoPreview(m)}>⛶ 查看帖子 / 放大播放</button>
+          {videoErrors[m.url] && <div className="media-video-error" role="alert"><strong>当前设备无法解码此视频</strong><span>可能使用了 HEVC/H.265、AV1 等浏览器不支持的编码。可下载原文件播放，或转换为 H.264 + AAC 的 MP4 后重新上传。</span><a href={downloadUrl(m.url)} target="_blank" rel="noopener noreferrer">下载原视频</a></div>}
+          <button type="button" className="media-open-video" onClick={() => onVideoClick ? onVideoClick(m) : (() => { const index = browseItems.findIndex(item => item.url === m.url); if (index >= 0) setPreviewIndex(index); else setVideoPreview(m); })()}>⛶ 查看帖子 / 放大播放</button>
           <button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, 'video', m.name)}>⬇ 保存</button>
         </div>
       );
