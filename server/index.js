@@ -495,7 +495,7 @@ app.post('/api/auth/register', async (req, res) => {
   if (!email || !password) return res.status(400).json({ error: '邮箱和密码不能为空' });
   const cleanEmail = String(email).trim().toLowerCase();
   if (!isValidEmail(cleanEmail)) return res.status(400).json({ error: '邮箱格式不正确' });
-  if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
+  if (Array.from(String(password)).length < 8) return res.status(400).json({ error: '密码至少8位，可使用任意字符' });
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
   // 邮箱唯一性（不区分大小写）
   if (await emailTakenByOther(cleanEmail)) return res.status(400).json({ error: '该邮箱已被注册' });
@@ -536,9 +536,9 @@ app.post('/api/auth/register', async (req, res) => {
       if (msg.includes('already registered') || msg.includes('already been registered') || msg.includes('already exists')) {
         return res.status(400).json({ error: '该邮箱已被注册' });
       }
-      // Supabase 强密码策略 / 邮箱域名限制：把用户可自行修正的错误透传为 400
-      if (e.status === 422 || (msg.includes('password') && (msg.includes('at least') || msg.includes('character')))) {
-        return res.status(400).json({ error: '密码强度不足：需同时包含大小写字母、数字和特殊字符' });
+      // 如果 Supabase 仍启用额外复杂度限制，明确指出认证服务配置问题。
+      if (msg.includes('password') && (e.status === 422 || msg.includes('at least') || msg.includes('character') || msg.includes('weak'))) {
+        return res.status(400).json({ error: '密码至少 8 位；认证服务可能仍启用了额外字符复杂度限制' });
       }
       if (e.status === 400 && msg.includes('invalid')) {
         return res.status(400).json({ error: '邮箱无效或当前邮箱域名不被支持，请更换邮箱' });
@@ -692,8 +692,8 @@ app.post('/api/auth/location-register', async (req, res) => {
   if (finalUsername.length < 3 || finalUsername.length > 20) {
     return res.status(400).json({ error: '用户名需3-20位' });
   }
-  if (!password || String(password).length < 6) {
-    return res.status(400).json({ error: '密码至少6位' });
+  if (!password || Array.from(String(password)).length < 8) {
+    return res.status(400).json({ error: '密码至少8位，可使用任意字符' });
   }
   const lat = latitude == null || latitude === '' ? NaN : Number(latitude);
   const lng = longitude == null || longitude === '' ? NaN : Number(longitude);
@@ -736,7 +736,7 @@ app.post('/api/auth/register/identity', async (req, res) => {
   if (!username || !password) return res.status(400).json({ error: '用户名和密码不能为空' });
   const finalUsername = String(username).trim();
   if (finalUsername.length < 3 || finalUsername.length > 20) return res.status(400).json({ error: '用户名需3-20位' });
-  if (password.length < 6) return res.status(400).json({ error: '密码至少6位' });
+  if (Array.from(String(password)).length < 8) return res.status(400).json({ error: '密码至少8位，可使用任意字符' });
   if (!agreement) return res.status(400).json({ error: '请先阅读并同意《用户协议》' });
   // 定位可选：实名注册不再强制要求授权定位
   const lat = latitude == null || latitude === '' ? null : Number(latitude);
