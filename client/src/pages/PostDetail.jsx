@@ -119,6 +119,8 @@ export default function PostDetail() {
   const signedUp = !!data?.signedUp;
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState('');
+  const [reportMedia, setReportMedia] = useState([]);
+  const [reportUploading, setReportUploading] = useState(false);
   const [reportCommentId, setReportCommentId] = useState(null);
   const [replyTo, setReplyTo] = useState(null);
   const [forwarding, setForwarding] = useState(false);
@@ -196,14 +198,27 @@ export default function PostDetail() {
     } catch (e) { alert(e.message); }
   };
 
+  const uploadReportImages = async (files) => {
+    const selected = Array.from(files || []).filter((file) => file.type.startsWith('image/'));
+    if (!selected.length) return;
+    if (reportMedia.length + selected.length > 6) { alert('最多上传 6 张举报图片'); return; }
+    setReportUploading(true);
+    try {
+      const up = await api.uploadMedia(selected);
+      setReportMedia((prev) => [...prev, ...(up.files || []).filter((item) => item.type === 'image')].slice(0, 6));
+    } catch (err) { alert(err.message); }
+    finally { setReportUploading(false); }
+  };
+
   const submitReport = async () => {
     if (!user) { alert('请先登录'); navigate('/login'); return; }
     if (!reportReason.trim()) { alert('请填写原因'); return; }
     try {
-      await api.report(id, reportCommentId, reportReason);
+      await api.report(id, reportCommentId, reportReason, reportMedia);
       alert('举报已提交，处理结果与理由会在通知中告知你');
       setShowReport(false);
       setReportReason('');
+      setReportMedia([]);
       setReportCommentId(null);
     } catch (e) { alert(e.message); }
   };
@@ -385,9 +400,23 @@ export default function PostDetail() {
             <div className="form-group">
               <textarea className="form-textarea" placeholder="请说明举报原因..." value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
             </div>
+            <div className="report-evidence-tools">
+              <label className="btn btn-secondary report-image-picker">
+                <AppIcon name="ImagePlus" size={16}/> {reportUploading ? '图片上传中…' : '添加图片证据'}
+                <input type="file" accept="image/*" multiple hidden disabled={reportUploading || reportMedia.length >= 6}
+                  onChange={(e) => { uploadReportImages(e.target.files); e.target.value = ''; }} />
+              </label>
+              <span className="post-time">{reportMedia.length}/6 张</span>
+            </div>
+            {reportMedia.length > 0 && <div className="report-evidence-grid">{reportMedia.map((item, index) => (
+              <div className="report-evidence-item" key={item.url || index}>
+                <img src={item.url} alt="举报证据"/>
+                <button type="button" onClick={() => setReportMedia((prev) => prev.filter((_, i) => i !== index))} aria-label="移除图片">×</button>
+              </div>
+            ))}</div>}
             <div style={{ display: 'flex', gap: 8 }}>
               <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => { setShowReport(false); setReportCommentId(null); }}>取消</button>
-              <button className="btn btn-danger" style={{ flex: 1 }} onClick={submitReport}>提交举报</button>
+              <button className="btn btn-danger" style={{ flex: 1 }} onClick={submitReport} disabled={reportUploading || !reportReason.trim()}>提交举报</button>
             </div>
           </div>
         </div></Portal>
