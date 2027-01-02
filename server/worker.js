@@ -188,7 +188,7 @@ export default {
         } else {
           return new Response('缺少附件内容', { status: 400 });
         }
-        const filename = requestedName.split('/').join('_').split('\\\\').join('_').replaceAll('\\r', '_').replaceAll('\\n', '_').replaceAll('"', '_').slice(0, 120) || 'campus-wall-export';
+        const filename = requestedName.split('/').join('_').split('\\').join('_').replaceAll('\r', '_').replaceAll('\n', '_').replaceAll('"', '_').slice(0, 120) || 'campus-wall-export';
         const asciiName = Array.from(filename).map(ch => { const code = ch.charCodeAt(0); return code >= 32 && code <= 126 ? ch : '_'; }).join('');
         const headers = new Headers();
         headers.set('Content-Type', contentType);
@@ -220,7 +220,7 @@ export default {
         for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
         const baseName = requestedName.replace(/[\\/\r\n"\\]/g, '_').replace(/\.png$/i, '').slice(0, 80) || 'pengshan-qr';
         const filename = baseName + '.png';
-        const asciiName = filename.replace(/[^\x20-\x7E]/g, '_');
+        const asciiName = Array.from(filename).map(ch => { const code = ch.charCodeAt(0); return code >= 32 && code <= 126 ? ch : '_'; }).join('');
         const headers = new Headers();
         headers.set('Content-Type', 'image/png');
         headers.set('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
@@ -248,7 +248,7 @@ export default {
         if (!upstream.ok && upstream.status !== 206) return new Response('媒体下载失败', { status: upstream.status });
         const rawName = decodeURIComponent(target.pathname.split('/').pop() || 'media');
         const requestedName = url.searchParams.get('filename') || rawName;
-        const safeName = requestedName.replace(/[\\/\r\n"]/g, '_').slice(0, 120) || rawName;
+        const safeName = requestedName.split('/').join('_').split('\\').join('_').replaceAll('\r', '_').replaceAll('\n', '_').replaceAll('"', '_').slice(0, 120) || rawName;
         const headers = new Headers();
         headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
         const asciiName = Array.from(safeName).map(ch => { const code = ch.charCodeAt(0); return code >= 32 && code <= 126 ? ch : '_'; }).join('');
