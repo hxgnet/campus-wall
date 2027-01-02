@@ -85,7 +85,7 @@ function PostCard({ post, layoutMode = 'single', onLikeChange, favorited: favori
       )}
 
       {post.category !== '活动' && layoutMode !== 'grid' && (
-        <MediaView media={post.media} images={post.images} stacked onVideoClick={() => navigate(`/post/${post.id}`)} />
+        <MediaView media={post.media} images={post.images} stacked />
       )}
 
       <div className="post-meta">
