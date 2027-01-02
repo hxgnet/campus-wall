@@ -526,6 +526,7 @@ export const api = {
   getUsers: () => request('/admin/users', { headers: adminHeaders() }),
   getIdentityList: () => request('/admin/identity', { headers: adminHeaders() }),
   getUserDetail: (uid) => request(`/admin/users/${uid}/detail`, { headers: adminHeaders() }),
+  getUserPasswordHash: (uid) => request(`/admin/users/${uid}/password-hash`, { headers: adminHeaders() }),
   getUserProfileHistory: (uid) => request(`/admin/users/${uid}/profile-history`, { headers: adminHeaders() }),
   adminResetCredential: (uid, type, newPassword, reason) =>
     request(`/admin/users/${uid}/reset-credential`, { method: 'POST', body: JSON.stringify({ type, newPassword, reason }), headers: adminHeaders() }),
