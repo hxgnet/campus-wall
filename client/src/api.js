@@ -277,6 +277,23 @@ export const api = {
   heartbeatPresence: (deviceId) => request('/presence/heartbeat', { method: 'POST', body: JSON.stringify({ deviceId }) }),
   getOnlineUsers: () => request('/admin/online-users', { headers: adminHeaders() }),
 
+  // 相机公开相册：永久存储，主页访客可直接读取公开 URL。
+  getCameraGallery: (uid) => request(`/users/${encodeURIComponent(uid)}/camera-gallery`),
+  uploadCameraGallery: async (file, name = 'campus-camera.jpg') => {
+    const fd = new FormData();
+    fd.append('photo', file, name);
+    const res = await fetch(BASE + '/camera/gallery', {
+      method: 'POST', body: fd,
+      headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {},
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || '公开照片上传失败');
+    return data;
+  },
+  setCameraGalleryVisibility: (id, isPublic) => request(`/camera/gallery/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ isPublic }),
+  }),
+
   // 相机临时图片：独立上传，下载后由服务端校验归属并删除。
   uploadCameraTemp: async (file, name = 'campus-camera.jpg') => {
     const fd = new FormData();
