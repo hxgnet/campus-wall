@@ -1644,8 +1644,8 @@ app.get('/api/users/:id/camera-gallery', async (req, res) => {
 
 app.post('/api/camera/gallery', auth, cameraGalleryUpload.single('photo'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请选择拍摄照片' });
-  if (!String(req.file.mimetype || '').toLowerCase().startsWith('image/') && !['.jpg','.jpeg','.png','.webp','.heic','.heif'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
-    return res.status(400).json({ error: '只允许上传照片' });
+  if (!/^(image|video)\\//i.test(String(req.file.mimetype || '').toLowerCase()) && !['.jpg','.jpeg','.png','.webp','.heic','.heif','.mp4','.m4v','.mov','.webm','.3gp'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
+    return res.status(400).json({ error: '仅允许上传照片或视频' });
   }
   try {
     const originalName = String(req.file.originalname || '校园照片.jpg').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
