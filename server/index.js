@@ -136,9 +136,9 @@ const cameraGalleryUpload = multer({
   limits: { fileSize: 40 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => {
     const ext = path.extname(String(file.originalname || '')).toLowerCase();
-    const imageExt = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif'];
-    if (/^image\//i.test(file.mimetype || '') || imageExt.includes(ext)) cb(null, true);
-    else cb(new Error('只允许上传照片'));
+    const mediaExt = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.heic', '.heif', '.mp4', '.m4v', '.mov', '.webm', '.3gp'];
+    if (/^(image|video)\//i.test(file.mimetype || '') || mediaExt.includes(ext)) cb(null, true);
+    else cb(new Error('仅允许上传照片或视频'));
   },
 });
 
