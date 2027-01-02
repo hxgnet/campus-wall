@@ -1838,195 +1838,18 @@ export default function Admin() {
       </div>
       {modalImg && <div className="image-modal" onClick={() => setModalImg(null)}><img src={modalImg} alt="" /></div>}
 
-      {activitySignups && <Portal><div className="modal-overlay" onClick={()=>setActivitySignups(null)}><div className="modal-box" style={{maxHeight:'85vh',overflowY:'auto'}} onClick={e=>e.stopPropagation()}><div className="admin-detail-head"><h3>{activitySignupsTitle} · 报名材料</h3><button className="btn btn-secondary" onClick={()=>setActivitySignups(null)}>关闭</button></div>{activitySignups.length===0?<p>暂无报名用户</p>:activitySignups.map(row=><div key={row.id} style={{padding:'10px 0',borderBottom:'1px solid var(--border)'}}><strong>{row.nickname||row.username||row.uid}（{row.uid}）</strong><div className="post-time">{row.created_at}</div>{(row.files||[]).map((file,i)=><div key={i}><a href={file.url} target="_blank" rel="noreferrer">{file.name||'报名材料 '+(i+1)}</a></div>)}</div>)}</div></div></Portal>}
-      {voucher && (
-        <Portal><div className="modal-overlay" onClick={() => setVoucher(null)}>
-          <div className="modal-box" style={{ maxHeight: '86vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
-            <div className="admin-detail-head">
-              <h3>提现凭证</h3>
-              <button className="btn btn-secondary" onClick={() => setVoucher(null)}>关闭</button>
-            </div>
-            <WithdrawVoucher data={voucher} uid={voucher.uid} emailFallback={voucher.bound_email} />
-          </div>
-        </div></Portal>
-      )}
-
-      {detail && (
-        <Portal><div className="modal-overlay" onClick={() => setDetail(null)}>
-          <div className="modal-box admin-detail-box" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-            <div className="admin-detail-head">
-              <h3>帖子详情 #{detail.post.id}</h3>
-              <button className="btn btn-secondary" onClick={() => setDetail(null)}>关闭</button>
-            </div>
-
-            <div className="admin-detail-section">
-              <h4>帖子信息</h4>
-              <div className="admin-detail-grid">
-                <div className="admin-detail-item">
-                  <span className="admin-detail-label">分类</span>
-                  <select className="form-input" style={{ padding: '3px 6px', fontSize: 13 }} value={detail.post.category}
-                    onChange={(e) => changePostCategory(detail.post, e.target.value)}>
-                    {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
-                    {!categories.some((c) => c.name === detail.post.category) && <option value={detail.post.category}>{detail.post.category}</option>}
-                  </select>
-                </div>
-                <div className="admin-detail-item"><span className="admin-detail-label">状态</span><span>{detail.post.status}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">热门帖</span><span>{detail.post.is_hot ? <><AppIcon name="Flame" size={13}/> 是</> : '否'}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">置顶帖</span><span>{detail.post.is_pinned ? <><AppIcon name="Pin" size={13}/> 是</> : '否'}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">匿名发布</span><span>{detail.is_anonymous ? '是' : '否'}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">评论 / 点赞</span><span>{detail.stats.comments} / {detail.stats.likes}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">发布时间</span><span>{detail.post.created_at}</span></div>
+      {activitySignups && <Portal><div className="modal-overlay" onClick={()=>setActivitySignups(null)}><div className="modal-box" style={{maxHeight:'85vh',overflowY:'auto'}} onClick={e=>e.stopPropagation()}><header className="admin-user-header">
+              <div className="admin-user-heading">
+                <span className="admin-user-heading-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 8v6m3-3h-6"/></svg></span>
+                <div className="admin-user-heading-copy"><span className="admin-user-eyebrow">USER MANAGEMENT · CONTROL CENTER</span><h3>用户档案</h3><p>账号资料、权限、安全与活动记录</p></div>
               </div>
-              <div className="admin-detail-content">{detail.post.content}</div>
-              {(detail.post.media || []).length > 0 && <MediaView media={detail.post.media} images={detail.post.images} />}
-              {detail.post.quote_post_id && (
-                <div style={{ marginTop: 10, fontSize: 13, color: 'var(--text-light)', background: 'var(--bg)', padding: 8, borderRadius: 8 }}>
-                  <strong>引用帖子 #{detail.post.quote_post_id}</strong>
-                  {detail.post.quote_content ? `：${detail.post.quote_content}` : ''}
-                </div>
-              )}
-              {detail.post.review_note && (
-                <div style={{ marginTop: 10, fontSize: 13, color: 'var(--warning)' }}>
-                  <strong>最近处理理由：</strong>{detail.post.review_note}
-                </div>
-              )}
-              {detail.post.activity_signup_required && (
-                <div style={{ marginTop: 8, fontSize: 13, color: 'var(--text-light)' }}>
-                  <strong>活动报名：</strong>需要报名{detail.post.activity_signup_deadline ? ` · 截止 ${detail.post.activity_signup_deadline}` : ''}
-                </div>
-              )}
-            </div>
-
-            <div className="admin-detail-section">
-              <h4>发布者信息</h4>
-              {detail.author ? (
-                <div className="admin-detail-grid">
-                  <div className="admin-detail-item"><span className="admin-detail-label">用户名</span><span>@{detail.author.username}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">昵称</span><span>{detail.author.nickname || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">真实姓名</span><span>{detail.author.real_name || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">班级</span><span>{detail.author.class_name || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">邮箱</span><span>{detail.author.email || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">微信</span><span>{detail.author.wechat || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">QQ</span><span>{detail.author.qq || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">手机号</span><span>{detail.author.phone || '—'}</span></div>
-                  <div className="admin-detail-item"><span className="admin-detail-label">注册时间</span><span>{detail.author.created_at}</span></div>
-                </div>
-              ) : (
-                <p style={{ color: 'var(--text-light)', fontSize: 13 }}>发布者账号已注销或不存在</p>
-              )}
-            </div>
-
-            <div className="admin-detail-section">
-              <h4>网络信息</h4>
-              <div className="admin-detail-grid">
-                <div className="admin-detail-item"><span className="admin-detail-label">IP</span><span>{detail.client_ip || '—'}</span></div>
-                <div className="admin-detail-item admin-detail-wide"><span className="admin-detail-label">UA</span><span className="admin-detail-ua">{detail.user_agent || '—'}</span></div>
-              </div>
-            </div>
-
-            <div className="admin-detail-section">
-              <h4>评论管理（{detail.comments ? detail.comments.length : 0}）</h4>
-              {detail.comments && detail.comments.length > 0 ? detail.comments.map((c) => (
-                <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 12, color: 'var(--text-light)' }}>
-                      {c.parent_id ? '↳ 回复 ' : ''}@{c.nickname} · {c.created_at}
-                    </div>
-                    <div style={{ fontSize: 13, wordBreak: 'break-word' }}>{c.content}</div>
-                  </div>
-                  <button className="btn-danger" style={{ padding: '4px 10px', fontSize: 12 }} onClick={() => deleteCommentAdmin(c.id)}>删除</button>
-                </div>
-              )) : (
-                <p style={{ color: 'var(--text-light)', fontSize: 13 }}>暂无评论</p>
-              )}
-            </div>
-
-            <div className="admin-user-actions">
-              {isSuper && <button className="btn btn-primary" onClick={() => openAnalytics(detail.post.id)}><AppIcon name="Eye" size={14}/> 访问数据</button>}
-              {detail.post.status === 'approved' && (
-                <button className={detail.post.is_hot ? 'btn btn-warning' : 'btn btn-success'} onClick={() => toggleHot(detail.post)}>
-                  {detail.post.is_hot ? '取消热门' : <><AppIcon name="Flame" size={14}/> 设为热门</>}
-                </button>
-              )}
-              {isSuper && detail.post.status === 'approved' && (
-                <button className={detail.post.is_pinned ? 'btn btn-warning' : 'btn btn-success'} onClick={() => togglePin(detail.post)}>
-                  {detail.post.is_pinned ? '取消置顶' : <><AppIcon name="Pin" size={14}/> 设为置顶</>}
-                </button>
-              )}
-              {isSuper && <button className="btn btn-danger" onClick={() => forceDelete(detail.post.id)}>强制删除</button>}
-              <button className="btn btn-secondary" onClick={() => setDetail(null)}>关闭</button>
-            </div>
-          </div>
-        </div></Portal>
-      )}
-
-      {analyticsLoading && (
-        <Portal><div className="modal-overlay"><div className="modal-box admin-detail-box"><div className="loading">加载访问数据...</div></div></div></Portal>
-      )}
-
-      {analytics && (
-        <Portal><div className="modal-overlay" onClick={() => setAnalytics(null)}>
-          <div className="modal-box admin-detail-box" onClick={(e) => e.stopPropagation()}>
-            <div className="admin-detail-head">
-              <h3>帖子 #{analytics.post.id} 访问数据</h3>
-              <button className="btn btn-secondary" onClick={() => setAnalytics(null)}>关闭</button>
-            </div>
-
-            <div className="admin-detail-section">
-              <h4>概览</h4>
-              <div className="admin-detail-grid">
-                <div className="admin-detail-item"><span className="admin-detail-label">浏览用户数</span><span>{analytics.summary.view_users}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">总浏览次数</span><span>{analytics.summary.view_times}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">点赞数</span><span>{analytics.summary.likes}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">收藏数</span><span>{analytics.summary.favorites}</span></div>
-                <div className="admin-detail-item"><span className="admin-detail-label">评论人数</span><span>{analytics.summary.commenters}</span></div>
-              </div>
-            </div>
-
-            {[
-              { key: 'viewers', title: '谁看过（按次数排序）', extra: (v) => `${v.view_count} 次 · ${v.last_viewed_at || ''}` },
-              { key: 'likes', title: '谁点赞了', extra: (v) => v.created_at || '' },
-              { key: 'favorites', title: '谁收藏了', extra: (v) => v.created_at || '' },
-              { key: 'commenters', title: '谁评论了', extra: (v) => `${v.count} 条 · ${v.last_at || ''}` },
-            ].map((group) => (
-              <div className="admin-detail-section" key={group.key}>
-                <h4>{group.title}（{(analytics[group.key] || []).length}）</h4>
-                {(analytics[group.key] || []).length === 0 ? (
-                  <p style={{ color: 'var(--text-light)', fontSize: 13 }}>暂无</p>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {analytics[group.key].map((v, i) => (
-                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, borderBottom: '1px solid var(--border)', paddingBottom: 4 }}>
-                        <span>{v.nickname || '已注销用户'}{v.username ? ` (@${v.username})` : ''}</span>
-                        <span style={{ color: 'var(--text-light)' }}>{group.extra(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div></Portal>
-      )}
-
-      {userDetailLoading && (
-        <Portal><div className="admin-user-overlay"><div className="admin-user-loading"><span className="admin-user-spinner"/><strong>正在读取用户资料</strong><small>正在同步账号信息与操作记录</small></div></div></Portal>
-      )}
-
-      {userDetail && (
-        <Portal><div className="modal-overlay admin-detail-overlay" onClick={closeUserDetail}>
-          <div className="modal-box admin-detail-box" data-active-tab={userDetailTab} onClick={(e) => e.stopPropagation()}>
-            <header className="admin-user-header">
-              <div><span className="admin-user-eyebrow">PENGSHAN · USER CONTROL</span><h3>用户管理中心</h3><p>查看资料、账号状态与用户活动；所有编辑操作继续使用原有服务端逻辑。</p></div>
-              <button type="button" className="admin-user-close" onClick={closeUserDetail} aria-label="关闭用户管理">×</button>
+              <button type="button" className="admin-user-close" onClick={closeUserDetail} aria-label="关闭用户档案">×</button>
             </header>
             <section className="admin-user-hero">
-              <div className="admin-user-hero-avatar">
-                {userDetail.user.avatar ? <img src={userDetail.user.avatar} alt="" /> : (userDetail.user.nickname || userDetail.user.username || '?').slice(0,1)}
-              </div>
+              <div className="admin-user-hero-avatar">{userDetail.user.avatar ? <img src={userDetail.user.avatar} alt="" /> : (userDetail.user.nickname || userDetail.user.username || '?').slice(0,1)}</div>
               <div className="admin-user-hero-main">
                 <strong>{userDetail.user.nickname || '未设置昵称'}</strong>
-                <span>@{userDetail.user.username || '—'} · UID {userDetail.user.uid}</span>
+                <span>@{userDetail.user.username || '—'}　·　UID {userDetail.user.uid}</span>
                 <div className="admin-user-hero-tags">
                   <span>{userDetail.user.role === 'super' ? '超级管理员' : userDetail.user.role === 'admin' ? '管理员' : '普通用户'}</span>
                   <span>{userDetail.user.banned ? '已封禁' : '账号正常'}</span>
@@ -2035,11 +1858,11 @@ export default function Admin() {
                 </div>
               </div>
             </section>
-            <nav className="admin-user-tabs" aria-label="用户管理分区">
-              <button type="button" className={userDetailTab==='overview'?'active':''} aria-pressed={userDetailTab==='overview'} onClick={()=>setUserDetailTab('overview')}>概览</button>
-              <button type="button" className={userDetailTab==='edit'?'active':''} aria-pressed={userDetailTab==='edit'} onClick={()=>setUserDetailTab('edit')}>资料编辑</button>
-              <button type="button" className={userDetailTab==='security'?'active':''} aria-pressed={userDetailTab==='security'} onClick={()=>setUserDetailTab('security')}>账号安全</button>
-              <button type="button" className={userDetailTab==='activity'?'active':''} aria-pressed={userDetailTab==='activity'} onClick={()=>setUserDetailTab('activity')}>动态与关系</button>
+            <nav className="admin-user-tabs" aria-label="用户档案分区">
+              <button type="button" className={userDetailTab==='overview'?'active':''} aria-pressed={userDetailTab==='overview'} onClick={()=>setUserDetailTab('overview')}>账号概览</button>
+              <button type="button" className={userDetailTab==='edit'?'active':''} aria-pressed={userDetailTab==='edit'} onClick={()=>setUserDetailTab('edit')}>资料与权限</button>
+              <button type="button" className={userDetailTab==='security'?'active':''} aria-pressed={userDetailTab==='security'} onClick={()=>setUserDetailTab('security')}>安全凭据</button>
+              <button type="button" className={userDetailTab==='activity'?'active':''} aria-pressed={userDetailTab==='activity'} onClick={()=>setUserDetailTab('activity')}>活动记录</button>
             </nav>
 
             <div className="admin-user-content">
