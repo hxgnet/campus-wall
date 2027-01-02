@@ -112,7 +112,7 @@ try {
   try {
     fs.mkdirSync(uploadsDir, { recursive: true });
   } catch (e) {
-    console.warn('[uploads] 无法创建上传目录:', err.message);
+    console.warn('[uploads] 无法创建上传目录:', e?.message || String(e));
   }
 }
 app.use('/uploads', express.static(uploadsDir));
