@@ -129,7 +129,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
     return (
       <div key={`${m.url}-${i}`} className="media-audio" onClick={(e) => e.stopPropagation()}>
         <span className="media-audio-icon">🎙️</span>
-        <audio src={m.url} controls preload="metadata" />
+        <audio src={m.url} controls preload="metadata" /><button type="button" className="media-save" onClick={(e) => saveMedia(e, m.url, "audio", m.name)}>保存音频</button>
       </div>
     );
   };
