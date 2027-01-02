@@ -1627,11 +1627,11 @@ app.get('/api/users/:id/camera-gallery', async (req, res) => {
 
 app.post('/api/camera/gallery', auth, upload.single('photo'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: '请选择拍摄照片' });
-  if (!/^image\\//i.test(req.file.mimetype || '') && !['.jpg','.jpeg','.png','.webp','.heic','.heif'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
+  if (!String(req.file.mimetype || '').toLowerCase().startsWith('image/') && !['.jpg','.jpeg','.png','.webp','.heic','.heif'].includes(path.extname(req.file.originalname || '').toLowerCase())) {
     return res.status(400).json({ error: '只允许上传照片' });
   }
   try {
-    const originalName = String(req.file.originalname || '校园照片.jpg').replace(/[\\\\/\\?%*:|"<>]/g, '_').slice(0, 120);
+    const originalName = String(req.file.originalname || '校园照片.jpg').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
     const safeUid = String(req.user.uid).replace(/[^a-zA-Z0-9_-]/g, '_');
     const key = `camera-gallery/${safeUid}/${Date.now()}-${crypto.randomBytes(8).toString('hex')}-${originalName}`;
     const url = await fileStorage.saveFile(req.file, key);
