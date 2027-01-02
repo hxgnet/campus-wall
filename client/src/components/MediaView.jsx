@@ -6,7 +6,7 @@ const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 const downloadUrl = (url) => `${API_BASE}/media/download?url=${encodeURIComponent(url)}`;
 
 // 统一渲染帖子 / 评论 / 私信 / 群聊中的图片、视频、语音
-export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, verticalList = false, onImageClick, onVideoClick }) {
+export default function MediaView({ media, images, small = false, stacked = false, fullImage = false, compactGrid = false, verticalList = false, onImageClick, onVideoClick, previewImages, previewStartIndex = 0 }) {
   const [previewIndex, setPreviewIndex] = useState(null);
   const [liveItem, setLiveItem] = useState(null);
   const [zoom, setZoom] = useState(1);
@@ -21,11 +21,12 @@ export default function MediaView({ media, images, small = false, stacked = fals
   const otherItems = items.filter((m) => m.type === 'video' || m.type === 'audio' || m.type === 'file');
   const stickerItems = items.filter((m) => m.type === 'sticker');
   const stackedImages = stacked && !small && !fullImage;
-  const canBrowse = !small && imageItems.length > 1;
+  const browseItems = previewImages?.length ? previewImages.map((url) => ({ type: 'image', url })) : imageItems;
+  const canBrowse = !small && browseItems.length > 1;
 
   useEffect(() => {
-    if (previewIndex !== null && previewIndex >= imageItems.length) setPreviewIndex(null);
-  }, [previewIndex, imageItems.length]);
+    if (previewIndex !== null && previewIndex >= browseItems.length) setPreviewIndex(null);
+  }, [previewIndex, browseItems.length]);
 
   useEffect(() => {
     if (previewIndex === null && !videoPreview) return undefined;
@@ -35,12 +36,12 @@ export default function MediaView({ media, images, small = false, stacked = fals
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault();
         const direction = e.key === 'ArrowLeft' ? -1 : 1;
-        setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
+        setPreviewIndex((current) => (current + direction + browseItems.length) % browseItems.length);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [previewIndex, videoPreview, canBrowse, imageItems.length]);
+  }, [previewIndex, videoPreview, canBrowse, browseItems.length]);
 
   
 
@@ -77,7 +78,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
         e.stopPropagation();
         if (m.type === 'live' && m.video) { setLiveItem(m); return; }
         if (onImageClick) onImageClick(m, imageIndex);
-        else setPreviewIndex(imageIndex);
+        else setPreviewIndex(previewImages?.length ? previewStartIndex : imageIndex);
       }}
     >
       <img src={m.url} alt={`帖子图片 ${imageIndex + 1}`} loading="lazy" />
@@ -126,9 +127,9 @@ export default function MediaView({ media, images, small = false, stacked = fals
 
   const stepImage = (e, direction) => {
     e.stopPropagation();
-    setPreviewIndex((current) => (current + direction + imageItems.length) % imageItems.length);
+    setPreviewIndex((current) => (current + direction + browseItems.length) % browseItems.length);
   };
-  const currentImage = previewIndex === null ? null : imageItems[previewIndex];
+  const currentImage = previewIndex === null ? null : browseItems[previewIndex];
   useEffect(() => {
     applyView(1, { x: 0, y: 0 });
     pointers.current.clear();
@@ -187,7 +188,7 @@ export default function MediaView({ media, images, small = false, stacked = fals
       const dx = e.clientX - finished.startX;
       const dy = e.clientY - finished.startY;
       if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-        setPreviewIndex((current) => (current + (dx < 0 ? 1 : -1) + imageItems.length) % imageItems.length);
+        setPreviewIndex((current) => (current + (dx < 0 ? 1 : -1) + browseItems.length) % browseItems.length);
       }
     }
     gesture.current = null;
@@ -248,12 +249,12 @@ export default function MediaView({ media, images, small = false, stacked = fals
             <>
               <button type="button" className="image-modal-nav image-modal-prev" aria-label="上一张图片" onClick={(e) => stepImage(e, -1)}>‹</button>
               <button type="button" className="image-modal-nav image-modal-next" aria-label="下一张图片" onClick={(e) => stepImage(e, 1)}>›</button>
-              <span className="image-modal-counter">{previewIndex + 1} / {imageItems.length}</span>
+              <span className="image-modal-counter">{previewIndex + 1} / {browseItems.length}</span>
             </>
           )}
           {canBrowse && (
             <div className="image-modal-thumbnails" role="group" aria-label="图片快速跳转">
-              {imageItems.map((item, index) => (
+              {browseItems.map((item, index) => (
                 <button
                   type="button"
                   key={`${item.url}-thumb-${index}`}
